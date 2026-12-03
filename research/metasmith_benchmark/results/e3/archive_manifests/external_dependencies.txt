@@ -1,0 +1,36 @@
+total rows                 11326
+rows carrying a path       243
+  imported                 243
+
+LINEAGE rows carrying an absolute path (must be 0): 0
+
+=== external trees referenced, by number of rows ===
+   228  /scratch/user/pratama2026
+     6  /scratch/user/refs
+     4  /project/<id>/user
+     2  /scratch/user/staging
+     1  /scratch/user/databases
+     1  /scratch/user/viromics_refs
+     1  /scratch/user/wave2_b3_nfcore
+
+=== 229 distinct absolute paths; top-level roots ===
+   225  /scratch/user
+     4  /project/<id>
+
+=== every distinct path NOT under /scratch/user/pratama2026 ===
+    /project/<id>/user/cplex/cplex_runtime
+    /project/<id>/user/lib/diamond/uniref50.dmnd
+    /project/<id>/user/lib/kofamscan/ko_list.tsv
+    /project/<id>/user/lib/kofamscan/profiles
+    /scratch/user/databases/genomad
+    /scratch/user/refs/checkv_db
+    /scratch/user/refs/dram_1.5.0
+    /scratch/user/refs/metapop_0.0.60_env.sqfs
+    /scratch/user/refs/vcontact3_v230
+    /scratch/user/refs/vibrant_1.2.1
+    /scratch/user/refs/virsorter2_2.2.4
+    /scratch/user/staging/gtdb/release232_skani_genomes.sqfs
+    /scratch/user/staging/gtdb/release232
+    /scratch/user/viromics_refs/iphop_db/Aug_2023_pub_rw
+    /scratch/user/wave2_b3_nfcore/checkm2_db/CheckM2_database/uniref100.KO.1.dmnd
+(15 of 229)

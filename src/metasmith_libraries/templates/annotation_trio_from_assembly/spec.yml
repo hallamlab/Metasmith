@@ -1,0 +1,30 @@
+name: annotation_trio_from_assembly
+description: 'Run KOFAMSCAN, DIAMOND UniRef50 and InterProScan''s Pfam lane against
+  an
+
+  existing assembly.'
+transform_libraries:
+- logistics
+- metagenomics
+- functionalAnnotation
+resource_libraries:
+- env
+- lib
+cases:
+- name: case
+  sample_type: sequences::assembly
+  target_types:
+  - annotation::kofamscan_results
+  - annotation::kofamscan_descriptions
+  - annotation::diamond_uniref50_results
+  - annotation::diamond_uniref50_descriptions
+  - annotation::interproscan_pfam_results
+  - annotation::interproscan_pfam_descriptions
+  shared_input_paths: []
+input_library:
+  schema: v1
+  manifest:
+    /msm_deferred/331cc2b858cf4b78bedd68da6878a2a3:
+      type: sequences::assembly
+      instance_id: 1e20ccb0766b46ed359151ad5a156181c344a889e8ef724aee646b53fd82a3a53b9f
+      origin: leaf

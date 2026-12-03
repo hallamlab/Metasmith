@@ -1,0 +1,181 @@
+name: geoquery_from_aoi_table
+description: 'Geospatial features for a table of areas of interest (KML or GeoJSON
+  polygons)
+
+  from 73 public open-data sources: one table per source, the integrated long and
+
+  wide tables, an AOI by source coverage matrix, and every gap with its reason.'
+transform_libraries:
+- geoquery
+resource_libraries:
+- env
+cases:
+- name: case
+  sample_type: geoquery::aoi_table
+  target_types:
+  - geoquery::aois
+  - type: geoquery::observations_long
+    set:
+      type: geoquery::source_table
+      members:
+      - geoquery::aafc_aci_table
+      - geoquery::alos_palsar_mosaic_table
+      - geoquery::alphaearth_v1_annual_table
+      - geoquery::bc_pmbc_parcel_fabric_table
+      - geoquery::bc_tantalis_crown_table
+      - geoquery::cams_open_meteo_table
+      - geoquery::cdc_nndss_table
+      - geoquery::cdc_nwss_table
+      - geoquery::cdc_places_table
+      - geoquery::clay_v0_embeddings_table
+      - geoquery::cop_dem_glo30_table
+      - geoquery::eccc_ghgrp_table
+      - geoquery::eccc_naps_table
+      - geoquery::eccc_npri_table
+      - geoquery::ena_geo_table
+      - geoquery::epa_aqs_airdata_table
+      - geoquery::epa_echo_table
+      - geoquery::epa_echo_tri_table
+      - geoquery::epa_frs_sems_table
+      - geoquery::era5_open_meteo_table
+      - geoquery::esa_worldcover_table
+      - geoquery::etopo_2022_30s_bed_table
+      - geoquery::gbif_table
+      - geoquery::ghs_pop_r2023a_table
+      - geoquery::ghs_smod_r2023a_table
+      - geoquery::gsc_surficial_cgm195_table
+      - geoquery::hansen_gfc_v1_13_table
+      - geoquery::hgb_table
+      - geoquery::io_lulc_annual_v02_table
+      - geoquery::jrc_gsw_table
+      - geoquery::landsat_c2l2_st_table
+      - geoquery::lehd_lodes8_table
+      - geoquery::macrostrat_table
+      - geoquery::mgnify_table
+      - geoquery::modis_13q1_table
+      - geoquery::mrdem_30_table
+      - geoquery::natural_earth_10m_table
+      - geoquery::noaa_nsidc_sic_cdr_table
+      - geoquery::nrcan_900a_table
+      - geoquery::nrcan_alta_table
+      - geoquery::nrcan_earthquakes_table
+      - geoquery::nrcan_landcover_table
+      - geoquery::nrcan_permafrost_table
+      - geoquery::osm_overpass_table
+      - geoquery::overture_addresses_table
+      - geoquery::overture_buildings_table
+      - geoquery::overture_communication_table
+      - geoquery::overture_divisions_table
+      - geoquery::overture_land_use_table
+      - geoquery::overture_power_table
+      - geoquery::overture_power_plant_table
+      - geoquery::overture_transportation_table
+      - geoquery::overture_utility_table
+      - geoquery::phac_rvdss_table
+      - geoquery::phac_wastewater_table
+      - geoquery::s2_signature_v1_table
+      - geoquery::sentinel1_rtc_table
+      - geoquery::sentinel2_l2a_table
+      - geoquery::statcan_census_2021_table
+      - geoquery::statcan_dwelling_value_table
+      - geoquery::statcan_odhf_table
+      - geoquery::statcan_wds_popest_table
+      - geoquery::tbs_fcsi_table
+      - geoquery::tigerweb_aiannh_table
+      - geoquery::tigerweb_blocks2020_table
+      - geoquery::usda_cdl_table
+      - geoquery::usda_csb_fiboa_table
+      - geoquery::usgs_fdsn_table
+      - geoquery::usgs_mineplant_table
+      - geoquery::usgs_namrad_table
+      - geoquery::wikidata_sparql_table
+      - geoquery::wqp_table
+      - geoquery::wri_gppd_table
+  - geoquery::features_wide
+  - geoquery::coverage
+  - geoquery::gaps
+  - type: geoquery::dataset
+    set:
+      type: geoquery::source_table
+      members:
+      - geoquery::aafc_aci_table
+      - geoquery::alos_palsar_mosaic_table
+      - geoquery::alphaearth_v1_annual_table
+      - geoquery::bc_pmbc_parcel_fabric_table
+      - geoquery::bc_tantalis_crown_table
+      - geoquery::cams_open_meteo_table
+      - geoquery::cdc_nndss_table
+      - geoquery::cdc_nwss_table
+      - geoquery::cdc_places_table
+      - geoquery::clay_v0_embeddings_table
+      - geoquery::cop_dem_glo30_table
+      - geoquery::eccc_ghgrp_table
+      - geoquery::eccc_naps_table
+      - geoquery::eccc_npri_table
+      - geoquery::ena_geo_table
+      - geoquery::epa_aqs_airdata_table
+      - geoquery::epa_echo_table
+      - geoquery::epa_echo_tri_table
+      - geoquery::epa_frs_sems_table
+      - geoquery::era5_open_meteo_table
+      - geoquery::esa_worldcover_table
+      - geoquery::etopo_2022_30s_bed_table
+      - geoquery::gbif_table
+      - geoquery::ghs_pop_r2023a_table
+      - geoquery::ghs_smod_r2023a_table
+      - geoquery::gsc_surficial_cgm195_table
+      - geoquery::hansen_gfc_v1_13_table
+      - geoquery::hgb_table
+      - geoquery::io_lulc_annual_v02_table
+      - geoquery::jrc_gsw_table
+      - geoquery::landsat_c2l2_st_table
+      - geoquery::lehd_lodes8_table
+      - geoquery::macrostrat_table
+      - geoquery::mgnify_table
+      - geoquery::modis_13q1_table
+      - geoquery::mrdem_30_table
+      - geoquery::natural_earth_10m_table
+      - geoquery::noaa_nsidc_sic_cdr_table
+      - geoquery::nrcan_900a_table
+      - geoquery::nrcan_alta_table
+      - geoquery::nrcan_earthquakes_table
+      - geoquery::nrcan_landcover_table
+      - geoquery::nrcan_permafrost_table
+      - geoquery::osm_overpass_table
+      - geoquery::overture_addresses_table
+      - geoquery::overture_buildings_table
+      - geoquery::overture_communication_table
+      - geoquery::overture_divisions_table
+      - geoquery::overture_land_use_table
+      - geoquery::overture_power_table
+      - geoquery::overture_power_plant_table
+      - geoquery::overture_transportation_table
+      - geoquery::overture_utility_table
+      - geoquery::phac_rvdss_table
+      - geoquery::phac_wastewater_table
+      - geoquery::s2_signature_v1_table
+      - geoquery::sentinel1_rtc_table
+      - geoquery::sentinel2_l2a_table
+      - geoquery::statcan_census_2021_table
+      - geoquery::statcan_dwelling_value_table
+      - geoquery::statcan_odhf_table
+      - geoquery::statcan_wds_popest_table
+      - geoquery::tbs_fcsi_table
+      - geoquery::tigerweb_aiannh_table
+      - geoquery::tigerweb_blocks2020_table
+      - geoquery::usda_cdl_table
+      - geoquery::usda_csb_fiboa_table
+      - geoquery::usgs_fdsn_table
+      - geoquery::usgs_mineplant_table
+      - geoquery::usgs_namrad_table
+      - geoquery::wikidata_sparql_table
+      - geoquery::wqp_table
+      - geoquery::wri_gppd_table
+  shared_input_paths: []
+input_library:
+  schema: v1
+  manifest:
+    /msm_deferred/ac093aff6c1c46e484cfb83adce04595:
+      type: geoquery::aoi_table
+      instance_id: 1e2008b7a32cce65194b4c604d13e8501f6f99f797c19bfdfc3a641529f620687fdb
+      origin: leaf

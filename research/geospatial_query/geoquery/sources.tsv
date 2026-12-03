@@ -1,0 +1,74 @@
+source	family	observation_type	memory_gb	time_indexed
+aafc_aci	macrobiology	satellite	2	yes
+alos_palsar_mosaic	spectral	satellite	2	yes
+alphaearth_v1_annual	latent	satellite	4	yes
+bc_pmbc_parcel_fabric	socio-economic	survey	2	no
+bc_tantalis_crown	socio-economic	survey	2	no
+cams_open_meteo	hazards	blended	2	yes
+cdc_nndss	public health & microbiology	survey	2	yes
+cdc_nwss	public health & microbiology	field sample	2	yes
+cdc_places	public health & microbiology	survey	2	yes
+clay_v0_embeddings	latent	satellite	2	no
+cop_dem_glo30	geology	satellite	2	no
+eccc_ghgrp	hazards	survey	2	yes
+eccc_naps	hazards	fixed sensor	2	yes
+eccc_npri	hazards	survey	2	yes
+ena_geo	public health & microbiology	field sample	2	yes
+epa_aqs_airdata	hazards	fixed sensor	2	yes
+epa_echo	infrastructure	survey	2	no
+epa_echo_tri	infrastructure	survey	2	no
+epa_frs_sems	infrastructure	survey	2	no
+era5_open_meteo	climate	blended	2	yes
+esa_worldcover	macrobiology	satellite	2	yes
+etopo_2022_30s_bed	geology	blended	2	no
+gbif	macrobiology	crowdsourced	2	yes
+ghs_pop_r2023a	socio-economic	blended	2	yes
+ghs_smod_r2023a	socio-economic	blended	2	yes
+gsc_surficial_cgm195	geology	survey	2	no
+hansen_gfc_v1_13	macrobiology	satellite	2	no
+hgb	macrobiology	satellite	2	no
+io_lulc_annual_v02	macrobiology	satellite	2	yes
+jrc_gsw	water bodies	satellite	2	no
+landsat_c2l2_st	spectral	satellite	2	yes
+lehd_lodes8	socio-economic	survey	2	yes
+macrostrat	geology	survey	2	no
+mgnify	public health & microbiology	field sample	2	yes
+modis_13q1	macrobiology	satellite	2	yes
+mrdem_30	geology	blended	2	no
+natural_earth_10m	geology	survey	2	no
+noaa_nsidc_sic_cdr	climate	satellite	2	yes
+nrcan_900a	infrastructure	survey	2	yes
+nrcan_alta	socio-economic	survey	2	no
+nrcan_earthquakes	hazards	fixed sensor	2	yes
+nrcan_landcover	macrobiology	satellite	2	yes
+nrcan_permafrost	geology	survey	2	no
+osm_overpass	infrastructure	crowdsourced	2	yes
+overture_addresses	infrastructure	survey	2	no
+overture_buildings	infrastructure	blended	2	no
+overture_communication	infrastructure	crowdsourced	2	no
+overture_divisions	infrastructure	crowdsourced	2	no
+overture_land_use	infrastructure	crowdsourced	2	no
+overture_power	infrastructure	crowdsourced	2	no
+overture_power_plant	infrastructure	crowdsourced	2	no
+overture_transportation	infrastructure	crowdsourced	2	no
+overture_utility	infrastructure	crowdsourced	2	no
+phac_rvdss	public health & microbiology	survey	2	yes
+phac_wastewater	public health & microbiology	field sample	2	yes
+s2_signature_v1	spectral	satellite	2	yes
+sentinel1_rtc	spectral	satellite	2	yes
+sentinel2_l2a	spectral	satellite	2	yes
+statcan_census_2021	socio-economic	survey	2	yes
+statcan_dwelling_value	socio-economic	survey	2	yes
+statcan_odhf	public health & microbiology	survey	2	no
+statcan_wds_popest	socio-economic	survey	2	yes
+tbs_fcsi	hazards	survey	2	no
+tigerweb_aiannh	socio-economic	survey	2	no
+tigerweb_blocks2020	socio-economic	survey	2	yes
+usda_cdl	macrobiology	satellite	2	yes
+usda_csb_fiboa	macrobiology	satellite	2	yes
+usgs_fdsn	hazards	fixed sensor	2	yes
+usgs_mineplant	infrastructure	survey	2	no
+usgs_namrad	geology	aerial	2	no
+wikidata_sparql	socio-economic	crowdsourced	2	no
+wqp	hazards	field sample	2	yes
+wri_gppd	infrastructure	survey	2	no

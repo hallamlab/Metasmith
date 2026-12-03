@@ -1,0 +1,14 @@
+{
+  "outcome": "done",
+  "iterations": 4,
+  "tokens_used": 13899309,
+  "control": {
+    "action": "done"
+  },
+  "exit_codes": [
+    124,
+    124,
+    124,
+    0
+  ]
+}

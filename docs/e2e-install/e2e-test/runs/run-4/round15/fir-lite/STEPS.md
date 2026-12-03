@@ -1,0 +1,50 @@
+# STEPS
+1. Read PROMPT.md, docs index, setup docs (no action). Source: PROMPT.md; docs/index.rst; docs/setup/*.rst.
+2. Command: mamba create -y -n msm_env -c conda-forge -c bioconda -c hallamlab metasmith (detached, log logs/install.log). Source: docs/setup/install.rst section "Conda" (the mamba create example).
+2. (outcome) mamba create msm_env succeeded, metasmith-0.26.2 installed. Warnings about missing hallamlab repodata.json.zst were non-fatal (ERROR-free install). Label: none.
+3. Command: envs/msm_env/bin/msm --version; msm gui --help. Source: docs/setup/install.rst expected output "metasmith v#.#.#"; docs/setup/gui.rst (msm gui, "Run msm gui --help for the port, the host and the project folder").
+4. Command: mkdir metasmith_ws; cd metasmith_ws; nohup setsid msm gui --port 8094 --no-browser (log logs/gui.log). Source: docs/setup/gui.rst ("Start it from an empty workspace folder... msm gui"); msm gui --help for --port/--no-browser.
+5. (outcome) GUI up: "serving at http://127.0.0.1:8094" in logs/gui.log, PID 1546995.
+6. Command: load browser tools via ToolSearch (mcp__browser__*), then navigate browser to http://127.0.0.1:8094. Source: task prompt (drive GUI through browser tools); docs/setup/gui.rst.
+7. browser: navigated GUI, opened Agents tab. Source: docs/setup/gui.rst (GUI steps); docs/setup/deployment.rst. Note: SSH tab already shows host 'fir' (fir.computecanada.ca).
+8. browser: Agents tab -> "+ agent" created agent quartz-local (default: this machine, apptainer). Source: docs/setup/gui.rst step 1-5; docs/setup/deployment.rst. Note: first click on tab timed out (5s); used selector [data-tour="tab-agents"] instead (WORKAROUND, tool-level only). Screenshot call timed out once.
+9. browser: switch "where this agent lives" to "a remote host" -> fir. Source: docs/setup/deployment.rst "Agents can also be deployed to remote machines through SSH by changing their home."
+10. browser: host=fir, home=/scratch/user/msm_e2e/run-4-fir-lite, nextflow preset=slurm (agent auto-renamed quartz-fir). Source: docs/setup/deployment.rst (remote SSH, SLURM preset); docs/setup/gui.rst step 1.
+11. NOTE: /scratch/user/msm_e2e/run-4-fir-lite already contained container_images/ and task_cache/ before this run (seen via ssh fir ls). Not created by me; watch for stale-state issues on deploy.
+12. browser: re-selected nextflow preset slurm (it had reset after host select); added param slurmAccount=def-account_cpu. Source: docs/setup/deployment.rst "SLURM" section (slurmAccount param); docs/setup/gui.rst (params).
+13. browser: clicked "+ a param" for next row (slurmGpuAccount / gpuType). Note: an earlier fill attempt failed on stale refs (WORKAROUND: re-snapshot before each fill).
+14. browser: params entered in agent quartz-fir: slurmAccount=def-account_cpu, slurmGpuAccount=def-account_gpu, gpuType=h100. Source: docs/setup/deployment.rst "SLURM" section ("Set the slurmGpuAccount param... Set the gpuType param ... as fir does: gpuType=h100").
+15. NOTE: "+ a param" button UI appears to lag one click (needed re-snapshot). Not a doc issue; WORKAROUND only.
+16. Verified agents/quartz-fir.yml on disk: default_params gpuType=h100, slurmAccount=def-account_cpu, slurmGpuAccount=def-account_gpu; preset slurm; runtime APPTAINER; home ssh://fir:/scratch/user/msm_e2e/run-4-fir-lite. (GUI row display was out of order, but the saved file is right.)
+17. browser: click "deploy" on quartz-fir. Source: docs/setup/deployment.rst (smith.Deploy(); GUI "deploy" is the GUI equivalent of Deploy).
+18. (outcome) GUI deploy of quartz-fir to fir SUCCEEDED: "deployment complete relay-deployed". Built apptainer sif with -no-fragments path, msm_home=/scratch/user/msm_e2e/run-4-fir-lite.
+19. browser: open Workflows tab to find engcyc_prep_references_lite. Source: docs/workflows/engcyc_metagenomics.rst; docs/setup/deployment.rst "Set up a workflow before its first run" (GUI "set up" button).
+20. browser: Workflows -> "+ workflow" -> template engcyc_prep_references_lite -> create. Source: docs/workflows/engcyc_metagenomics.rst ("engcyc_prep_references_lite ... same workflow ... with the lite lanes"); docs/workflows/engcyc_metagenomics.rst "Run engcyc_prep_references first, once per agent".
+21. (outcome) workflow ebony-lynx created from engcyc_prep_references_lite. NOTE: full browser_snapshot exceeds token limit on this page; use depth=6 snapshots (WORKAROUND).
+22. browser: click "solve" to build plan. Source: docs/setup/gui.rst step 4 ("Solve. The GUI shows the plan as a graph of steps.").
+23. (outcome) solve SUCCESS: plan 84 steps, setup ~168 GB references + container pulls, "solved against library 0.26.2+18fd1".
+24. browser: stage-and-run panel -> select agent quartz-fir; then preset slurm; then "set up" (setup run). Source: docs/setup/deployment.rst "Set up a workflow before its first run" (GUI set-up button); docs/setup/gui.rst step 5.
+25. browser: agent quartz-fir + preset slurm selected (inherited params gpuType/slurmAccount/slurmGpuAccount). Clicking "set up". Source: docs/setup/deployment.rst "Set up a workflow before its first run".
+26. browser: "set up" asked to confirm large fetch (~168 GB); confirmed ("fetch ~168 GB?"). Source: docs/setup/deployment.rst ("the button asks again when the size is large").
+27. (outcome) SETUP RUN STARTED via GUI: run ebony-lynx-z0eaV, task key U3QhuEEA, agent quartz-fir, preset slurm, staging. Log says "no preset or transform reads the param(s) gpuType" (harmless notice; param is for GPU steps). Setup = ~168 GB references + 12 image pulls (84 steps).
+28. Read runs/ebony-lynx-z0eaV/run.yml: state=launching, kind=setup, agent=quartz-fir, task U3QhuEEA. Source: no doc: status file observed on disk. Arming a Monitor on run.yml state changes (poll 30s) to wait for completion.
+29. (outcome) setup z0eaV state: launching -> running (Monitor event). Still waiting for terminal state.
+30. (outcome) SETUP RUN COMPLETED (run.yml state=completed, finished 13:41 UTC). Nextflow: succeeded=26 failed=0; "cache: 0 promoted, 37 served from shards" => many references came from a PRE-EXISTING cache already in /scratch/user/msm_e2e/run-4-fir-lite (container_images, task_cache) rather than fresh downloads (~1 min total). Outputs under runs/U3QhuEEA/results/references (28 dirs). Label: NOTE (not an error); reported in REPORT.md.
+31. browser: Workflows tab -> '+ workflow' -> template engcyc_metagenomics_lite. Source: docs/workflows/engcyc_metagenomics.rst (template name + lite lanes; SRA run: change read_pair row type to ncbi::sra_short_read_accession, delete the two read rows).
+32. browser: selected template engcyc_metagenomics_lite and clicked create. Source: docs/workflows/engcyc_metagenomics.rst.
+33. (outcome) workflow pistachio-puma created from engcyc_metagenomics_lite; cases: short, hybrid, long, references. Plan per docs/workflows/engcyc_metagenomics.rst: delete hybrid and long (no samples), keep references, in short set read_pair row type ncbi::sra_short_read_accession = SRR9658108 and delete its two read rows; then solve; run with default targets.
+34. browser: removed hybrid and long cases (kept short, references). Source: docs/workflows/engcyc_metagenomics.rst ('Delete each read case you have no samples for. Keep the references case').
+35. browser: short case layout confirmed via screenshot (shots/pistachio-short-reads.png): read_pair row 'short_1' (type sequences/read_pair) with child rows zipped_reverse_short_reads and zipped_forward_short_reads (file mode). Plan: delete the two read rows, change read_pair type to ncbi::sra_short_read_accession and value SRR9658108. Source: docs/workflows/engcyc_metagenomics.rst bullet about SRA runs.
+36. browser: discarding zipped_reverse_short_reads row (ref e11667).
+37. (outcome) zipped_reverse_short_reads row discarded (two-click confirm: first click arms the button to check mark, second confirms). Source: GUI behaviour, observed.
+38. (outcome) zipped_forward_short_reads row discarded. Both read rows removed (screenshot shots/pistachio-after-discard3.png). Next: read_pair type -> ncbi::sra_short_read_accession, value -> SRR9658108.
+39. browser: read_pair row type set to ncbi::sra_short_read_accession (via keyboard filter + Enter). Source: docs/workflows/engcyc_metagenomics.rst SRA bullet. Next: value -> SRR9658108 (in progress).
+40. (outcome) short case now: read_pair row type ncbi::sra_short_read_accession, value SRR9658108 (screenshot shots/pistachio-value.png). Sibling sample_name/read_metadata row left as template. Next: solve.
+41. (outcome) solve pistachio-puma SUCCESS: 112 steps, plan success, setup ~168 GB refs + 45 images. Next: stage and run on quartz-fir with slurm, default targets.
+42. browser: GPU memory field (empty, placeholder 16) set to 16 (plan needs a GPU step asking 16 GB). Source: docs/setup/gui.rst step 5 and docs/setup/deployment.rst GPU memory note. Stage button was disabled until this was filled. Next: click stage and run (agent quartz-fir, preset slurm, default targets).
+43. (outcome) clicked stage and run: run pistachio-puma-lHivn created (GUI navigated to #runs/pistachio-puma-lHivn).
+44. (outcome) metagenomics run pistachio-puma-lHivn state: staging -> launching -> running (Monitor events). Waiting for terminal state.
+45. (outcome) metagenomics run pistachio-puma-lHivn FAILED (monitor event). Investigating logs; ERROR.
+46. (outcome) metagenomics run pistachio-puma-lHivn FAILED: 71 succeeded, 2 failed+ignored, run failed at end. Causes: (a) p80__das_tool: "No bins with bin-score >0.5 found" (data outcome for SRR9658108, deterministic); (b) p54__clean: CUDA out of memory on a full 81.5 GB H100 (nvidia-smi msm_gpu 81559) — likely GPU shared with another process; not retried. Label: ERROR.
+47. Command: rsync from fir runs/ufzXt67u/results (excluding ref-* and *_db reference databases, 220G) plus run metadata into sandbox/results. Source: task prompt 'Collect the results back to ./results'; docs/setup/deployment.rst (references live under results/references). Judgement: reference DBs omitted for size.
+48. Wrote REPORT.md and CONTROL.json (give_up: metagenomics run failed; partial results collected).

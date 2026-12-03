@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document id="document">
+	<name>geoquery_tutorial_aois</name>
+	<Schema name="aoi_schema" id="aoi_schema">
+		<SimpleField type="string" name="aoi_class"/>
+		<SimpleField type="string" name="country"/>
+		<SimpleField type="string" name="tier"/>
+		<SimpleField type="string" name="description"/>
+		<SimpleField type="string" name="border_pair"/>
+		<SimpleField type="string" name="time"/>
+	</Schema>
+	<Folder>
+		<name>AOIs</name>
+			<Placemark>
+				<name>farm_sk_quarter</name>
+				<ExtendedData>
+					<SchemaData schemaUrl="#aoi_schema">
+						<SimpleData name="aoi_class">farmland</SimpleData>
+						<SimpleData name="country">CA</SimpleData>
+						<SimpleData name="tier">test</SimpleData>
+						<SimpleData name="description">Quarter section dryland grain, near Saskatoon SK</SimpleData>
+						<SimpleData name="time">2021-07-15 ± 45 days</SimpleData>
+					</SchemaData>
+				</ExtendedData>
+				<Polygon>
+					<outerBoundaryIs>
+						<LinearRing>
+							<coordinates>
+								-106.305868,51.996387,0 -106.294132,51.996387,0 -106.294132,52.003613,0 -106.305868,52.003613,0 -106.305868,51.996387,0
+							</coordinates>
+						</LinearRing>
+					</outerBoundaryIs>
+				</Polygon>
+			</Placemark>
+			<Placemark>
+				<name>mine_hvc_bc</name>
+				<ExtendedData>
+					<SchemaData schemaUrl="#aoi_schema">
+						<SimpleData name="aoi_class">mine</SimpleData>
+						<SimpleData name="country">CA</SimpleData>
+						<SimpleData name="tier">test</SimpleData>
+						<SimpleData name="description">Highland Valley Copper open pit, BC - active subsidence</SimpleData>
+					</SchemaData>
+				</ExtendedData>
+				<Polygon>
+					<outerBoundaryIs>
+						<LinearRing>
+							<coordinates>
+								-121.032484,50.473257,0 -121.000916,50.473257,0 -121.000916,50.493343,0 -121.032484,50.493343,0 -121.032484,50.473257,0
+							</coordinates>
+						</LinearRing>
+					</outerBoundaryIs>
+				</Polygon>
+			</Placemark>
+	</Folder>
+</Document>
+</kml>

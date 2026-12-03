@@ -1,0 +1,773 @@
+ts,kind,path,inodes,bytes,note
+2026-11-29T07:48:56-07:00,total,/scratch/user/msm_e2e/run-4-fir,91745,1730398173118,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-29T07:48:56-07:00,dir,task_cache,91740,1730398164926,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672020983,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27944,11284732069,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20cb037059ffda2bbf7e4f7141e96fac28b0eb3a1b1e0bd53323217b1e4a162ba3,14907,82059280452,
+2026-11-29T07:48:56-07:00,dir,container_images,5,8192,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e,91646,1277174650346,
+2026-11-29T07:48:56-07:00,dir,task_cache/1e/20cb037059ffda2bbf7e4f7141e96fac28b0eb3a1b1e0bd53323217b1e4a162ba3/out,14900,82057275238,
+2026-11-29T07:48:56-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T07:48:56-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T07:48:56-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T07:48:56-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T07:48:56-07:00,quota,-,0,0,/scratch (user user)      2530GiB/  19TiB         268K/1000K
+2026-11-29T07:48:56-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T08:05:43-07:00,total,/scratch/user/msm_e2e/run-4-fir,97669,1804125869382,
+2026-11-29T08:05:43-07:00,dir,runs/30KT3suc/results,73035,803461454761,
+2026-11-29T08:05:43-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T08:05:43-07:00,dir,lib,3,14608,
+2026-11-29T08:05:43-07:00,dir,data,1,4096,
+2026-11-29T08:05:43-07:00,dir,msm,1,1129,
+2026-11-29T08:05:43-07:00,dir,task_cache,21143,1000411376301,
+2026-11-29T08:05:43-07:00,dir,runs,76513,803712617675,
+2026-11-29T08:05:43-07:00,dir,runs/30KT3suc/results/references,73034,803461450665,
+2026-11-29T08:05:43-07:00,dir,container_images,5,8192,
+2026-11-29T08:05:43-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T08:05:43-07:00,dir,task_cache/1e,21040,473855628820,
+2026-11-29T08:05:43-07:00,dir,runs/30KT3suc,76512,803712613579,
+2026-11-29T08:05:43-07:00,dir,relay,3,1847381,
+2026-11-29T08:05:43-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T08:05:43-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T08:05:43-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T08:05:43-07:00,job,7101304,0,0,nf-p128__buildLabelTransferLandmarks_(1) RUNNING
+2026-11-29T08:05:43-07:00,job,7102519,0,0,nf-p109__buildIphopDB_(1) PENDING
+2026-11-29T08:05:43-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T08:05:43-07:00,quota,-,0,0,/scratch (user user)      2829GiB/  19TiB         274K/1000K
+2026-11-29T08:05:43-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T08:05:43-07:00,proc,login1:412634,0,0,/bin/bash ../../msm api run_workflow -a key=30KT3suc host=login1 log_dir=./_metasmith/logs.2026-11-29_07-58-18 stub_dela
+2026-11-29T08:05:43-07:00,proc,login1:412780,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=30KT3su
+2026-11-29T08:05:43-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T08:31:13-07:00,total,/scratch/user/msm_e2e/run-4-fir,98135,2132384154743,
+2026-11-29T08:31:13-07:00,dir,runs/30KT3suc/results,73039,803707174789,
+2026-11-29T08:31:13-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T08:31:13-07:00,dir,lib,3,14608,
+2026-11-29T08:31:13-07:00,dir,data,1,4096,
+2026-11-29T08:31:13-07:00,dir,msm,1,1129,
+2026-11-29T08:31:13-07:00,dir,task_cache,21144,927196292737,
+2026-11-29T08:31:13-07:00,dir,runs,76978,1205185986600,
+2026-11-29T08:31:13-07:00,dir,runs/30KT3suc/results/references,73038,803707170693,
+2026-11-29T08:31:13-07:00,dir,container_images,5,8192,
+2026-11-29T08:31:13-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T08:31:13-07:00,dir,task_cache/1e,21048,473972772250,
+2026-11-29T08:31:13-07:00,dir,runs/30KT3suc,76977,1205185982504,
+2026-11-29T08:31:13-07:00,dir,relay,3,1847381,
+2026-11-29T08:31:13-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T08:31:13-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T08:31:13-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T08:31:13-07:00,job,7102519,0,0,nf-p109__buildIphopDB_(1) RUNNING
+2026-11-29T08:31:13-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T08:31:13-07:00,quota,-,0,0,/scratch (user user)      2929GiB/  19TiB         275K/1000K
+2026-11-29T08:31:13-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T08:31:13-07:00,proc,login1:412634,0,0,/bin/bash ../../msm api run_workflow -a key=30KT3suc host=login1 log_dir=./_metasmith/logs.2026-11-29_07-58-18 stub_dela
+2026-11-29T08:31:13-07:00,proc,login1:412780,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=30KT3su
+2026-11-29T08:31:13-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T08:53:53-07:00,total,/scratch/user/msm_e2e/run-4-fir,98288,2256371252360,
+2026-11-29T08:53:53-07:00,dir,runs/30KT3suc/results,73039,803707174789,
+2026-11-29T08:53:53-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T08:53:53-07:00,dir,lib,3,14608,
+2026-11-29T08:53:53-07:00,dir,data,1,4096,
+2026-11-29T08:53:53-07:00,dir,msm,1,1129,
+2026-11-29T08:53:53-07:00,dir,task_cache,21144,927196292737,
+2026-11-29T08:53:53-07:00,dir,runs,77131,1329173084217,
+2026-11-29T08:53:53-07:00,dir,runs/30KT3suc/results/references,73038,803707170693,
+2026-11-29T08:53:53-07:00,dir,container_images,5,8192,
+2026-11-29T08:53:53-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T08:53:53-07:00,dir,task_cache/1e,21048,473972772250,
+2026-11-29T08:53:53-07:00,dir,runs/30KT3suc,77130,1329173080121,
+2026-11-29T08:53:53-07:00,dir,relay,3,1847381,
+2026-11-29T08:53:53-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T08:53:53-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T08:53:53-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T08:53:53-07:00,job,7102519,0,0,nf-p109__buildIphopDB_(1) RUNNING
+2026-11-29T08:53:53-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T08:53:53-07:00,quota,-,0,0,/scratch (user user)      3058GiB/  19TiB         275K/1000K
+2026-11-29T08:53:53-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T08:53:53-07:00,proc,login1:412634,0,0,/bin/bash ../../msm api run_workflow -a key=30KT3suc host=login1 log_dir=./_metasmith/logs.2026-11-29_07-58-18 stub_dela
+2026-11-29T08:53:53-07:00,proc,login1:412780,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=30KT3su
+2026-11-29T08:53:53-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T09:18:49-07:00,total,/scratch/user/msm_e2e/run-4-fir,98525,2046297645770,
+2026-11-29T09:18:49-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T09:18:49-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T09:18:49-07:00,dir,lib,3,14608,
+2026-11-29T09:18:49-07:00,dir,data,1,4096,
+2026-11-29T09:18:49-07:00,dir,msm,1,1129,
+2026-11-29T09:18:49-07:00,dir,task_cache,21194,927198038021,
+2026-11-29T09:18:49-07:00,dir,runs,77318,1119097732343,
+2026-11-29T09:18:49-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T09:18:49-07:00,dir,container_images,5,8192,
+2026-11-29T09:18:49-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T09:18:49-07:00,dir,task_cache/1e,21098,473974517534,
+2026-11-29T09:18:49-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T09:18:49-07:00,dir,relay,3,1847381,
+2026-11-29T09:18:49-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T09:18:49-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T09:18:49-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T09:18:49-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T09:18:49-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         275K/1000K
+2026-11-29T09:18:49-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T09:18:49-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T09:42:56-07:00,total,/scratch/user/msm_e2e/run-4-fir,98525,2046297645770,
+2026-11-29T09:42:56-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T09:42:56-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T09:42:56-07:00,dir,lib,3,14608,
+2026-11-29T09:42:56-07:00,dir,data,1,4096,
+2026-11-29T09:42:56-07:00,dir,msm,1,1129,
+2026-11-29T09:42:56-07:00,dir,task_cache,21194,927198038021,
+2026-11-29T09:42:56-07:00,dir,runs,77318,1119097732343,
+2026-11-29T09:42:56-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T09:42:56-07:00,dir,container_images,5,8192,
+2026-11-29T09:42:56-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T09:42:56-07:00,dir,task_cache/1e,21098,473974517534,
+2026-11-29T09:42:56-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T09:42:56-07:00,dir,relay,3,1847381,
+2026-11-29T09:42:56-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T09:42:56-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T09:42:56-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T09:42:56-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T09:42:56-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         275K/1000K
+2026-11-29T09:42:56-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T09:42:56-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T10:09:09-07:00,total,/scratch/user/msm_e2e/run-4-fir,98525,2046297645770,
+2026-11-29T10:09:09-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T10:09:09-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T10:09:09-07:00,dir,lib,3,14608,
+2026-11-29T10:09:09-07:00,dir,data,1,4096,
+2026-11-29T10:09:09-07:00,dir,msm,1,1129,
+2026-11-29T10:09:09-07:00,dir,task_cache,21194,927198038021,
+2026-11-29T10:09:09-07:00,dir,runs,77318,1119097732343,
+2026-11-29T10:09:09-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T10:09:09-07:00,dir,container_images,5,8192,
+2026-11-29T10:09:09-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T10:09:09-07:00,dir,task_cache/1e,21098,473974517534,
+2026-11-29T10:09:09-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T10:09:09-07:00,dir,relay,3,1847381,
+2026-11-29T10:09:09-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T10:09:09-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T10:09:09-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T10:09:09-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T10:09:09-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         275K/1000K
+2026-11-29T10:09:09-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T10:09:09-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T10:09:09-07:00,proc,login1:3608556,0,0,-bash 
+2026-11-29T10:30:44-07:00,total,/scratch/user/msm_e2e/run-4-fir,107518,2048047453650,
+2026-11-29T10:30:44-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T10:30:44-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T10:30:44-07:00,dir,lib,3,14608,
+2026-11-29T10:30:44-07:00,dir,runs/7HtFuJMq/nxf_work,5603,1298608275,
+2026-11-29T10:30:44-07:00,dir,data,1,4096,
+2026-11-29T10:30:44-07:00,dir,msm,1,1129,
+2026-11-29T10:30:44-07:00,dir,task_cache,21058,876167923348,
+2026-11-29T10:30:44-07:00,dir,runs/7HtFuJMq,9129,52779922553,
+2026-11-29T10:30:44-07:00,dir,runs,86447,1171877654896,
+2026-11-29T10:30:44-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T10:30:44-07:00,dir,container_images,5,8192,
+2026-11-29T10:30:44-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T10:30:44-07:00,dir,task_cache/1e,20962,422944402861,
+2026-11-29T10:30:44-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T10:30:44-07:00,dir,relay,3,1847381,
+2026-11-29T10:30:44-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T10:30:44-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T10:30:44-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T10:30:44-07:00,job,7116727,0,0,nf-p149__vogdb_lane_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_0,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116747_11,0,0,nf-p105__refseq_viral_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116747_12,0,0,nf-p105__refseq_viral_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116747_15,0,0,nf-p105__refseq_viral_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_1,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_2,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_3,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_4,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_8,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_9,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116645_11,0,0,nf-p106__pathofact_ml_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7113984,0,0,nf-p88__clean_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7113975,0,0,nf-p81__bakta_noncoding_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7113971,0,0,nf-p79__antismash_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114199,0,0,nf-p91__virsorter2_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_0,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_1,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_2,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_3,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_4,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_5,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_6,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_7,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_8,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_9,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_10,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_11,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_12,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_13,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_14,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116830_15,0,0,nf-p115__proteinbert_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_0,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_1,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_2,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_3,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_4,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_5,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_6,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_7,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_8,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_9,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_10,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_11,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_12,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_13,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_14,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114243_15,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_0,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_1,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_3,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_6,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_7,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_8,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_10,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_11,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_12,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_13,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_14,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7114450_15,0,0,nf-p116__eggnog_mapper_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_0,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_1,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_2,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_3,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_4,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_5,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_6,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_7,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_8,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_9,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_10,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_11,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_12,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_13,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_14,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7116331_15,0,0,nf-p117__diamond_uniref50_(1) RUNNING
+2026-11-29T10:30:44-07:00,job,7117030,0,0,nf-p135__checkm_(1) PENDING
+2026-11-29T10:30:44-07:00,job,7117078_[0-15],0,0,nf-p125__interproscan_families_(1) PENDING
+2026-11-29T10:30:44-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T10:30:44-07:00,quota,-,0,0,/scratch (user user)      2826GiB/  19TiB         285K/1000K
+2026-11-29T10:30:44-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T10:30:44-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T10:30:44-07:00,proc,login1:3660481,0,0,/bin/bash ../../msm api run_workflow -a key=7HtFuJMq host=login1 log_dir=./_metasmith/logs.2026-11-29_10-16-51 stub_dela
+2026-11-29T10:30:44-07:00,proc,login1:3660534,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=7HtFuJM
+2026-11-29T10:58:22-07:00,total,/scratch/user/msm_e2e/run-4-fir,109450,2046596759898,
+2026-11-29T10:58:22-07:00,dir,task_cache,20972,875629175496,
+2026-11-29T10:58:22-07:00,dir,msm,1,1129,
+2026-11-29T10:58:22-07:00,dir,runs/7HtFuJMq/nxf_work,7550,263025657,
+2026-11-29T10:58:22-07:00,dir,container_images,5,8192,
+2026-11-29T10:58:22-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T10:58:22-07:00,dir,relay,3,1847381,
+2026-11-29T10:58:22-07:00,dir,data,1,4096,
+2026-11-29T10:58:22-07:00,dir,runs/7HtFuJMq,11147,51867976653,
+2026-11-29T10:58:22-07:00,dir,lib,3,14608,
+2026-11-29T10:58:22-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T10:58:22-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T10:58:22-07:00,dir,runs,88465,1170965708996,
+2026-11-29T10:58:22-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T10:58:22-07:00,dir,task_cache/1e,20876,422405655009,
+2026-11-29T10:58:22-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T10:58:22-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T10:58:22-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T10:58:22-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T10:58:22-07:00,job,7113984,0,0,nf-p88__clean_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7113975,0,0,nf-p81__bakta_noncoding_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7113971,0,0,nf-p79__antismash_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7114199,0,0,nf-p91__virsorter2_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7114243_1,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7114243_2,0,0,nf-p121__interproscan_structure_(1) RUNNING
+2026-11-29T10:58:22-07:00,job,7119399,0,0,nf-p194__iphop_add_to_db_(1) PENDING
+2026-11-29T10:58:22-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T10:58:22-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         286K/1000K
+2026-11-29T10:58:22-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T10:58:22-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T10:58:22-07:00,proc,login1:3660481,0,0,/bin/bash ../../msm api run_workflow -a key=7HtFuJMq host=login1 log_dir=./_metasmith/logs.2026-11-29_10-16-51 stub_dela
+2026-11-29T10:58:22-07:00,proc,login1:3660534,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=7HtFuJM
+2026-11-29T11:22:11-07:00,total,/scratch/user/msm_e2e/run-4-fir,110704,2053701441531,
+2026-11-29T11:22:11-07:00,dir,task_cache,21007,875559239596,
+2026-11-29T11:22:11-07:00,dir,msm,1,1129,
+2026-11-29T11:22:11-07:00,dir,runs/7HtFuJMq/nxf_work,8739,7407274452,
+2026-11-29T11:22:11-07:00,dir,container_images,5,8192,
+2026-11-29T11:22:11-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T11:22:11-07:00,dir,relay,3,1847381,
+2026-11-29T11:22:11-07:00,dir,data,1,4096,
+2026-11-29T11:22:11-07:00,dir,runs/7HtFuJMq,12366,59042594186,
+2026-11-29T11:22:11-07:00,dir,lib,3,14608,
+2026-11-29T11:22:11-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T11:22:11-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T11:22:11-07:00,dir,runs,89684,1178140326529,
+2026-11-29T11:22:11-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T11:22:11-07:00,dir,task_cache/1e,20911,422335719109,
+2026-11-29T11:22:11-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T11:22:11-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T11:22:11-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T11:22:11-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T11:22:11-07:00,job,7121198,0,0,nf-p195__iphop_predict_(1) RUNNING
+2026-11-29T11:22:11-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T11:22:11-07:00,quota,-,0,0,/scratch (user user)      2832GiB/  19TiB         287K/1000K
+2026-11-29T11:22:11-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T11:22:11-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T11:22:11-07:00,proc,login1:3660481,0,0,/bin/bash ../../msm api run_workflow -a key=7HtFuJMq host=login1 log_dir=./_metasmith/logs.2026-11-29_10-16-51 stub_dela
+2026-11-29T11:22:11-07:00,proc,login1:3660534,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=7HtFuJM
+2026-11-29T11:50:33-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T11:50:33-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T11:50:33-07:00,dir,msm,1,1129,
+2026-11-29T11:50:33-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T11:50:33-07:00,dir,container_images,5,8192,
+2026-11-29T11:50:33-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T11:50:33-07:00,dir,relay,3,1847381,
+2026-11-29T11:50:33-07:00,dir,data,1,4096,
+2026-11-29T11:50:33-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T11:50:33-07:00,dir,lib,3,14608,
+2026-11-29T11:50:33-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T11:50:33-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T11:50:33-07:00,dir,runs,89716,1170980209368,
+2026-11-29T11:50:33-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T11:50:33-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T11:50:33-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T11:50:33-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T11:50:33-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T11:50:33-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T11:50:33-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T11:50:33-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T11:50:33-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T11:50:33-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T11:50:33-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T12:18:24-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T12:18:24-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T12:18:24-07:00,dir,msm,1,1129,
+2026-11-29T12:18:24-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T12:18:24-07:00,dir,container_images,5,8192,
+2026-11-29T12:18:24-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T12:18:24-07:00,dir,relay,3,1847381,
+2026-11-29T12:18:24-07:00,dir,data,1,4096,
+2026-11-29T12:18:24-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T12:18:24-07:00,dir,lib,3,14608,
+2026-11-29T12:18:24-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T12:18:24-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T12:18:24-07:00,dir,runs,89716,1170980209368,
+2026-11-29T12:18:24-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T12:18:24-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T12:18:24-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T12:18:24-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T12:18:24-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T12:18:24-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T12:18:24-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T12:18:24-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T12:18:24-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T12:18:24-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T12:18:24-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T12:46:05-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T12:46:05-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T12:46:05-07:00,dir,msm,1,1129,
+2026-11-29T12:46:05-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T12:46:05-07:00,dir,container_images,5,8192,
+2026-11-29T12:46:05-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T12:46:05-07:00,dir,relay,3,1847381,
+2026-11-29T12:46:05-07:00,dir,data,1,4096,
+2026-11-29T12:46:05-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T12:46:05-07:00,dir,lib,3,14608,
+2026-11-29T12:46:05-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T12:46:05-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T12:46:05-07:00,dir,runs,89716,1170980209368,
+2026-11-29T12:46:05-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T12:46:05-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T12:46:05-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T12:46:05-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T12:46:05-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T12:46:05-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T12:46:05-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T12:46:05-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T12:46:05-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T12:46:05-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T12:46:05-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T13:15:50-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T13:15:50-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T13:15:50-07:00,dir,msm,1,1129,
+2026-11-29T13:15:50-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T13:15:50-07:00,dir,container_images,5,8192,
+2026-11-29T13:15:50-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T13:15:50-07:00,dir,relay,3,1847381,
+2026-11-29T13:15:50-07:00,dir,data,1,4096,
+2026-11-29T13:15:50-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T13:15:50-07:00,dir,lib,3,14608,
+2026-11-29T13:15:50-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T13:15:50-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T13:15:50-07:00,dir,runs,89716,1170980209368,
+2026-11-29T13:15:50-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T13:15:50-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T13:15:50-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T13:15:50-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T13:15:50-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T13:15:50-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T13:15:50-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T13:15:50-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T13:15:50-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T13:15:50-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T13:15:50-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T13:41:31-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T13:41:31-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T13:41:31-07:00,dir,msm,1,1129,
+2026-11-29T13:41:31-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T13:41:31-07:00,dir,container_images,5,8192,
+2026-11-29T13:41:31-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T13:41:31-07:00,dir,relay,3,1847381,
+2026-11-29T13:41:31-07:00,dir,data,1,4096,
+2026-11-29T13:41:31-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T13:41:31-07:00,dir,lib,3,14608,
+2026-11-29T13:41:31-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T13:41:31-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T13:41:31-07:00,dir,runs,89716,1170980209368,
+2026-11-29T13:41:31-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T13:41:31-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T13:41:31-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T13:41:31-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T13:41:31-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T13:41:31-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T13:41:31-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T13:41:31-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T13:41:31-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T13:41:31-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T13:41:31-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T14:06:18-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T14:06:18-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T14:06:18-07:00,dir,msm,1,1129,
+2026-11-29T14:06:18-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T14:06:18-07:00,dir,container_images,5,8192,
+2026-11-29T14:06:18-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T14:06:18-07:00,dir,relay,3,1847381,
+2026-11-29T14:06:18-07:00,dir,data,1,4096,
+2026-11-29T14:06:18-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T14:06:18-07:00,dir,lib,3,14608,
+2026-11-29T14:06:18-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T14:06:18-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T14:06:18-07:00,dir,runs,89716,1170980209368,
+2026-11-29T14:06:18-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T14:06:18-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T14:06:18-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T14:06:18-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T14:06:18-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T14:06:18-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T14:06:18-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T14:06:18-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T14:06:18-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T14:06:18-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T14:06:18-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T14:32:40-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T14:32:40-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T14:32:40-07:00,dir,msm,1,1129,
+2026-11-29T14:32:40-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T14:32:40-07:00,dir,container_images,5,8192,
+2026-11-29T14:32:40-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T14:32:40-07:00,dir,relay,3,1847381,
+2026-11-29T14:32:40-07:00,dir,data,1,4096,
+2026-11-29T14:32:40-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T14:32:40-07:00,dir,lib,3,14608,
+2026-11-29T14:32:40-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T14:32:40-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T14:32:40-07:00,dir,runs,89716,1170980209368,
+2026-11-29T14:32:40-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T14:32:40-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T14:32:40-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T14:32:40-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T14:32:40-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T14:32:40-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T14:32:40-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T14:32:40-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T14:32:40-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T14:32:40-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T14:32:40-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T14:57:03-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T14:57:03-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T14:57:03-07:00,dir,msm,1,1129,
+2026-11-29T14:57:03-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T14:57:03-07:00,dir,container_images,5,8192,
+2026-11-29T14:57:03-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T14:57:03-07:00,dir,relay,3,1847381,
+2026-11-29T14:57:03-07:00,dir,data,1,4096,
+2026-11-29T14:57:03-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T14:57:03-07:00,dir,lib,3,14608,
+2026-11-29T14:57:03-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T14:57:03-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T14:57:03-07:00,dir,runs,89716,1170980209368,
+2026-11-29T14:57:03-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T14:57:03-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T14:57:03-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T14:57:03-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T14:57:03-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T14:57:03-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T14:57:03-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T14:57:03-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T14:57:03-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T14:57:03-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T14:57:03-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T15:21:47-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T15:21:47-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T15:21:47-07:00,dir,msm,1,1129,
+2026-11-29T15:21:47-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T15:21:47-07:00,dir,container_images,5,8192,
+2026-11-29T15:21:47-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T15:21:47-07:00,dir,relay,3,1847381,
+2026-11-29T15:21:47-07:00,dir,data,1,4096,
+2026-11-29T15:21:47-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T15:21:47-07:00,dir,lib,3,14608,
+2026-11-29T15:21:47-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T15:21:47-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T15:21:47-07:00,dir,runs,89716,1170980209368,
+2026-11-29T15:21:47-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T15:21:47-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T15:21:47-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T15:21:47-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T15:21:47-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T15:21:47-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T15:21:47-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T15:21:47-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T15:21:47-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T15:21:47-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T15:21:47-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T15:45:31-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T15:45:31-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T15:45:31-07:00,dir,msm,1,1129,
+2026-11-29T15:45:31-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T15:45:31-07:00,dir,container_images,5,8192,
+2026-11-29T15:45:31-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T15:45:31-07:00,dir,relay,3,1847381,
+2026-11-29T15:45:31-07:00,dir,data,1,4096,
+2026-11-29T15:45:31-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T15:45:31-07:00,dir,lib,3,14608,
+2026-11-29T15:45:31-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T15:45:31-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T15:45:31-07:00,dir,runs,89716,1170980209368,
+2026-11-29T15:45:31-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T15:45:31-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T15:45:31-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T15:45:31-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T15:45:31-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T15:45:31-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T15:45:31-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T15:45:31-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T15:45:31-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T15:45:31-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T15:45:31-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T16:09:13-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T16:09:13-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T16:09:13-07:00,dir,msm,1,1129,
+2026-11-29T16:09:13-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T16:09:13-07:00,dir,container_images,5,8192,
+2026-11-29T16:09:13-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T16:09:13-07:00,dir,relay,3,1847381,
+2026-11-29T16:09:13-07:00,dir,data,1,4096,
+2026-11-29T16:09:13-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T16:09:13-07:00,dir,lib,3,14608,
+2026-11-29T16:09:13-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T16:09:13-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T16:09:13-07:00,dir,runs,89716,1170980209368,
+2026-11-29T16:09:13-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T16:09:13-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T16:09:13-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T16:09:13-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T16:09:13-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T16:09:13-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T16:09:13-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T16:09:13-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T16:09:13-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T16:09:13-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T16:09:13-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T16:34:12-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T16:34:12-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T16:34:12-07:00,dir,msm,1,1129,
+2026-11-29T16:34:12-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T16:34:12-07:00,dir,container_images,5,8192,
+2026-11-29T16:34:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T16:34:12-07:00,dir,relay,3,1847381,
+2026-11-29T16:34:12-07:00,dir,data,1,4096,
+2026-11-29T16:34:12-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T16:34:12-07:00,dir,lib,3,14608,
+2026-11-29T16:34:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T16:34:12-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T16:34:12-07:00,dir,runs,89716,1170980209368,
+2026-11-29T16:34:12-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T16:34:12-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T16:34:12-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T16:34:12-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T16:34:12-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T16:34:12-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T16:34:12-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T16:34:12-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T16:34:12-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T16:34:12-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T16:34:12-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T16:58:12-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T16:58:12-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T16:58:12-07:00,dir,msm,1,1129,
+2026-11-29T16:58:12-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T16:58:12-07:00,dir,container_images,5,8192,
+2026-11-29T16:58:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T16:58:12-07:00,dir,relay,3,1847381,
+2026-11-29T16:58:12-07:00,dir,data,1,4096,
+2026-11-29T16:58:12-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T16:58:12-07:00,dir,lib,3,14608,
+2026-11-29T16:58:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T16:58:12-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T16:58:12-07:00,dir,runs,89716,1170980209368,
+2026-11-29T16:58:12-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T16:58:12-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T16:58:12-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T16:58:12-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T16:58:12-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T16:58:12-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T16:58:12-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T16:58:12-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T16:58:12-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T16:58:12-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T16:58:12-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T17:22:45-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T17:22:45-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T17:22:45-07:00,dir,msm,1,1129,
+2026-11-29T17:22:45-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T17:22:45-07:00,dir,container_images,5,8192,
+2026-11-29T17:22:45-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T17:22:45-07:00,dir,relay,3,1847381,
+2026-11-29T17:22:45-07:00,dir,data,1,4096,
+2026-11-29T17:22:45-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T17:22:45-07:00,dir,lib,3,14608,
+2026-11-29T17:22:45-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T17:22:45-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T17:22:45-07:00,dir,runs,89716,1170980209368,
+2026-11-29T17:22:45-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T17:22:45-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T17:22:45-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T17:22:45-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T17:22:45-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T17:22:45-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T17:22:45-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T17:22:45-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T17:22:45-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T17:22:45-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T17:22:45-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T17:47:04-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T17:47:04-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T17:47:04-07:00,dir,msm,1,1129,
+2026-11-29T17:47:04-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T17:47:04-07:00,dir,container_images,5,8192,
+2026-11-29T17:47:04-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T17:47:04-07:00,dir,relay,3,1847381,
+2026-11-29T17:47:04-07:00,dir,data,1,4096,
+2026-11-29T17:47:04-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T17:47:04-07:00,dir,lib,3,14608,
+2026-11-29T17:47:04-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T17:47:04-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T17:47:04-07:00,dir,runs,89716,1170980209368,
+2026-11-29T17:47:04-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T17:47:04-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T17:47:04-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T17:47:04-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T17:47:04-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T17:47:04-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T17:47:04-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T17:47:04-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T17:47:04-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T17:47:04-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T17:47:04-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T18:10:57-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T18:10:57-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T18:10:57-07:00,dir,msm,1,1129,
+2026-11-29T18:10:57-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T18:10:57-07:00,dir,container_images,5,8192,
+2026-11-29T18:10:57-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T18:10:57-07:00,dir,relay,3,1847381,
+2026-11-29T18:10:57-07:00,dir,data,1,4096,
+2026-11-29T18:10:57-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T18:10:57-07:00,dir,lib,3,14608,
+2026-11-29T18:10:57-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T18:10:57-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T18:10:57-07:00,dir,runs,89716,1170980209368,
+2026-11-29T18:10:57-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T18:10:57-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T18:10:57-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T18:10:57-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T18:10:57-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T18:10:57-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T18:10:57-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T18:10:57-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T18:10:57-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T18:10:57-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T18:10:57-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T18:35:46-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T18:35:46-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T18:35:46-07:00,dir,msm,1,1129,
+2026-11-29T18:35:46-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T18:35:46-07:00,dir,container_images,5,8192,
+2026-11-29T18:35:46-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T18:35:46-07:00,dir,relay,3,1847381,
+2026-11-29T18:35:46-07:00,dir,data,1,4096,
+2026-11-29T18:35:46-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T18:35:46-07:00,dir,lib,3,14608,
+2026-11-29T18:35:46-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T18:35:46-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T18:35:46-07:00,dir,runs,89716,1170980209368,
+2026-11-29T18:35:46-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T18:35:46-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T18:35:46-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T18:35:46-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T18:35:46-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T18:35:46-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T18:35:46-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T18:35:46-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T18:35:46-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T18:35:46-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T18:35:46-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T18:57:12-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T18:57:12-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T18:57:12-07:00,dir,msm,1,1129,
+2026-11-29T18:57:12-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T18:57:12-07:00,dir,container_images,5,8192,
+2026-11-29T18:57:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T18:57:12-07:00,dir,relay,3,1847381,
+2026-11-29T18:57:12-07:00,dir,data,1,4096,
+2026-11-29T18:57:12-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T18:57:12-07:00,dir,lib,3,14608,
+2026-11-29T18:57:12-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T18:57:12-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T18:57:12-07:00,dir,runs,89716,1170980209368,
+2026-11-29T18:57:12-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T18:57:12-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T18:57:12-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T18:57:12-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T18:57:12-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T18:57:12-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T18:57:12-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T18:57:12-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T18:57:12-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T18:57:12-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T18:57:12-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-29T19:22:22-07:00,total,/scratch/user/msm_e2e/run-4-fir,112661,2046675306299,
+2026-11-29T19:22:22-07:00,dir,task_cache,22932,875693221525,
+2026-11-29T19:22:22-07:00,dir,msm,1,1129,
+2026-11-29T19:22:22-07:00,dir,runs/7HtFuJMq/nxf_work,8626,180075507,
+2026-11-29T19:22:22-07:00,dir,container_images,5,8192,
+2026-11-29T19:22:22-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a,14902,82057295272,
+2026-11-29T19:22:22-07:00,dir,relay,3,1847381,
+2026-11-29T19:22:22-07:00,dir,data,1,4096,
+2026-11-29T19:22:22-07:00,dir,runs/7HtFuJMq,12398,51882477025,
+2026-11-29T19:22:22-07:00,dir,lib,3,14608,
+2026-11-29T19:22:22-07:00,dir,task_cache/1e/20a3621c88cce114e7849e6928be6be7010006b9c473c49c5d1c1ef9c5b2f7008a/out,14900,82057290118,
+2026-11-29T19:22:22-07:00,dir,runs/30KT3suc/results,73465,1119062929457,
+2026-11-29T19:22:22-07:00,dir,runs,89716,1170980209368,
+2026-11-29T19:22:22-07:00,dir,runs/30KT3suc,77317,1119097728247,
+2026-11-29T19:22:22-07:00,dir,task_cache/1e,22836,422468087214,
+2026-11-29T19:22:22-07:00,dir,runs/30KT3suc/results/references,73454,1119062862215,
+2026-11-29T19:22:22-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir,0,0,0
+2026-11-29T19:22:22-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-29T19:22:22-07:00,apptainer,/scratch/user/cache/apptainer,32069,119245575387,
+2026-11-29T19:22:22-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-29T19:22:22-07:00,quota,-,0,0,/scratch (user user)      2825GiB/  19TiB         289K/1000K
+2026-11-29T19:22:22-07:00,proc,login1:401014,0,0,./relay/msm_relay start 
+2026-11-29T19:22:22-07:00,proc,login1:2093580,0,0,rsync --server --sender -ulLogDtpre.iLsfxCIvu . /scratch/user/msm_e2e/run-4-fir/runs/7HtFuJMq/results/ 
+2026-11-29T19:22:22-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 

@@ -1,0 +1,594 @@
+feature	SI_unit
+aafc_aci_dominant	
+aafc_aci_frac	1
+aafc_aci_n_classes	count
+aef_emb_a00	1
+aef_emb_a01	1
+aef_emb_a02	1
+aef_emb_a03	1
+aef_emb_a04	1
+aef_emb_a05	1
+aef_emb_a06	1
+aef_emb_a07	1
+aef_emb_a08	1
+aef_emb_a09	1
+aef_emb_a10	1
+aef_emb_a11	1
+aef_emb_a12	1
+aef_emb_a13	1
+aef_emb_a14	1
+aef_emb_a15	1
+aef_emb_a16	1
+aef_emb_a17	1
+aef_emb_a18	1
+aef_emb_a19	1
+aef_emb_a20	1
+aef_emb_a21	1
+aef_emb_a22	1
+aef_emb_a23	1
+aef_emb_a24	1
+aef_emb_a25	1
+aef_emb_a26	1
+aef_emb_a27	1
+aef_emb_a28	1
+aef_emb_a29	1
+aef_emb_a30	1
+aef_emb_a31	1
+aef_emb_a32	1
+aef_emb_a33	1
+aef_emb_a34	1
+aef_emb_a35	1
+aef_emb_a36	1
+aef_emb_a37	1
+aef_emb_a38	1
+aef_emb_a39	1
+aef_emb_a40	1
+aef_emb_a41	1
+aef_emb_a42	1
+aef_emb_a43	1
+aef_emb_a44	1
+aef_emb_a45	1
+aef_emb_a46	1
+aef_emb_a47	1
+aef_emb_a48	1
+aef_emb_a49	1
+aef_emb_a50	1
+aef_emb_a51	1
+aef_emb_a52	1
+aef_emb_a53	1
+aef_emb_a54	1
+aef_emb_a55	1
+aef_emb_a56	1
+aef_emb_a57	1
+aef_emb_a58	1
+aef_emb_a59	1
+aef_emb_a60	1
+aef_emb_a61	1
+aef_emb_a62	1
+aef_emb_a63	1
+aef_emb_cos_to_tile_context	1
+aef_emb_mean_vector_l2_norm	1
+aef_emb_n_tiles_read	count
+aef_emb_pixel_l2_norm_mean	1
+aef_emb_px_sampled	count
+aef_emb_tile_crs	
+aef_emb_tile_path	
+aef_emb_win_col_off	count
+aef_emb_win_height	count
+aef_emb_win_row_off	count
+aef_emb_win_width	count
+agb_carbon_mgc_ha_mean	Mg C/ha
+agb_carbon_mgc_ha_n_px	count
+agb_carbon_mgc_ha_p10	Mg C/ha
+agb_carbon_mgc_ha_p90	Mg C/ha
+agb_carbon_mgc_ha_std	Mg C/ha
+aiannh_frac	1
+aiannh_n_areas	count
+aiannh_overlap_frac	1
+aiannh_overlap_km2	km2
+alta_dominant_code	
+alta_dominant_name	
+alta_dominant_type	
+alta_n_parcels_in_province	count
+alta_n_parcels_intersecting	count
+alta_nearest_km	km
+alta_nearest_name	
+alta_nearest_type	
+alta_overlap_frac	1
+alta_overlap_km2	km2
+alta_province_extract	
+aqs_annual_mean	
+aqs_annual_mean_site_km	km
+aqs_nearest_monitor_km	km
+aqs_nearest_site_id	
+aqs_nearest_site_name	
+aqs_sites_25km	count
+aqs_sites_50km	count
+bccrown_crown_frac_of_aoi	1
+bccrown_crown_frac_of_parcelled	1
+bccrown_crown_frac_upper_bound	1
+bccrown_crown_km2	km2
+bccrown_dominant_owner_type	
+bccrown_dominant_tenure_purpose	
+bccrown_dominant_tenure_type	
+bccrown_n_owner_types	count
+bccrown_owner_type_frac	1
+bccrown_parcelled_frac_of_aoi	1
+bccrown_tenure_area_km2	km2
+bccrown_tenure_count	count
+bccrown_unparcelled_frac_of_aoi	1
+bcpmbc_dominant_parcel_class	
+bcpmbc_frac_with_pid	1
+bcpmbc_max_parcel_area_km2	km2
+bcpmbc_mean_parcel_area_km2	km2
+bcpmbc_median_parcel_area_km2	km2
+bcpmbc_municipality	
+bcpmbc_n_parcel_classes	count
+bcpmbc_parcel_count	count
+bcpmbc_parcel_coverage_frac	1
+bcpmbc_parcel_density_per_km2	km2
+bcpmbc_regional_district	
+cams_grid_lat	deg
+cams_grid_lon	deg
+cams_hourly_mean_30d	
+cams_hourly_p95_30d	
+cdl_dominant	
+cdl_frac	1
+cdl_n_classes	count
+clay_emb_mean_c0	1
+clay_emb_mean_c1	1
+clay_emb_mean_c2	1
+clay_emb_mean_c3	1
+clay_emb_mean_component_std	1
+clay_emb_mean_cos_to_tile_patch_mean	1
+clay_emb_mean_l2_norm	1
+clay_emb_patch_count	count
+clay_emb_patch_l2_norm_mean	1
+clim_annual_precip_mm	mm
+clim_daily_mean_temp_max_c	degC
+clim_daily_mean_temp_min_c	degC
+clim_mean_annual_temp_c	degC
+clim_n_days	d
+csb_aoi_frac_in_polygon	1
+csb_dominant_crop	
+csb_n_crop_classes	count
+csb_polygon_area_max_ha	ha
+csb_polygon_area_median_ha	ha
+csb_polygon_count	count
+echo_caa_facilities	count
+echo_caa_facilities_bbox	count
+echo_cwa_facilities	count
+echo_cwa_facilities_bbox	count
+echo_facilities	count
+echo_facilities_bbox	count
+echo_facilities_per_bbox_km2	1/km2
+echo_formal_action_facilities_5yr_bbox	count
+echo_inspected_facilities_5yr_bbox	count
+echo_rcra_facilities	count
+echo_rcra_facilities_bbox	count
+echo_significant_violation_facilities_bbox	count
+echo_total_penalties_5yr_usd_bbox	USD
+echo_tri_facilities	count
+echo_tri_facilities_bbox	count
+echo_violation_facilities_bbox	count
+echotri_caa_air_sources_bbox_pad10km	count
+echotri_caa_air_sources_bbox_pad25km	count
+echotri_rcra_handlers_bbox_pad10km	count
+echotri_rcra_handlers_bbox_pad25km	count
+echotri_regulated_facilities_bbox_pad10km	count
+echotri_regulated_facilities_bbox_pad25km	count
+echotri_tri_reporters_bbox_pad10km	count
+echotri_tri_reporters_bbox_pad25km	count
+elev_m_mean	m
+elev_m_n_px	count
+elev_m_p10	m
+elev_m_p90	m
+elev_m_std	m
+ena_geolocated_samples_25km	count
+eq_count_100km_m2.5	count
+eq_max_mag_100km	1
+etopo_bed_elev_m_mean	m
+etopo_bed_elev_m_n_px	count
+etopo_bed_elev_m_p10	m
+etopo_bed_elev_m_p90	m
+etopo_bed_elev_m_std	m
+etopo_frac_below_sea_level	1
+etopo_min_elev_m	m
+fcsi_contaminated_area_ha_25km	ha
+fcsi_contamination_volume_m3_25km	m3
+fcsi_nearest_site_km	km
+fcsi_nearest_site_name	
+fcsi_nearest_site_org	
+fcsi_nearest_site_status	
+fcsi_reporting_orgs_25km	count
+fcsi_sites_10km	count
+fcsi_sites_25km	count
+fcsi_sites_5km	count
+fcsi_sites_by_classification_25km	count
+fcsi_sites_by_status_25km	count
+gbif_distinct_species	count
+gbif_occurrences	count
+geo_b_age_ma	Ma
+geo_b_int_age_ma	Ma
+geo_b_int_name	
+geo_lithology	
+geo_map_scale	
+geo_n_map_units_at_centroid	count
+geo_t_age_ma	Ma
+geo_t_int_age_ma	Ma
+geo_t_int_name	
+geo_unit_name	
+ghgrp_co2e_excl_co2bio_kt_25km	kt
+ghgrp_facilities_25km	count
+ghgrp_max_facility_co2e_excl_co2bio_kt_25km	kt
+ghgrp_nearest_facility_km	km
+ghgrp_nearest_facility_name	
+ghgrp_top_sector_25km	
+ghspop_cell_max	count
+ghspop_cell_mean	count
+ghspop_cell_p90	count
+ghspop_density_km2	1/km2
+ghspop_n_cells	count
+ghspop_populated_cell_frac	1
+ghspop_total_persons	count
+ghssmod_dominant_class	
+ghssmod_frac	1
+ghssmod_group_frac	1
+ghssmod_n_cells	count
+ghssmod_subpixel_aoi	
+ghssmod_window_deg	deg
+gppd_capacity_mw_50km	MW
+gppd_capacity_mw_50km_by_fuel	MW
+gppd_max_capacity_mw_50km	MW
+gppd_median_commission_year_50km	yr
+gppd_nearest_capacity_mw	MW
+gppd_nearest_fuel	
+gppd_nearest_km	km
+gppd_nearest_name	
+gppd_plants_50km	count
+gppd_plants_50km_by_fuel	count
+gppd_plants_in_aoi	count
+gsc_surf_frac_in_aoi	1
+gsc_surf_polygon_count_in_aoi	count
+hansen_gain_frac_2000_2012	1
+hansen_loss_frac_2001_2025	1
+hansen_loss_last_year	year
+hansen_loss_modal_year	year
+hansen_loss_n_years_affected	count
+hansen_px_sampled	count
+hansen_treecover2000_frac_ge25pct	1
+hansen_treecover2000_pct_mean	%
+hansen_treecover2000_pct_p90	%
+iolulc_built_area_km2	km2
+iolulc_dominant	
+iolulc_frac	1
+iolulc_n_classes	count
+lodes_flow_records_matched	count
+lodes_internal_job_frac	1
+lodes_jobs_balance_ratio	1
+lodes_jobs_held_by_residents	count
+lodes_jobs_in_aoi	count
+lodes_mean_inbound_commute_km	km
+lodes_mean_outbound_commute_km	km
+lodes_n_blocks_queried	count
+lodes_n_destination_blocks	count
+lodes_n_origin_blocks	count
+lodes_p90_inbound_commute_km	km
+lodes_state	
+lodes_wac_frac_earn_high	1
+lodes_wac_frac_earn_low	1
+lodes_wac_frac_earn_mid	1
+lodes_wac_jobs_total	count
+lst_k_mean	K
+lst_k_n_px	count
+lst_k_p10	K
+lst_k_p90	K
+lst_k_std	K
+mgnify_samples_25km	count
+modis_n_composites	count
+modis_ndvi_amplitude	1
+modis_ndvi_mean	1
+mrdem_dtm_elev_m_mean	m
+mrdem_dtm_elev_m_n_px	count
+mrdem_dtm_elev_m_p10	m
+mrdem_dtm_elev_m_p90	m
+mrdem_dtm_elev_m_std	m
+namrad_k_pct_max	%
+namrad_k_pct_mean	%
+namrad_padded_one_cell	
+namrad_th_k_ratio	ppm/%
+namrad_th_ppm_max	ppm
+namrad_th_ppm_mean	ppm
+namrad_u_ppm_max	ppm
+namrad_u_ppm_mean	ppm
+namrad_u_th_ratio	1
+naps_annual_mean	
+naps_annual_mean_station_km	km
+naps_continuous_stations_25km	count
+naps_continuous_stations_50km	count
+naps_nearest_continuous_station_city	
+naps_nearest_continuous_station_id	
+naps_nearest_continuous_station_km	km
+ne_glaciated_frac_in_aoi	1
+ne_glaciated_nearest_km	km
+ne_glaciated_nearest_name	
+ne_glaciated_polygon_count_within_100km	count
+ne_glaciated_polygon_count_within_250km	count
+ne_glaciated_present_in_aoi	
+nndss_cases_current_week	count
+nndss_cases_prev_year_ytd	count
+nndss_cases_ytd	count
+nndss_state	
+npri_air_releases_25km	
+npri_facilities_10km	count
+npri_facilities_25km	count
+npri_land_releases_25km	
+npri_nearest_facility_km	km
+npri_nearest_facility_name	
+npri_nearest_facility_sector	
+npri_substances_25km	count
+npri_water_releases_25km	
+nrcan900a_count_in_aoi	count
+nrcan900a_count_within_100km	count
+nrcan900a_count_within_25km	count
+nrcan900a_nearest_commodity	
+nrcan900a_nearest_km	km
+nrcan900a_nearest_name	
+nrcanlc_dominant	
+nrcanlc_frac	1
+nrcanlc_n_classes	count
+nrcanpf_frac_in_aoi	1
+nrcanpf_ice_frac_in_aoi	1
+nrcanpf_nearest_km	km
+nrcanpf_polygon_count_within_100km	count
+nrcanpf_present_in_aoi	
+nrcanpf_zone_frac_in_aoi	1
+nsidc_sic_cells_in_aoi	count
+nsidc_sic_conc_max	1
+nsidc_sic_conc_mean	1
+nsidc_sic_ge15pct_present	
+nsidc_sic_in_grid_footprint	
+nsidc_sic_nearest_cell_km	km
+nsidc_sic_valid_cells	count
+nwss_county	
+nwss_county_fips	
+nwss_detect_prop_15d_latest	%
+nwss_latest_period_end	
+nwss_percentile_last_reported	%
+nwss_percentile_last_reported_end	
+nwss_percentile_latest	%
+nwss_percentile_max_county	%
+nwss_population_served	count
+nwss_records_county	count
+nwss_sites_county	count
+odhf_n_by_type_within_25km	count
+odhf_n_unlocated_in_aoi_csds	count
+odhf_n_within_10km	count
+odhf_n_within_25km	count
+odhf_n_within_50km	count
+odhf_n_within_5km	count
+odhf_nearest_by_type_km	km
+odhf_nearest_facility_km	km
+odhf_nearest_facility_name	
+odhf_nearest_facility_type	
+osm_building_ways	count
+osm_building_ways_per_km2	1/km2
+osm_highway_ways	count
+ovt_address_n	count
+ovt_address_n_postcodes	count
+ovt_address_n_streets	count
+ovt_address_n_within_25km	count
+ovt_address_per_km2	1/km2
+ovt_address_street_density	1/km2
+ovt_building_footprint_km2	km2
+ovt_building_height_m_max	m
+ovt_building_height_m_mean	m
+ovt_building_height_m_p90	m
+ovt_building_mean_footprint_m2	m2
+ovt_building_n	count
+ovt_building_n_by_class	count
+ovt_building_n_over_20m	count
+ovt_building_n_with_height	count
+ovt_building_per_km2	1/km2
+ovt_built_frac	1
+ovt_comm_n_by_class	count
+ovt_comm_n_within_10km	count
+ovt_country_code	
+ovt_division_n_by_subtype	count
+ovt_division_n_in_aoi	count
+ovt_division_n_in_radius	count
+ovt_division_search_radius_km	km
+ovt_extractive_area_km2	km2
+ovt_generator_n	count
+ovt_landuse_km2_by_class	km2
+ovt_max_place_population_radius	count
+ovt_n_places_with_population	count
+ovt_nearest_place	
+ovt_nearest_place_km	km
+ovt_nearest_place_subtype	
+ovt_pipeline_km	km
+ovt_pipeline_km_per_km2	km/km2
+ovt_place_names_in_aoi	
+ovt_power_km_by_class	km
+ovt_power_n_by_class	count
+ovt_power_plant_area_km2	km2
+ovt_power_plant_n	count
+ovt_power_plant_names	
+ovt_power_tower_per_km2	1/km2
+ovt_powerline_km_per_km2	km/km2
+ovt_rail_km	km
+ovt_rail_km_by_class	km
+ovt_rail_km_per_km2	km/km2
+ovt_rail_n_segments	count
+ovt_region_code	
+ovt_road_km	km
+ovt_road_km_by_class	km
+ovt_road_km_per_km2	km/km2
+ovt_road_n_segments	count
+ovt_utility_n_by_class	count
+palsar_hh_db_mean	dB
+palsar_hh_db_std	dB
+palsar_hv_db_mean	dB
+palsar_hv_db_std	dB
+phacww_epiweek_hist_max	copies/mL
+phacww_epiweek_hist_min	copies/mL
+phacww_location	
+phacww_location_km	km
+phacww_week_start	date
+phacww_weekly_avg_viral_load	copies/mL
+places_disability_pct	%
+places_fair_poor_health_pct	%
+places_food_insecurity_pct	%
+places_lacks_transport_pct	%
+places_n_tracts	count
+places_no_dental_visit_pct	%
+places_routine_checkup_pct	%
+places_tract_population	count
+places_uninsured_pct	%
+relief_m	m
+rvdss_detections	count
+rvdss_jurisdiction	
+rvdss_percent_positive	%
+rvdss_region	
+rvdss_region_detections	count
+rvdss_region_percent_positive	%
+rvdss_region_tests	count
+rvdss_tests	count
+s1_vv_db_mean	dB
+s1_vv_db_p10	dB
+s1_vv_db_p90	dB
+s1_vv_db_std	dB
+s1_vv_n_px	count
+s2_eo_cloud_cover_pct	%
+s2_ndvi_mean	1
+s2_ndvi_n_px	count
+s2_ndvi_p10	1
+s2_ndvi_p90	1
+s2_ndvi_std	1
+s2_ndwi_mean	1
+s2_ndwi_n_px	count
+s2_ndwi_p10	1
+s2_ndwi_p90	1
+s2_ndwi_std	1
+s2_red_reflect_mean	1
+s2sig_n_scenes	count
+s2sig_norm	1
+s2sig_raw_b02_med	1
+s2sig_raw_b02_p10	1
+s2sig_raw_b02_p90	1
+s2sig_raw_b03_med	1
+s2sig_raw_b03_p10	1
+s2sig_raw_b03_p90	1
+s2sig_raw_b04_med	1
+s2sig_raw_b04_p10	1
+s2sig_raw_b04_p90	1
+s2sig_raw_b08_med	1
+s2sig_raw_b08_p10	1
+s2sig_raw_b08_p90	1
+s2sig_raw_b11_med	1
+s2sig_raw_b11_p10	1
+s2sig_raw_b11_p90	1
+s2sig_raw_b12_med	1
+s2sig_raw_b12_p10	1
+s2sig_raw_b12_p90	1
+s2sig_raw_brightness_med	1
+s2sig_raw_brightness_sd	1
+s2sig_raw_nbr_amp	1
+s2sig_raw_nbr_med	1
+s2sig_raw_ndbi_amp	1
+s2sig_raw_ndbi_med	1
+s2sig_raw_ndvi_amp	1
+s2sig_raw_ndvi_med	1
+s2sig_raw_ndvi_spatial_sd	1
+s2sig_raw_ndwi_amp	1
+s2sig_raw_ndwi_med	1
+s2sig_raw_swir_vis_ratio	1
+s2sig_w_b02_med	1
+s2sig_w_b02_p10	1
+s2sig_w_b02_p90	1
+s2sig_w_b03_med	1
+s2sig_w_b03_p10	1
+s2sig_w_b03_p90	1
+s2sig_w_b04_med	1
+s2sig_w_b04_p10	1
+s2sig_w_b04_p90	1
+s2sig_w_b08_med	1
+s2sig_w_b08_p10	1
+s2sig_w_b08_p90	1
+s2sig_w_b11_med	1
+s2sig_w_b11_p10	1
+s2sig_w_b11_p90	1
+s2sig_w_b12_med	1
+s2sig_w_b12_p10	1
+s2sig_w_b12_p90	1
+s2sig_w_brightness_med	1
+s2sig_w_brightness_sd	1
+s2sig_w_nbr_amp	1
+s2sig_w_nbr_med	1
+s2sig_w_ndbi_amp	1
+s2sig_w_ndbi_med	1
+s2sig_w_ndvi_amp	1
+s2sig_w_ndvi_med	1
+s2sig_w_ndvi_spatial_sd	1
+s2sig_w_ndwi_amp	1
+s2sig_w_ndwi_med	1
+s2sig_w_swir_vis_ratio	1
+s2sig_whitened_norm	1
+sems_nearest_km	km
+sems_nearest_name	
+sems_sites_10km	count
+sems_sites_25km	count
+sems_sites_5km	count
+slope_deg_mean	deg
+slope_deg_p90	deg
+statcan_avg_dwelling_value_approx	CAD
+statcan_csd_dominant_frac	1
+statcan_csd_n_overlapping	count
+statcan_csd_name	
+statcan_csd_type	
+statcan_csd_uid	
+statcan_dwelling_value_n_da	count
+statcan_median_dwelling_value_approx	CAD
+statcan_median_household_income_approx	CAD
+statcan_n_da	count
+statcan_occupied_private_dwellings	count
+statcan_owner_households	count
+statcan_popest	count
+statcan_popest_geo_code	
+statcan_popest_geo_level	
+statcan_popest_yoy_pct	%
+statcan_population	count
+statcan_private_dwellings	count
+statcan_private_households	count
+tiger_block_housing_units_2020	count
+tiger_block_pop_2020	count
+tiger_county_fips	
+tiger_housing_density_km2	1/km2
+tiger_mean_block_area_km2	km2
+tiger_n_blocks	count
+tiger_n_tracts	count
+tiger_persons_per_housing_unit	1
+tiger_pop_density_km2	1/km2
+tiger_state_fips	
+usgsmineplant_count_in_aoi	count
+usgsmineplant_count_within_100km	count
+usgsmineplant_count_within_25km	count
+usgsmineplant_nearest_commodity	
+usgsmineplant_nearest_km	km
+usgsmineplant_nearest_name	
+usgsmineplant_plant_count_within_25km	count
+usgsmineplant_plant_nearest_km	km
+water_frac_ge50pct	1
+water_occurrence_pct_mean	%
+water_occurrence_pct_n_px	count
+water_occurrence_pct_p10	%
+water_occurrence_pct_p90	%
+water_occurrence_pct_std	%
+wc_dominant	
+wc_frac	1
+wc_n_classes	count
+wd_distinct_classes	count
+wd_entities	count
+wd_entities_by_class	count
+wd_entities_per_km2	1/km2
+wqp_stations_20km	count

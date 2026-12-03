@@ -1,0 +1,59 @@
+ts,kind,path,inodes,bytes,note
+2026-11-28T06:32:27-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,57650,298142932668,
+2026-11-28T06:32:27-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-28T06:32:27-07:00,dir,task_cache,57645,298142924476,
+2026-11-28T06:32:27-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-28T06:32:27-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672013400,
+2026-11-28T06:32:27-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27949,11290970321,
+2026-11-28T06:32:27-07:00,dir,container_images,5,8192,
+2026-11-28T06:32:27-07:00,dir,task_cache/1e,57614,235149111748,
+2026-11-28T06:32:27-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T06:32:27-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T06:32:27-07:00,apptainer,/scratch/user/cache/apptainer,32063,116577055963,
+2026-11-28T06:32:27-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T06:32:27-07:00,quota,-,0,0,/scratch (user user)      2357GiB/  19TiB         477K/1000K
+2026-11-28T06:39:30-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,57718,298145012098,
+2026-11-28T06:39:30-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-28T06:39:30-07:00,dir,lib,3,14639,
+2026-11-28T06:39:30-07:00,dir,msm,1,1139,
+2026-11-28T06:39:30-07:00,dir,task_cache,57645,298142924476,
+2026-11-28T06:39:30-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-28T06:39:30-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672013400,
+2026-11-28T06:39:30-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27949,11290970321,
+2026-11-28T06:39:30-07:00,dir,runs,61,216271,
+2026-11-28T06:39:30-07:00,dir,container_images,5,8192,
+2026-11-28T06:39:30-07:00,dir,task_cache/1e,57614,235149111748,
+2026-11-28T06:39:30-07:00,dir,relay,3,1847381,
+2026-11-28T06:39:30-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T06:39:30-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T06:39:30-07:00,apptainer,/scratch/user/cache/apptainer,32063,116577055963,
+2026-11-28T06:39:30-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T06:39:30-07:00,quota,-,0,0,/scratch (user user)      2357GiB/  19TiB         481K/1000K
+2026-11-28T06:39:30-07:00,proc,login1:943530,0,0,./relay/msm_relay start 
+2026-11-28T06:39:30-07:00,proc,login1:962956,0,0,/bin/bash ../../msm api run_workflow -a key=U3QhuEEA host=login1 log_dir=./_metasmith/logs.2026-11-28_06-39-58 stub_dela
+2026-11-28T06:39:30-07:00,proc,login1:963067,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=U3QhuEE
+2026-11-28T06:45:55-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,63703,298048785874,
+2026-11-28T06:45:55-07:00,dir,lib,3,14639,
+2026-11-28T06:45:55-07:00,dir,runs/U3QhuEEA,59593,234788329332,
+2026-11-28T06:45:55-07:00,dir,data,1,4096,
+2026-11-28T06:45:55-07:00,dir,msm,1,1139,
+2026-11-28T06:45:55-07:00,dir,task_cache,3412,63255309108,
+2026-11-28T06:45:55-07:00,dir,runs,60278,234791601319,
+2026-11-28T06:45:55-07:00,dir,runs/U3QhuEEA/results,56587,234771236755,
+2026-11-28T06:45:55-07:00,dir,container_images,5,8192,
+2026-11-28T06:45:55-07:00,dir,relay,3,1847381,
+2026-11-28T06:45:55-07:00,dir,runs/U3QhuEEA/results/references,56576,234771189324,
+2026-11-28T06:45:55-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T06:45:55-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T06:45:55-07:00,apptainer,/scratch/user/cache/apptainer,32063,116577055963,
+2026-11-28T06:45:55-07:00,job,6933644,0,0,nf-p40__buildMnxrLookup_(1) PENDING
+2026-11-28T06:45:55-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T06:45:55-07:00,quota,-,0,0,/scratch (user user)      2358GiB/  19TiB         543K/1000K
+2026-11-28T06:45:55-07:00,proc,login1:943530,0,0,./relay/msm_relay start 
+2026-11-28T06:45:55-07:00,proc,login1:1274155,0,0,/bin/bash ../../msm api run_workflow -a key=ufzXt67u host=login1 log_dir=./_metasmith/logs.2026-11-28_06-46-18 stub_dela
+2026-11-28T06:45:55-07:00,proc,login1:1274230,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=ufzXt67
+2026-11-28T06:45:55-07:00,proc,login1:1420244,0,0,bash /scratch/user/msm_e2e/run-4-fir-lite/relay/login1/Zd2n4dut.running 
+2026-11-28T06:45:55-07:00,proc,login1:1420266,0,0,/bin/bash /scratch/user/msm_e2e/run-4-fir-lite/lib/msm_bootstrap /scratch/user/msm_e2e/run-4-fir-lite/runs/ufzXt
+2026-11-28T06:45:55-07:00,proc,login1:1427081,0,0,_metasmith/relay/msm_relay start --local 
+2026-11-28T06:45:55-07:00,proc,login1:1439502,0,0,bash /scratch/user/msm_e2e/run-4-fir-lite/runs/ufzXt67u/nxf_work/05/6b0d24240e36d1d50050d179f4c2cd/_metasmith/relay/
+2026-11-28T06:45:55-07:00,proc,login1:1439529,0,0,bash /scratch/user/msm_e2e/run-4-fir-lite/runs/ufzXt67u/nxf_work/05/6b0d24240e36d1d50050d179f4c2cd/_metasmith/relay/

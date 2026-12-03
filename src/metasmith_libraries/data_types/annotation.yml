@@ -1,0 +1,1413 @@
+types:
+  # InterProScan, one lane per group of member databases, each its own job over the ORF chunks.
+  interproscan_pfam_results:
+    properties:
+      _: InterProScan Pfam matches, one row per protein_match. Pfam accessions carry their family version, from the HMM library the scan ran.
+      Format: CSV
+      ext: csv
+  interproscan_pfam_descriptions:
+    properties:
+      _: InterProScan Pfam signature accession to its signature description
+      Format: CSV
+      ext: csv
+  interproscan_families_results:
+    properties:
+      _: InterProScan NCBIfam, PIRSF, PIRSR, SFLD, SMART and AntiFam matches, one row per protein_match.
+      Format: CSV
+      ext: csv
+  interproscan_families_descriptions:
+    properties:
+      _: InterProScan NCBIfam, PIRSF, PIRSR, SFLD, SMART and AntiFam signature accession to its signature description
+      Format: CSV
+      ext: csv
+  interproscan_motifs_results:
+    properties:
+      _: InterProScan PROSITE patterns and profiles, HAMAP, PRINTS, CDD, Coils and MobiDB-lite matches, one row per protein_match.
+      Format: CSV
+      ext: csv
+  interproscan_motifs_descriptions:
+    properties:
+      _: InterProScan PROSITE patterns and profiles, HAMAP, PRINTS, CDD, Coils and MobiDB-lite signature accession to its signature description
+      Format: CSV
+      ext: csv
+  interproscan_structure_results:
+    properties:
+      _: InterProScan Gene3D, FunFam and SUPERFAMILY matches, one row per protein_match.
+      Format: CSV
+      ext: csv
+  interproscan_structure_descriptions:
+    properties:
+      _: InterProScan Gene3D, FunFam and SUPERFAMILY signature accession to its signature description
+      Format: CSV
+      ext: csv
+  interproscan_panther_results:
+    properties:
+      _: InterProScan PANTHER matches, one row per protein_match.
+      Format: CSV
+      ext: csv
+  interproscan_panther_descriptions:
+    properties:
+      _: InterProScan PANTHER signature accession to its signature description
+      Format: CSV
+      ext: csv
+  interproscan_json:
+    properties:
+      _: InterProScan annotations in JSON format
+      Format: JSON
+      ext: json
+  interproscan_gff:
+    properties:
+      _: InterProScan annotations in GFF3 format
+      Format: GFF3
+      ext: gff3
+  interproscan_source:
+    properties:
+      _: Marker for InterProScan data location
+
+  # KofamScan
+  kofamscan_results:
+    properties:
+      _: Filtered KofamScan KO assignments
+      Format: CSV
+      ext: csv
+  kofamscan_descriptions:
+    properties:
+      _: KO to its ko_list definition
+      Format: CSV
+      ext: csv
+  kofamscan_source:
+    properties:
+      _: Marker for KofamScan database download
+
+  # Protein embedding parents
+  protein_functional_embeddings:
+    properties:
+      _: Per-protein embedding vectors derived from sequence alone (functional/semantic)
+      Format: Parquet
+      ext: parquet
+  protein_structural_embeddings:
+    properties:
+      _: Per-protein embedding vectors that incorporate structural information
+      Format: Parquet
+      ext: parquet
+  protein_embedding_index:
+    properties:
+      _: Sequence-id to row index mapping for a protein embedding parquet
+      Format: CSV
+      ext: csv
+
+  # ProteinBERT. SELF-ADDRESSING, unlike the other embedders here: `sequence_id`
+  # sits in the same row as its vector, so there is no separate index and no row
+  # order for a consumer to get wrong. The retired `proteinbert_index` paired an
+  # id list against a stack by position, and the embedder's chunk files sort
+  # lexicographically (`.1, .10, .11, ... .2`) while its index is in FASTA order,
+  # so every multi-chunk input silently mislabelled every row.
+  proteinbert_embeddings:
+    extends:
+    - protein_functional_embeddings
+    properties:
+      _: ProteinBERT embedding vectors, keyed by sequence_id in the same row
+      Format: Parquet
+      ext: parquet
+
+  # ProtT5-XL (Rostlab encoder-only embeddings)
+  prott5_embeddings:
+    extends:
+    - protein_functional_embeddings
+    properties:
+      _: ProtT5-XL UniRef50 embedding vectors (1024-dim)
+      Format: Parquet
+      ext: parquet
+  prott5_index:
+    extends:
+    - protein_embedding_index
+    properties:
+      _: ProtT5 sequence index
+      Format: CSV
+      ext: csv
+
+  # ESM-C (EvolutionaryScale Cambrian)
+  esm_c_embeddings:
+    extends:
+    - protein_functional_embeddings
+    properties:
+      _: ESM-C embedding vectors (300M=960-dim, 600M=1152-dim)
+      Format: Parquet
+      ext: parquet
+  esm_c_layer_means:
+    extends:
+    - protein_functional_embeddings
+    properties:
+      _: >-
+        Per-layer mean hidden states from ESM-C 600M -- layers 34, 35 and 36, each
+        1152-dim, stacked (n_sequences, 3, 1152) and keyed by esm_c_index. This is a
+        SEPARATE product from esm_c_embeddings because it is a different tensor: that
+        one is the normalised final output, these are the raw per-block hidden states
+        EZpred's heads were trained on (`repr_layers: [34, 35, 36]` in its own
+        settings.py). Feeding the final embedding in their place gives the heads one
+        third of their features, from the wrong tensor.
+      Format: NumPy .npy
+      # NOT the `parquet` inherited from the parent. The engine builds the output's
+      # file name from this, and `np.save` APPENDS `.npy` to any path that does not
+      # already end in it -- so a parquet extension here means the array is written
+      # beside the product the step declared, and the step reports the product missing
+      # with the bytes sitting next to it. A stacked (n, 3, 1152) tensor is not a
+      # table, so npy is also what it should have said in the first place.
+      ext: npy
+
+  esm_c_index:
+    extends:
+    - protein_embedding_index
+    properties:
+      _: ESM-C sequence index
+      Format: CSV
+      ext: csv
+
+  # Ankh
+  ankh_embeddings:
+    extends:
+    - protein_functional_embeddings
+    properties:
+      _: Ankh embedding vectors (base=768-dim, large=1536-dim)
+      Format: Parquet
+      ext: parquet
+  ankh_index:
+    extends:
+    - protein_embedding_index
+    properties:
+      _: Ankh sequence index
+      Format: CSV
+      ext: csv
+
+  # SaProt (structure-aware, requires 3Di tokens)
+  saprot_embeddings:
+    extends:
+    - protein_structural_embeddings
+    properties:
+      _: SaProt embedding vectors (1280-dim)
+      Format: Parquet
+      ext: parquet
+  saprot_index:
+    extends:
+    - protein_embedding_index
+    properties:
+      _: SaProt sequence index
+      Format: CSV
+      ext: csv
+
+  # Boltz-2 (structure predictor; pair/single rep extraction)
+  boltz_pair_embeddings:
+    extends:
+    - protein_structural_embeddings
+    properties:
+      _: Boltz-2 pooled pair-representation embedding vectors
+      Format: Parquet
+      ext: parquet
+  boltz_index:
+    extends:
+    - protein_embedding_index
+    properties:
+      _: Boltz-2 sequence index
+      Format: CSV
+      ext: csv
+
+  # DeepEC
+  deepec_predictions:
+    properties:
+      _: DeepEC EC number predictions
+      ext: tsv
+
+  # CLEAN (contrastive-learning EC prediction)
+  clean_predictions:
+    properties:
+      _: CLEAN contrastive EC predictions (Query ID, Predicted EC number, clean_score)
+      Format: TSV
+      ext: tsv
+
+  # EZpred (ESM-C 600M DL-only EC head)
+  ezpred_predictions:
+    properties:
+      _: EZpred DL-only EC-head predictions (sequence_id, ec_number, score, head_kind)
+      Format: CSV
+      ext: csv
+
+  # Annotation table: every annotation lane's calls on one ORF set, long format, one row
+  # per (lane, ORF or contig feature, term). THE SCHEMA IS DECLARED IN CODE:
+  # resources/lib/fabfos_gpr/annotation_table.py holds ANNOTATION_COLS and one parser per
+  # lane. Lanes are kept as their tools wrote them, with no abstain, so the table is the
+  # aggregate a consumer subsets by `lane`; the GPR tables below are two such subsets.
+  # One annotation lane's calls in the standard long format, one type per lane, so a
+  # consumer requires only the lanes it reads. Schema: ANNOTATION_COLS in
+  # lib::fabfos_gpr/annotation_table.py, then the lane's own `<lane>_<field>` columns.
+  # A lane whose calls are motifs within the protein also writes `<lane>_hits`, every
+  # hit one row, in that file's HITS_COLS.
+  # The busco lane, under the name a reader asks for: BUSCO's prokaryote marker genes
+  # (bacteria_odb10 and archaea_odb10) on the ORFs.
+  marker_gene_hit_table:
+    properties:
+      _: BUSCO marker-gene hits per ORF in the standard annotation-table format
+      lane: busco
+      Format: Parquet
+      ext: parquet
+  # One annotation lane in the standard annotation-table format: what an annotation table
+  # collects. A table names its lanes as a set, so a template picks which. A member is a
+  # property superset of the set type, so no member or intermediate type may set `_`: a
+  # subtype's key replaces its parent's, and the member would stop being one.
+  annotation_lane_table:
+    properties:
+      _: an annotation lane in the standard annotation-table format
+      Format: Parquet
+      ext: parquet
+  # A lane whose hits name metabolic function (an EC, a KO, a reaction): what a GPR table
+  # maps to reactions.
+  metabolic_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      function: metabolic
+  kofam_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: kofam
+  clean_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: clean
+  uniref50_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: uniref50
+  uniref90_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: uniref90
+  swissprot_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: swissprot
+  metacyc_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: metacyc
+  pbert_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: pbert
+  deepec_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: deepec
+  psortm_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: psortm
+  eggnog_lane_table:
+    extends:
+    - metabolic_lane_table
+    properties:
+      lane: eggnog
+  # A lane's hits are one member of the combined table; interproscan_hits names its members
+  # as a set, so a template takes whichever lanes it runs. A member may not set `_`: a
+  # subtype's key replaces its parent's, and the member would stop being one.
+  interproscan_lane_hits:
+    properties:
+      _: every hit within a protein from one InterProScan lane, one row each
+      tool: interproscan
+      content: positional hits
+      Format: Parquet
+      ext: parquet
+  interproscan_hits:
+    properties:
+      _: every InterProScan hit within a protein, one row each, from the lanes the target names
+      lane: interproscan
+      content: positional hits
+      Format: Parquet
+      ext: parquet
+  pfam_hits:
+    properties:
+      _: every Pfam hit within a protein, one row each, its accession carrying the family version
+      lane: interproscan_pfam
+      content: versioned Pfam accessions
+      Format: Parquet
+      ext: parquet
+  interproscan_pfam_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: interproscan_pfam
+  interproscan_pfam_hits:
+    extends:
+    - interproscan_lane_hits
+    properties:
+      lane: interproscan_pfam
+  interproscan_families_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: interproscan_families
+  interproscan_families_hits:
+    extends:
+    - interproscan_lane_hits
+    properties:
+      lane: interproscan_families
+  interproscan_motifs_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: interproscan_motifs
+  interproscan_motifs_hits:
+    extends:
+    - interproscan_lane_hits
+    properties:
+      lane: interproscan_motifs
+  interproscan_structure_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: interproscan_structure
+  interproscan_structure_hits:
+    extends:
+    - interproscan_lane_hits
+    properties:
+      lane: interproscan_structure
+  interproscan_panther_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: interproscan_panther
+  interproscan_panther_hits:
+    extends:
+    - interproscan_lane_hits
+    properties:
+      lane: interproscan_panther
+  mobileog_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: mobileog
+  megares_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: megares
+  bacmet_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: bacmet
+  vfdb_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: vfdb
+  bigg_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: bigg
+  dbcan_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: dbcan
+  dbcan_hits:
+    properties:
+      _: every dbcan motif or domain hit within a protein, one row each
+      lane: dbcan
+      content: positional hits
+      Format: Parquet
+      ext: parquet
+  merops_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: merops
+  vogdb_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: vogdb
+  vogdb_hits:
+    properties:
+      _: every vogdb motif or domain hit within a protein, one row each
+      lane: vogdb
+      content: positional hits
+      Format: Parquet
+      ext: parquet
+  refseq_viral_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: refseq_viral
+  rgi_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: rgi
+  amrfinderplus_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: amrfinderplus
+  pathofact_hmm_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: pathofact_hmm
+  pathofact_ml_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: pathofact_ml
+  deeparg_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: deeparg
+  bakta_nc_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: bakta_nc
+  antismash_lane_table:
+    extends:
+    - annotation_lane_table
+    properties:
+      lane: antismash
+
+  annotation_table:
+    properties:
+      _: Every lane table concatenated, one row per lane x ORF or contig feature x term. Schema in lib::fabfos_gpr/annotation_table.py::ANNOTATION_COLS, then every lane's extra columns, null on other lanes' rows
+      Format: Parquet
+      ext: parquet
+
+  # GPR table (gene-attributed reaction evidence, long format).
+  #
+  # THE SCHEMA IS DECLARED IN CODE, not here: resources/lib/fabfos_evidence.py
+  # holds SCHEMA_COLS, the channel vocabulary (LANE_SETS), the calibration that
+  # turns a lane's own score into `llr`, and the validator every mapper calls
+  # before writing. A column list transcribed into this comment is a second copy
+  # that goes stale without anything raising, which is how two channel
+  # vocabularies came to exist at once.
+  #
+  # Grain: one row per (source, orf, channel, intermediate_id, mnxr). No
+  # cross-lane dedup -- the same ORF->MNXR claim from two lanes stays two rows.
+  #
+  # `llr` IS ONE NUMBER IN NATS AND IT IS COMPARABLE ACROSS CHANNELS. It is the
+  # log-odds a call of this strength is correct, less the pooling prior, so
+  # pooling can add two lanes' evidence rather than picking between two scales.
+  # `llr_route` says which route produced it, so a measured weight is
+  # distinguishable from a placeholder one: a lane with no fitted curve says
+  # `uncalibrated` rather than looking calibrated.
+  #
+  # TWO SUBSETS OF ONE MAPPING, built by resources/lib/fabfos_gpr/gpr_table.py from
+  # the annotation table. `gpr_table` is the chosen-4 lanes (kofam, CLEAN, uniref50,
+  # ProteinBERT), which every shipped consumer reads; `gpr_4lane` builds it from
+  # those four lanes alone, so the fosmid pipeline reaches it from bare ORFs.
+  # `gpr_table_all` is every reaction-mapping lane of `annotation_table`. Neither
+  # extends the other: a consumer of one must never be handed the other.
+  gpr_table:
+    properties:
+      _: Gene-attributed GPR evidence table (long-format, one row per source x ORF x channel x intermediate x MNXR); the canonical chosen-4 lane set. Schema in lib::fabfos_evidence.py::SCHEMA_COLS
+      Format: Parquet
+      lane_set: chosen_4
+      ext: parquet
+  gpr_table_all:
+    properties:
+      _: GPR evidence table over every reaction-mapping lane of annotation::annotation_table (kofam, CLEAN, uniref50, ProteinBERT, DeepEC, eggNOG). Schema in lib::fabfos_evidence.py::SCHEMA_COLS
+      Format: Parquet
+      lane_set: all_reaction
+      ext: parquet
+  gpr_table_7lane:
+    extends:
+    - gpr_table
+    properties:
+      _: GPR table from the full 7 lanes (kofam, CLEAN, DeepEC, EZpred, uniref50, ProteinBERT, ESM-C)
+      lane_set: full_7
+
+  # DIAMOND UniRef50
+  diamond_uniref50_results:
+    properties:
+      _: DIAMOND alignment to UniRef50, up to ten hits per ORF
+      Format: BLAST6
+      ext: tsv
+  # DIAMOND against the BiGG gene index CarveMe ships
+  # DIAMOND against the three other protein databases MetaPathways 4 searches. Same shape as
+  # the UniRef50 lane: headered BLAST6 + bsr, subject titles in the sibling table.
+  diamond_swissprot_results:
+    properties:
+      _: DIAMOND alignment to UniProtKB/Swiss-Prot, up to five hits per ORF
+      Format: BLAST6
+      ext: tsv
+  diamond_swissprot_descriptions:
+    properties:
+      _: Swiss-Prot subject id to its title
+      Format: TSV
+      ext: tsv
+  diamond_uniref90_results:
+    properties:
+      _: DIAMOND alignment to UniRef90, up to five hits per ORF
+      Format: BLAST6
+      ext: tsv
+  diamond_uniref90_descriptions:
+    properties:
+      _: UniRef90 cluster id to its subject title
+      Format: TSV
+      ext: tsv
+  diamond_metacyc_results:
+    properties:
+      _: DIAMOND alignment to the MetaCyc protein sequences shipped with Pathway Tools, up to five hits per ORF
+      Format: BLAST6
+      ext: tsv
+  diamond_metacyc_descriptions:
+    properties:
+      _: MetaCyc protein id (gnl|META|<monomer>) to its title
+      Format: TSV
+      ext: tsv
+  bigg_diamond_hits:
+    properties:
+      _: DIAMOND blastp of ORFs against CarveMe 1.6.6's BiGG gene index, the search carve runs internally; what carve --diamond reads back
+      Format: BLAST6
+      ext: tsv
+  diamond_uniref50_top1_results:
+    properties:
+      _: Legacy DIAMOND alignment to UniRef50 with one hit per ORF, for imported one-hit searches. No transform consumes it
+      Format: BLAST6
+      ext: tsv
+  diamond_uniref50_descriptions:
+    properties:
+      _: UniRef50 cluster id to its subject title
+      Format: TSV
+      ext: tsv
+  uniref50_source:
+    properties:
+      _: Marker for UniRef50 database download
+
+  # antiSMASH
+  antismash_json:
+    properties:
+      _: antiSMASH JSON results per assembly
+      Format: JSON
+      ext: json
+  antismash_regions_gbk:
+    properties:
+      _: antiSMASH GenBank region files (tar)
+      Format: GenBank
+      ext: tar.gz
+  antismash_db:
+    properties:
+      _: antiSMASH database directory (Pfam, ClusterBlast, MIBiG, Resfams)
+  antismash_source:
+    properties:
+      _: Marker for antiSMASH database download
+
+  # BUSCO
+  busco_results:
+    properties:
+      _: BUSCO completeness assessment summary
+      Format: JSON
+      ext: json
+  busco_full_table:
+    properties:
+      _: BUSCO protein-mode full_table.tsv of each ORF chunk and prokaryote lineage, concatenated
+      Format: TSV
+      ext: tsv
+  busco_lineage:
+    properties:
+      _: Pre-downloaded BUSCO lineage dataset directory
+  busco_source:
+    properties:
+      _: Marker for BUSCO lineage dataset specification
+
+  # Bakta
+  bakta_db:
+    properties:
+      _: Bakta light database directory
+  bakta_gff:
+    properties:
+      _: Bakta non-coding annotation in GFF3 format (tRNA, rRNA, ncRNA, CRISPR, riboswitches)
+      Format: GFF3
+      ext: gff3
+  bakta_tsv:
+    properties:
+      _: Bakta non-coding annotation summary table
+      Format: TSV
+      ext: tsv
+
+  # DeepTFactor
+  deeptfactor_results:
+    properties:
+      _: DeepTFactor TF predictions (binary TF/non-TF with probability score)
+      Format: TSV
+      ext: tsv
+
+  # PredicTF
+  predictf_db:
+    properties:
+      _: PredicTF database directory (deeparg-largerepo + model files)
+  predictf_results:
+    properties:
+      _: PredicTF high-confidence TF predictions with family classification
+      Format: TSV
+      ext: tsv
+  predictf_potential:
+    properties:
+      _: PredicTF lower-confidence potential TF predictions
+      Format: TSV
+      ext: tsv
+
+  # eggNOG-mapper
+  eggnog_data:
+    properties:
+      _: eggNOG-mapper database directory
+  eggnog_source:
+    properties:
+      _: Marker for eggNOG database download
+  # The fetch half of eggnog_data.
+  eggnog_packed:
+    properties:
+      _: eggNOG-mapper database files as fetched, compressed, unpacked by buildEggnogDB
+  eggnog_results:
+    properties:
+      _: eggNOG-mapper functional annotations (GO, KEGG, Pfam, COG)
+      Format: TSV
+      ext: tsv
+
+  # VirSorter2
+  virsorter2_viral_sequences:
+    properties:
+      _: VirSorter2 identified viral sequences
+      Format: FASTA
+      ext: fa
+  virsorter2_scores:
+    properties:
+      _: VirSorter2 viral scores and metadata
+      ext: tsv
+  virsorter2_affi_contigs:
+    properties:
+      _: VirSorter2 gene affiliation table for DRAM-v
+      ext: tab
+  virsorter2_boundary:
+    properties:
+      _: VirSorter2 viral boundary positions
+      ext: tsv
+  virsorter2_db:
+    properties:
+      _: VirSorter2 reference database directory
+
+  # DRAM 1.5 run whole. Nothing here produces these three: research/metasmith_benchmark's
+  # reproduction gives dram_db as an input and produces the two DRAM-v products.
+  dramv_annotations:
+    properties:
+      _: DRAM-v gene annotations for viral contigs
+      ext: tsv
+  dramv_distill:
+    properties:
+      _: DRAM-v distilled AMG summary and visualizations
+  dram_db:
+    properties:
+      _: DRAM database directory
+
+  # PromoTech
+  promotech_predictions:
+    properties:
+      _: PromoTech bacterial promoter predictions per assembly
+      Format: TSV
+      ext: tsv
+
+  # Pathway Tools (PathoLogic / ptools)
+  ptools_annotation_table:
+    properties:
+      _: Long-format per-ORF PathoLogic input (FUNCTION / EC / METACYC rows), chosen by MetaPathways 4's rules
+      Format: Parquet
+      ext: parquet
+  pgdb_archive:
+    properties:
+      _: Canonical PathoLogic "cyc" folder (data/, kb/, reports/) packaged as a tarball
+      Format: tar.gz
+      granularity: whole
+      ext: tgz
+
+  # DIAMOND TCDB
+  tcdb_diamond_db:
+    properties:
+      _: DIAMOND-formatted TCDB database
+      ext: dmnd
+  diamond_tcdb_results:
+    properties:
+      _: DIAMOND alignment to TCDB (Transporter Classification Database)
+      Format: BLAST6
+      ext: tsv
+  diamond_tcdb2_results:
+    properties:
+      _: DIAMOND alignment to TCDB (batch 2)
+      Format: BLAST6
+      ext: tsv
+
+  # -----------------------------------------
+  # Per-chunk siblings of the ORF-annotation outputs.
+  # Each is a DISTINCT sibling (no `extends`) of its non-chunk counterpart
+  # so the metasmith solver requires the matching merge_<tool> transform to
+  # produce the per-sample target dtype — chunk outputs can never satisfy
+  # the target directly. See chunkOrfsForAnnotation + merge_<tool>.py.
+  interproscan_pfam_results_chunk:
+    properties:
+      _: Per-chunk InterProScan Pfam CSV (sibling of interproscan_pfam_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_pfam_descriptions_chunk:
+    properties:
+      _: Per-chunk InterProScan Pfam descriptions (sibling of interproscan_pfam_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_families_results_chunk:
+    properties:
+      _: Per-chunk InterProScan NCBIfam, PIRSF, PIRSR, SFLD, SMART and AntiFam CSV (sibling of interproscan_families_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_families_descriptions_chunk:
+    properties:
+      _: Per-chunk InterProScan NCBIfam, PIRSF, PIRSR, SFLD, SMART and AntiFam descriptions (sibling of interproscan_families_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_motifs_results_chunk:
+    properties:
+      _: Per-chunk InterProScan PROSITE patterns and profiles, HAMAP, PRINTS, CDD, Coils and MobiDB-lite CSV (sibling of interproscan_motifs_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_motifs_descriptions_chunk:
+    properties:
+      _: Per-chunk InterProScan PROSITE patterns and profiles, HAMAP, PRINTS, CDD, Coils and MobiDB-lite descriptions (sibling of interproscan_motifs_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_structure_results_chunk:
+    properties:
+      _: Per-chunk InterProScan Gene3D, FunFam and SUPERFAMILY CSV (sibling of interproscan_structure_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_structure_descriptions_chunk:
+    properties:
+      _: Per-chunk InterProScan Gene3D, FunFam and SUPERFAMILY descriptions (sibling of interproscan_structure_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_panther_results_chunk:
+    properties:
+      _: Per-chunk InterProScan PANTHER CSV (sibling of interproscan_panther_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  interproscan_panther_descriptions_chunk:
+    properties:
+      _: Per-chunk InterProScan PANTHER descriptions (sibling of interproscan_panther_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  diamond_uniref90_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND UniRef90 BLAST6, up to five hits per ORF (sibling of diamond_uniref90_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+  diamond_uniref90_descriptions_chunk:
+    properties:
+      _: Per-chunk UniRef90 subject titles (sibling of diamond_uniref90_descriptions)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  kofamscan_results_chunk:
+    properties:
+      _: Per-chunk KofamScan CSV (sibling of kofamscan_results)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  kofamscan_descriptions_chunk:
+    properties:
+      _: Per-chunk KofamScan KO definitions (sibling of kofamscan_descriptions)
+      Format: CSV
+      granularity: chunk
+      ext: csv
+  proteinbert_embeddings_chunk:
+    properties:
+      _: Per-chunk ProteinBERT embeddings, keyed by sequence_id (sibling of proteinbert_embeddings)
+      Format: Parquet
+      granularity: chunk
+      ext: parquet
+  deepec_predictions_chunk:
+    properties:
+      _: Per-chunk DeepEC TSV (sibling of deepec_predictions)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  psortm_input_chunk:
+    properties:
+      _: PSORTm's input -- a chunk of the ORFs, each header `orf<TAB>contig<TAB>PSORTm taxon<TAB>LCA* lineage`
+      Format: FASTA
+      Data: protein sequence
+      granularity: chunk
+      ext: faa
+  psortm_results_chunk:
+    properties:
+      _: Per-chunk PSORTm TSV (sibling of psortm_results)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  psortm_results:
+    properties:
+      _: PSORTm localization per ORF -- orf, contig, lineage, envelope, localization, score
+      Format: TSV
+      ext: tsv
+  diamond_uniref50_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND UniRef50 BLAST6, up to ten hits per ORF (sibling of diamond_uniref50_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+  diamond_uniref50_descriptions_chunk:
+    properties:
+      _: Per-chunk UniRef50 subject titles (sibling of diamond_uniref50_descriptions)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  busco_full_table_chunk:
+    properties:
+      _: Per-chunk BUSCO full_table.tsv (sibling of busco_full_table)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  deeptfactor_results_chunk:
+    properties:
+      _: Per-chunk DeepTFactor TSV (sibling of deeptfactor_results)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  predictf_results_chunk:
+    properties:
+      _: Per-chunk PredicTF TF mapping (sibling of predictf_results)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  predictf_potential_chunk:
+    properties:
+      _: Per-chunk PredicTF potential TF mapping (sibling of predictf_potential)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  eggnog_results_chunk:
+    properties:
+      _: Per-chunk eggNOG-mapper annotations (sibling of eggnog_results)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  diamond_tcdb_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND TCDB BLAST6 (sibling of diamond_tcdb_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # ===========================================================================
+  # Resistome / virulence / mobilome (originals_from_antonio_2_resistome).
+  # Every product here is keyed on the original k141_XXXXXX contig ID:
+  #   - DIAMOND/protein tools keep qseqid = Prodigal ORF header (k141_XXXXXX_N)
+  #   - contig tools (PathoFact/IntegronFinder/MEF) keep the contig name column
+  # so Antonio's master integration table merges by contig_id. Do NOT rename.
+  # ===========================================================================
+
+  # --- ARG: MEGARes 2.0 (DIAMOND; clone of the tcdb_diamond pattern) ---
+  megares_diamond_db:
+    properties:
+      _: DIAMOND-formatted MEGARes database
+      ext: dmnd
+  megares_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to MEGARes (antibiotic/biocide/metal ARGs)
+      Format: BLAST6
+      ext: tsv
+  megares_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND MEGARes BLAST6 (sibling of megares_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # --- ARG / co-selection: BacMet2 (DIAMOND) ---
+  bacmet_diamond_db:
+    properties:
+      _: DIAMOND-formatted BacMet2 database (metal + biocide resistance)
+      ext: dmnd
+  bacmet_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to BacMet2 (metal/biocide resistance genes)
+      Format: BLAST6
+      ext: tsv
+  bacmet_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND BacMet2 BLAST6 (sibling of bacmet_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # --- Mobile genetic elements: mobileOG-db (DIAMOND) ---
+  mobileog_diamond_db:
+    properties:
+      _: DIAMOND-formatted mobileOG-db Beatrix 1.6 (MGE hallmark proteins; header carries major/minor category)
+      ext: dmnd
+  mobileog_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to mobileOG-db (mobileOG-pl thresholds)
+      Format: BLAST6
+      ext: tsv
+  mobileog_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND mobileOG-db BLAST6 (sibling of mobileog_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # --- Virulence: VFDB (DIAMOND) ---
+  vfdb_diamond_db:
+    properties:
+      _: DIAMOND-formatted VFDB database (virulence factor proteins)
+      ext: dmnd
+  vfdb_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to VFDB (virulence factors)
+      Format: BLAST6
+      ext: tsv
+  vfdb_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND VFDB BLAST6 (sibling of vfdb_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # --- ARG: RGI / CARD ---
+  card_db:
+    properties:
+      _: CARD database loaded into the RGI image (card.json + wildcard, post rgi load)
+  rgi_results:
+    properties:
+      _: RGI main ARG hits on Prodigal proteins (TSV; ORF_ID column = k141_XXXXXX_N)
+      Format: TSV
+      ext: txt
+  rgi_results_chunk:
+    properties:
+      _: Per-chunk RGI hits (distinct sibling of rgi_results; merge_rgi produces the per-sample dtype)
+      Format: TSV
+      granularity: chunk
+      ext: txt
+
+  # --- ARG: AMRFinderPlus ---
+  amrfinderplus_db:
+    properties:
+      _: AMRFinderPlus database directory (version must match the bundled binary)
+  amrfinderplus_results:
+    properties:
+      _: AMRFinderPlus protein hits (TSV; Protein_id column = k141_XXXXXX_N)
+      Format: TSV
+      ext: tsv
+  amrfinderplus_results_chunk:
+    properties:
+      _: Per-chunk AMRFinderPlus hits (distinct sibling of amrfinderplus_results; merge_amrfinderplus produces the per-sample dtype)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+
+  # --- Mobilome: IntegronFinder ---
+  integronfinder_summary:
+    properties:
+      _: IntegronFinder per-contig integron summary (CALIN/complete/in0 counts)
+      Format: TSV
+      ext: tsv
+  integronfinder_integrons:
+    properties:
+      _: IntegronFinder detailed integron elements table (contig IDs preserved)
+      Format: TSV
+      ext: tsv
+
+  # --- Mobilome: MobileElementFinder (BUILD-blocked container) ---
+  mobileelementfinder_results:
+    properties:
+      _: MobileElementFinder MGE/IS-element hits (CSV; contig IDs preserved)
+      Format: CSV
+      ext: csv
+
+  # --- PathoFact 2.0, imported rather than called ---
+  # The three lanes PathoFact has and the library lacked (its toxin and virulence-factor
+  # HMMs, its two classifiers, DeepARG) are annotation_table lanes. pathofact_report then
+  # applies PathoFact's own report rules over the table, RGI, AMRFinderPlus and geNomad.
+  pathofact_tox_hmm:
+    properties:
+      _: hmmsearch --tblout of ORFs against PathoFact 2.0's toxin CDD HMMs (TOX_CDD.hmm) at full-sequence bitscore 40
+      Format: tblout
+      ext: tbl
+  pathofact_tox_hmm_chunk:
+    properties:
+      _: Per-chunk hmmsearch --tblout against PathoFact 2.0's toxin CDD HMMs (sibling of pathofact_tox_hmm)
+      Format: tblout
+      granularity: chunk
+      ext: tbl
+  pathofact_vf_hmm:
+    properties:
+      _: hmmsearch --tblout of ORFs against PathoFact 2.0's virulence-factor CDD HMMs (virulence_factors_CDD.hmm) at full-sequence bitscore 40
+      Format: tblout
+      ext: tbl
+  pathofact_vf_hmm_chunk:
+    properties:
+      _: Per-chunk hmmsearch --tblout against PathoFact 2.0's virulence-factor CDD HMMs (sibling of pathofact_vf_hmm)
+      Format: tblout
+      granularity: chunk
+      ext: tbl
+  pathofact_hmm_descriptions:
+    properties:
+      _: CDD accession to its short name and description (cddid_all.tbl), for the PathoFact toxin and virulence-factor HMMs hit
+      Format: TSV
+      ext: tsv
+  pathofact_tox_ml:
+    properties:
+      _: PathoFact 2.0 toxin random forest (5-mer counts) per ORF -- Sequence, Prediction, Probability, as its predict.py writes them
+      Format: TSV
+      ext: tsv
+  pathofact_tox_ml_chunk:
+    properties:
+      _: Per-chunk PathoFact 2.0 toxin random forest predictions (sibling of pathofact_tox_ml)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  pathofact_vf_ml:
+    properties:
+      _: PathoFact 2.0 virulence-factor XGBoost (AAC, DPC and CTD composition) per ORF -- Sequence, Prediction, Probability, as its vf_prediction2.py writes them
+      Format: TSV
+      ext: tsv
+  pathofact_vf_ml_chunk:
+    properties:
+      _: Per-chunk PathoFact 2.0 virulence-factor XGBoost predictions (sibling of pathofact_vf_ml)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  deeparg_results:
+    properties:
+      _: DeepARG 1.0 LS model on ORFs at --min-prob 0.7, its .mapping.ARG
+      Format: TSV
+      ext: tsv
+  deeparg_results_chunk:
+    properties:
+      _: Per-chunk DeepARG .mapping.ARG (sibling of deeparg_results)
+      Format: TSV
+      granularity: chunk
+      ext: tsv
+  # PathoFact 2.0's reports for a contig sample with geNomad on. One group: the report
+  # step writes them together. Rows are dereplicated proteins (identical sequences), each
+  # naming its identical copies in Other_proteins_in_cluster.
+  pathofact_vf:
+    properties:
+      _: PathoFact 2.0 VF_hits_rep_prot_with_MGE.tsv -- proteins at virulence-factor probability 0.9 or more, with their VF HMM hits and geNomad markers
+      Format: TSV
+      ext: tsv
+  pathofact_vf_ambiguous:
+    properties:
+      _: PathoFact 2.0 ambiguous_VF_hits_rep_prot_with_MGE.tsv -- proteins with a VF HMM hit or a positive VF prediction below probability 0.9
+      Format: TSV
+      ext: tsv
+  pathofact_tox:
+    properties:
+      _: PathoFact 2.0 TOX_hits_rep_prot_with_MGE.tsv -- proteins at toxin probability 0.8 or more, with their toxin HMM hits and geNomad markers
+      Format: TSV
+      ext: tsv
+  pathofact_tox_ambiguous:
+    properties:
+      _: PathoFact 2.0 ambiguous_TOX_hits_rep_prot_with_MGE.tsv -- proteins with a toxin HMM hit or a positive toxin prediction below probability 0.8
+      Format: TSV
+      ext: tsv
+  pathofact_amr:
+    properties:
+      _: PathoFact 2.0 amr_hits_rep_prot_with_MGE.tsv -- DeepARG, RGI and AMRFinderPlus calls per protein, ARGs named by argNorm, with geNomad markers
+      Format: TSV
+      ext: tsv
+  pathofact_report:
+    properties:
+      _: PathoFact 2.0 combined_report_with_MGE.tsv -- one row per protein that is a VF, a toxin, an ARG or a BGC gene, with geNomad markers and antiSMASH gene kind
+      Format: TSV
+      ext: tsv
+  pathofact_report_signalp:
+    properties:
+      _: pathofact_report with PathoFact 2.0's SignalP column, from SignalP 6 on its candidate proteins
+      Format: TSV
+      ext: tsv
+  # Defined here, not produced here: the signalp6 lane on feat/engine/licensed-build
+  # produces it. Identical definition, so the two merge as one type.
+  signalp6_results:
+    properties:
+      _: SignalP 6.0 per-protein signal peptide prediction (prediction_results.txt)
+      Format: TSV
+      ext: tsv
+
+  # --- Source tracking: crAssphage mapping (no contig_id dependency) ---
+  crassphage_ref:
+    properties:
+      _: crAssphage reference genome NC_024711 FASTA (for BBMap mapping)
+      Format: FASTA
+      ext: fa
+  crassphage_coverage:
+    properties:
+      _: BBMap per-sample crAssphage coverage stats (human faecal marker)
+      Format: TSV
+      ext: tsv
+
+  # --- Source tracking: FEAST (BUILD-blocked container; external refs) ---
+  feast_sources:
+    properties:
+      _: FEAST external source community profiles (gut/livestock/wildlife/soil/freshwater)
+  feast_proportions:
+    properties:
+      _: FEAST estimated source-environment contribution proportions
+      Format: TSV
+      ext: tsv
+
+  # --- Strain profiling: StrainPhlAn (conditional) ---
+  # MetaPhlAn SGB marker DB (mpa_vJan25_CHOCOPhlAnSGB_202503) that produced the
+  # metaphlan_sam upstream; sample2markers.py -d needs the matching .pkl to
+  # reconstruct consensus markers. Bound read-only at /mpa_db by the transform.
+  strainphlan_consensus_markers:
+    properties:
+      _: StrainPhlAn per-sample consensus markers from the MetaPhlAn SAM
+      ext: pkl
+
+  # --- Strain/abundance: inStrain (option b: reads vs shared derep-MAG ref) ---
+  # Each sample's clean reads are mapped to ONE project-level dereplicated
+  # representative-MAG reference (binning::derep_mag_ref), then profiled; the
+  # cross-sample `inStrain compare` step (instrain_compare) yields strain sharing.
+  instrain_profile:
+    properties:
+      _: inStrain profile output directory (per-MAG SNV/microdiversity vs derep-MAG ref)
+  instrain_genome_info:
+    properties:
+      _: inStrain per-genome summary (coverage, nucleotide diversity, breadth)
+      Format: TSV
+      ext: tsv
+  instrain_compare:
+    properties:
+      _: inStrain compare output (cross-sample popANI / strain sharing over the shared derep-MAG ref)
+
+# -----------------------------------------
+# curation round 3 -- KBase parity. See research/kbase/curation/r3/proposals.yml.
+  homolog_hits:
+    properties:
+      _: tabular hits of a query sequence set against a subject database (blast tabular 6)
+      Format: TSV
+      ext: tsv
+  gene_set:
+    properties:
+      _: the gene identifiers an enrichment is computed over, one per line
+      ext: txt
+  go_overrepresentation:
+    properties:
+      _: hypergeometric over-representation of GO terms in a gene set
+      Format: TSV
+      ext: tsv
+
+  # bakta's CDS arm. `bakta_proteins` is a separate entry point beside `bakta` in the
+  # same image and takes a protein FASTA; the shipped non-coding transform runs the
+  # nucleotide arm with --skip-cds and declares none of these.
+  bakta_protein_hits:
+    properties:
+      _: per-ORF bakta calls -- locus, product, db_xrefs
+      Format: TSV
+      ext: tsv
+  bakta_protein_inference:
+    properties:
+      _: the evidence behind each bakta call -- which database, at what identity
+      Format: TSV
+      ext: tsv
+  bakta_hypotheticals:
+    properties:
+      _: the ORFs bakta could not name, with their Pfam hits and physicochemical properties
+      Format: TSV
+      ext: tsv
+  bakta_protein_json:
+    properties:
+      _: the full bakta annotation record, for a consumer that wants more than the two tables
+      Format: JSON
+      ext: json
+  bakta_annotated_proteins:
+    properties:
+      _: the input proteins re-emitted with bakta's names on their headers
+      Format: FASTA
+      ext: faa
+  bakta_feature_nt:
+    properties:
+      _: nucleotide sequence of every feature bakta called
+      Format: FASTA
+      ext: ffn
+  bakta_summary:
+    properties:
+      _: per-genome feature counts and assembly statistics
+      ext: txt
+
+  # MetaPathways 4, taken apart into its useful steps
+  rrna_gff:
+    properties:
+      _: rRNA genes from barrnap over the bacterial, archaeal and eukaryotic models, best call per overlap
+      Format: GFF3
+      ext: gff
+  trna_gff:
+    properties:
+      _: tRNA genes (ID, product tRNA-<aa>, anticodon) from one tRNA scanner
+      Format: GFF3
+      ext: gff
+  pathway_table:
+    properties:
+      _: "MetaPathways 4 pathway table of one PGDB, one row per pathway: SAMPLE, PWY_NAME, PWY_COMMON_NAME, PWY_SCORE, NUM_REACTIONS, NUM_COVERED_REACTIONS, ORF_COUNT, ORFS, then the pathways report's Pathway Frequency Score, Pathway Abundance, Reason to Keep"
+      Format: TSV
+      granularity: whole
+      ext: tsv
+  signalp6_results:
+    properties:
+      _: SignalP 6.0 per-protein signal peptide prediction (prediction_results.txt)
+      Format: TSV
+      ext: tsv
+  bin_pgdb_archive:
+    properties:
+      _: PathoLogic PGDB of one quality MAG, packaged as a tarball (sibling of pgdb_archive)
+      Format: tar.gz
+      granularity: bin
+      ext: tgz
+  bin_pathway_table:
+    properties:
+      _: MetaPathways 4 pathway table of one quality MAG's PGDB, columns as pathway_table (sibling of pathway_table)
+      Format: TSV
+      granularity: bin
+      ext: tsv
+
+  # --- The three DRAM search lanes the library had no equivalent of: dbCAN (CAZy),
+  # MEROPS (peptidases) and VOGDB. Each feeds annotation_table as a lane; the DRAM
+  # products below are rendered from that table rather than from DRAM's own annotate.
+  dbcan_hmmsearch_results:
+    properties:
+      _: hmmsearch --domtblout of ORFs against the dbCAN HMMs, as hmmsearch wrote it
+      Format: domtblout
+      ext: domtbl
+  dbcan_hmmsearch_results_chunk:
+    properties:
+      _: Per-chunk dbCAN hmmsearch domtblout (sibling of dbcan_hmmsearch_results)
+      Format: domtblout
+      granularity: chunk
+      ext: domtbl
+  dbcan_descriptions:
+    properties:
+      _: dbCAN HMM name (no .hmm) to its CAZy family activity, for the families hit
+      Format: TSV
+      ext: tsv
+  merops_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to the MEROPS peptidase units (pepunit.lib), outfmt 6 plus stitle
+      Format: BLAST6
+      ext: tsv
+  merops_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND MEROPS BLAST6 (sibling of merops_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+  vogdb_hmmsearch_results:
+    properties:
+      _: hmmsearch --domtblout of ORFs against the VOGDB HMMs, as hmmsearch wrote it
+      Format: domtblout
+      ext: domtbl
+  vogdb_hmmsearch_results_chunk:
+    properties:
+      _: Per-chunk VOGDB hmmsearch domtblout (sibling of vogdb_hmmsearch_results)
+      Format: domtblout
+      granularity: chunk
+      ext: domtbl
+  vogdb_descriptions:
+    properties:
+      _: VOG to "ConsensusFunctionalDescription; FunctionalCategory", DRAM's own description string, for the VOGs hit
+      Format: TSV
+      ext: tsv
+  # DRAM-v's one search the library had no equivalent of.
+  refseq_viral_diamond_results:
+    properties:
+      _: DIAMOND alignment of ORFs to the RefSeq viral proteins, outfmt 6 plus stitle
+      Format: BLAST6
+      ext: tsv
+  refseq_viral_diamond_results_chunk:
+    properties:
+      _: Per-chunk DIAMOND RefSeq viral BLAST6 (sibling of refseq_viral_diamond_results)
+      Format: BLAST6
+      granularity: chunk
+      ext: tsv
+
+  # DRAM 1.5 distill of one quality MAG, run over annotation_table rendered into DRAM's
+  # annotations.tsv. One group: distill writes all of them at once.
+  dram_mag_annotations:
+    properties:
+      _: One quality MAG's annotation_table rows rendered as DRAM 1.5 annotations.tsv -- the file DRAM distill reads
+      Format: TSV
+      granularity: bin
+      ext: tsv
+  dram_product_html:
+    properties:
+      _: DRAM distill product heatmap of one quality MAG (module, ETC and function coverage)
+      Format: HTML
+      granularity: bin
+      ext: html
+  dram_product_tsv:
+    properties:
+      _: DRAM distill product table of one quality MAG, the data behind the heatmap
+      Format: TSV
+      granularity: bin
+      ext: tsv
+  dram_metabolism_summary:
+    properties:
+      _: DRAM distill genome metabolism summary of one quality MAG, one sheet per category
+      Format: XLSX
+      granularity: bin
+      ext: xlsx
+  dram_genome_stats:
+    properties:
+      _: DRAM distill genome statistics of one quality MAG
+      Format: TSV
+      granularity: bin
+      ext: tsv
+
+  # DRAM-v 1.5 distill of a study's vOTU representatives, run over annotation_table
+  # rendered into DRAM-v's annotations.tsv with VirSorter2's gene categories. One group:
+  # distill writes all of them at once.
+  dramv_votu_annotations:
+    properties:
+      _: The vOTU representatives' genes as DRAM-v 1.5 annotations.tsv, with DRAM-v's own auxiliary scores and AMG flags -- the file DRAM-v distill reads
+      Format: TSV
+      ext: tsv
+  dramv_amg_summary:
+    properties:
+      _: DRAM-v distill amg_summary.tsv -- one row per potential AMG of a vOTU representative and the form entry that made it one
+      Format: TSV
+      ext: tsv
+  dramv_product_html:
+    properties:
+      _: DRAM-v distill product heatmap of potential AMG functions per vOTU representative
+      Format: HTML
+      ext: html
+  dramv_vmag_stats:
+    properties:
+      _: DRAM-v distill vMAG_stats.tsv -- gene count, strand switches, AMG count, transposase and VOG category counts per vOTU representative
+      Format: TSV
+      ext: tsv

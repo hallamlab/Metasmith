@@ -1,0 +1,110 @@
+name: binning_and_gpr_from_assembly
+description: 'Bin an existing assembly with three binners merged by DAS Tool, filter
+  DAS Tool''s
+
+  bins on CheckM2 quality and dereplicate them with skani, and in the same pass build
+  the gene-attributed
+
+  GPR evidence table from KOFAMSCAN, CLEAN, DIAMOND UniRef50 and ProteinBERT.
+
+  Takes the assembly and the long reads it was built from; the reads are what the
+
+  coverage the binners need is computed from.'
+transform_libraries:
+- metagenomics
+- assembly
+- logistics
+- functionalAnnotation
+- fabfos
+resource_libraries:
+- env
+- lib
+cases:
+- name: case
+  sample_type: sequences::read_metadata
+  target_types:
+  - sequences::assembly_stats
+  - sequences::assembly_per_contig_coverage
+  - sequences::assembly_per_bp_coverage
+  - sequences::metabat2_bin_fasta
+  - sequences::semibin2_bin_fasta
+  - sequences::comebin_bin_fasta
+  - type: sequences::das_tool_bin_fasta
+    set:
+      type: binning::raw_contig_to_bin_table
+      members:
+      - binning::metabat2_contig_to_bin_table
+      - binning::semibin2_contig_to_bin_table
+      - binning::comebin_contig_to_bin_table
+  - binning_local::quality_bin_fasta
+  - binning_local::cluster_table
+  - binning::metabat2_contig_to_bin_table
+  - binning::semibin2_contig_to_bin_table
+  - binning::comebin_contig_to_bin_table
+  - sequences::read_qc_stats
+  - type: annotation::gpr_table
+    set:
+      type: annotation::metabolic_lane_table
+      members:
+      - annotation::kofam_lane_table
+      - annotation::clean_lane_table
+      - annotation::uniref50_lane_table
+      - annotation::pbert_lane_table
+  - annotation::kofamscan_results
+  - annotation::kofamscan_descriptions
+  - annotation::clean_predictions
+  - annotation::diamond_uniref50_results
+  - annotation::diamond_uniref50_descriptions
+  - annotation::proteinbert_embeddings
+  - sequences::orfs
+  - sequences::gff
+  - type: taxonomy::checkm_stats
+    parents:
+    - 3
+  - type: taxonomy::checkm_stats
+    parents:
+    - 4
+  - type: taxonomy::checkm_stats
+    parents:
+    - 5
+  shared_input_paths: []
+input_library:
+  schema: v1
+  manifest:
+    /msm_deferred/0413c59a2a534cfda9ff3e155aa92d6e:
+      type: ref::lane_calibration
+      parents:
+        LlcnsFdV96Mr@reads_metadata.json: sequences::read_metadata
+      instance_id: 1e201c9e8996fba5e8136614f479eb91f4e8d0ef215b388c578f777601fca1a1a823
+      origin: leaf
+    /msm_deferred/455337a9c6084e33aea449bcd8246560:
+      type: sequences::long_reads
+      parents:
+        LlcnsFdV96Mr@reads_metadata.json: sequences::read_metadata
+      instance_id: 1e204098a5e4c646f352ea0b8997bff8b171c026e29bfd627707ed8cac4c3463daa9
+      origin: leaf
+    /msm_deferred/9465ec4ae3374629b3331bfab1f1ab4b:
+      type: sequences::assembly
+      parents:
+        LlcnsFdV96Mr@reads_metadata.json: sequences::read_metadata
+      instance_id: 1e20ecdf56a298272969f1f3f4070dcb9c87fe9c08417f0c04bad35fdbb35f36cd5f
+      origin: leaf
+    /msm_deferred/d02d841c841a44529a994fa2532dfdd2:
+      type: ref::mnxr_lookup
+      parents:
+        LlcnsFdV96Mr@reads_metadata.json: sequences::read_metadata
+      instance_id: 1e20e1af7594a33f3e39c719cb84fa74d3db20ef34a791a1af1816815613d982b2d1
+      origin: leaf
+    /msm_deferred/d1d85ec51b4c46da80583ed42e5d1de8:
+      type: ref::label_transfer_landmarks
+      parents:
+        LlcnsFdV96Mr@reads_metadata.json: sequences::read_metadata
+      instance_id: 1e2096a0d4a6c66c39148622995d1d59dce6a3b8f6b9c1dfc4d984ae57a185635f5d
+      origin: leaf
+    reads_metadata.json:
+      type: sequences::read_metadata
+      instance_id: 1e200f8facf3c2dd18953ad8454baca900f86389c16ed361bd651dd7ecd349bcb630
+      origin: leaf
+      value: true
+  values:
+    reads_metadata.json: '{"parity": "single", "length_class": "long"}'

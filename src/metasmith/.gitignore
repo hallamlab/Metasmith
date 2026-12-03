@@ -1,0 +1,5 @@
+
+/scratch/*
+
+/lib/*
+!/lib/local

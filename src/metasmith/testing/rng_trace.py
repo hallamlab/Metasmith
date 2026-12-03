@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+from math import inf, isinf, isnan, log2
+from typing import Any, Sequence
+
+from ..models.solver_engine import CallEngine, EngineInfo
+from ..models.solver_math import entropy
+from ..models.solver_rng import (
+    SOLVER_RNG_VERSION,
+    ChaCha8,
+    DecisionStream,
+    argmax_index,
+    argmin_index,
+    top_k_indices,
+)
+from ..models.solver_engine import SOLVER_WIRE_VERSION
+
+_NAMES = {"nan": float("nan"), "inf": inf, "-inf": -inf}
+
+def encode_scalar(v: float) -> float|str:
+    if isnan(v): return "nan"
+    if isinf(v): return "inf" if v > 0 else "-inf"
+    return v
+
+def decode_scalar(v: float|str) -> float:
+    return _NAMES[v] if isinstance(v, str) else float(v)
+
+def encode_scalars(vs: Sequence[float]) -> list[float|str]:
+    return [encode_scalar(v) for v in vs]
+
+def execute_ops(seed: int, ops: Sequence[dict]) -> dict:
+    stream = DecisionStream(seed)
+    def raw_words(n: int) -> list[int]:
+        out = []
+        for _ in range(n):
+            out.append(stream._words.next_u32())
+            stream.draws += 1
+        return out
+
+    results = []
+    for op in ops:
+        kind = op["op"]
+        if kind == "raw_words":
+            value: Any = raw_words(op["n"])
+        elif kind == "bounded_int":
+            value = stream.bounded_int(op["n"])
+        elif kind == "weighted_index":
+            value = stream.weighted_index(op["weights"])
+        elif kind == "pick_top_k":
+            value = stream.pick_top_k([decode_scalar(s) for s in op["scores"]], op["k"])
+        elif kind == "top_k":
+            value = top_k_indices([decode_scalar(s) for s in op["scores"]], op["k"])
+        elif kind == "argmax":
+            value = argmax_index([decode_scalar(s) for s in op["scores"]])
+        elif kind == "argmin":
+            value = argmin_index([decode_scalar(s) for s in op["values"]])
+        elif kind == "entropy":
+            value = encode_scalar(entropy(op["counts"]))
+        elif kind == "log2":
+            value = [encode_scalar(log2(decode_scalar(s))) for s in op["values"]]
+        else:
+            raise ValueError(f"unknown op [{kind}]")
+        results.append({"value": value, "draws": stream.draws})
+    return {
+        "wire_version": SOLVER_WIRE_VERSION,
+        "rng_version": SOLVER_RNG_VERSION,
+        "results": results,
+        "draws": stream.draws,
+    }
+
+def execute_ops_via_engine(info: EngineInfo, seed: int, ops: Sequence[dict]) -> dict:
+    return CallEngine(info, "rng-trace", {
+        "wire_version": SOLVER_WIRE_VERSION,
+        "seed": seed,
+        "ops": list(ops),
+    })
+
+def generate_ops(seed: int, n: int) -> list[dict]:
+    g = ChaCha8(seed ^ 0xA5A5A5A5)
+    def draw(bound: int) -> int:
+        return g.next_u32() % bound
+
+    def scores(length: int) -> list[float|str]:
+        out: list[float|str] = []
+        for _ in range(length):
+            r = draw(11)
+            if r == 0: out.append("nan")
+            elif r == 1: out.append("inf")
+            elif r == 2: out.append("-inf")
+            elif r == 3: out.append(-0.0)
+            elif r < 8: out.append(float(draw(4)))
+            else: out.append(draw(1_000_000)/1000.0)
+        return out
+
+    ops: list[dict] = []
+    for _ in range(n):
+        kind = draw(9)
+        if kind == 7:
+            ops.append({"op": "entropy", "counts": [1 + draw(30) for _ in range(draw(24))]})
+        elif kind == 8:
+            vs: list[float|str] = [1.0, 0.5, 1e-300, 1 - 2**-53]
+            vs += [(1 + draw(1 << 20))/(1 << 20) for _ in range(8)]
+            ops.append({"op": "log2", "values": vs})
+        elif kind == 0:
+            ops.append({"op": "raw_words", "n": 1 + draw(20)})
+        elif kind == 1:
+            ops.append({"op": "bounded_int", "n": draw(64)})
+        elif kind == 2:
+            k = 1 + draw(6)
+            ops.append({"op": "weighted_index", "weights": [1 + draw(9) for _ in range(k)]})
+        elif kind == 3:
+            length = 1 + draw(12)
+            ops.append({"op": "pick_top_k", "scores": scores(length), "k": 1 + draw(length)})
+        elif kind == 4:
+            length = 1 + draw(12)
+            ops.append({"op": "top_k", "scores": scores(length), "k": draw(length + 2)})
+        elif kind == 5:
+            ops.append({"op": "argmax", "scores": scores(1 + draw(12))})
+        else:
+            ops.append({"op": "argmin", "values": scores(1 + draw(12))})
+    return ops

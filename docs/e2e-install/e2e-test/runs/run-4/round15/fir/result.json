@@ -1,0 +1,16 @@
+{
+  "outcome": "gave_up",
+  "iterations": 5,
+  "tokens_used": 1498330,
+  "control": {
+    "action": "give_up",
+    "reason": "engcyc_metagenomics run kApcR1nw is stuck on a silent gtdbtk Slurm job (6974262, no progress since 13:30); partial results collected to ./results, not cancelled without user approval"
+  },
+  "exit_codes": [
+    124,
+    124,
+    124,
+    124,
+    0
+  ]
+}

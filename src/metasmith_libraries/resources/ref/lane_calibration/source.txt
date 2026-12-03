@@ -1,0 +1,6 @@
+ref::lane_calibration -- per-lane score-to-log-likelihood-ratio calibration
+
+
+Read `lane_calibration.json`. `apply` states the rule; `caveats` states what
+the fit does and does not support. `fabfos_evidence.load_calibration` is the
+only consumer and is where the rule is implemented once.

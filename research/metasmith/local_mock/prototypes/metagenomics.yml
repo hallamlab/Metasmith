@@ -1,0 +1,29 @@
+schema: 0.3
+ontology:
+    doi: https://doi.org/10.1093/bioinformatics/btt113
+    name: EDAM
+    version: 1.25
+    strict: false
+types:
+    contigs:
+        format: FASTA
+        data: DNA sequence
+    orfs_faa:
+        format: FASTA
+        data: Amino acid sequence
+    protein_reference_diamond:
+        format: Binary format
+        data: database reference
+    oci_image_pprodigal:
+        format: OCI
+        data: software container
+        provides:
+            - pprodigal
+    oci_image_diamond:
+        format: OCI
+        data: software container
+        provides:
+            - diamond
+    orf_annotations:
+        format: CSV
+        data: Protein features

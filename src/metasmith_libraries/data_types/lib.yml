@@ -1,0 +1,172 @@
+types:
+  cami_gold_standard.py:
+    properties:
+      src: cami_gold_standard
+      usage: command line
+  hierarchical_clustering.py:
+    properties:
+      src: hierarchical_clustering
+      usage: library
+  local:
+    properties:
+      src: local
+      usage: library
+  transcriptomics:
+    properties:
+      src: transcriptomics
+      usage: command line
+  isolate_rnaseq:
+    properties:
+      src: isolate_rnaseq
+      usage: command line
+  metabolomics:
+    properties:
+      src: metabolomics
+      usage: command line
+  plm:
+    properties:
+      src: plm
+      usage: command line
+  response_surface.py:
+    properties:
+      src: response_surface
+      usage: library
+  pangenome_heatmap.py:
+    properties:
+      src: pangenome_heatmap
+      usage: command line
+
+  # curation round 5 -- the KBase parity transforms whose body is an algorithm
+  kraken_abundance.py:
+    properties:
+      src: kraken_abundance
+      usage: command line
+  ppanggolin_summary.py:
+    properties:
+      src: ppanggolin_summary
+      usage: command line
+  interproscan_gff.py:
+    properties:
+      src: interproscan_gff
+      usage: command line
+  go_overrepresentation.py:
+    properties:
+      src: go_overrepresentation
+      usage: command line
+  expression_clusters.py:
+    properties:
+      src: expression_clusters
+      usage: command line
+  modelling:
+    properties:
+      src: modelling
+      usage: command line
+  psortm:
+    properties:
+      src: psortm
+      usage: command line
+  extract_noncoding_chunks.py:
+    properties:
+      src: extract_noncoding_chunks
+      usage: command line
+  merge_promotech_results.py:
+    properties:
+      src: merge_promotech_results
+      usage: command line
+  clean_wrapper.py:
+    properties:
+      src: clean_wrapper
+      usage: command line
+  ezpred_wrapper.py:
+    properties:
+      src: ezpred_wrapper
+      usage: command line
+  uniprot_ec_maps.py:
+    properties:
+      src: uniprot_ec_maps
+      usage: command line
+  diamond_bsr.py:
+    properties:
+      src: diamond_bsr
+      usage: command line
+  bsr_histogram.py:
+    properties:
+      src: bsr_histogram
+      usage: command line
+  piler_cr_to_gff3.py:
+    properties:
+      src: piler_cr_to_gff3
+      usage: command line
+  virus_host_links.py:
+    properties:
+      src: virus_host_links
+      usage: command line
+ 
+  fabfos_gpr:
+    properties:
+      src: fabfos_gpr
+      usage: command line
+  mnxr_lookup.py:
+    properties:
+      src: mnxr_lookup
+      usage: command line
+  label_transfer_landmarks.py:
+    properties:
+      src: label_transfer_landmarks
+      usage: command line
+  fabfos_evidence.py:
+    properties:
+      src: fabfos_evidence
+      usage: command line
+  aspire:
+    properties:
+      src: aspire
+      usage: command line
+  metapathways_pgdb:
+    properties:
+      src: metapathways_pgdb
+      usage: command line
+  metabuli_gtdb:
+    properties:
+      src: metabuli_gtdb
+      usage: command line
+  lcastar:
+    properties:
+      src: lcastar
+      usage: command line
+  rna_scan:
+    properties:
+      src: rna_scan
+      usage: command line
+  pathologic:
+    properties:
+      src: pathologic
+      usage: command line
+  # On PYTHONPATH it makes COMEBin's `main.py train` parallelise on a CPU; with CUDA it does nothing.
+  comebin_cpu:
+    properties:
+      src: comebin_cpu
+      usage: library
+  # On PYTHONPATH it makes me_finder 1.1.2 read every JSON document blastn writes, not only the first.
+  mobileelementfinder_jsonfix:
+    properties:
+      src: mobileelementfinder_jsonfix
+      usage: library
+  # Recipes that build a licensed tool's env image from its licensed:: package:
+  # a Dockerfile and an apptainer.def around one install.sh (ExecutionContext.BuildImage).
+  licensed_pathway_tools:
+    properties:
+      src: licensed_pathway_tools
+      usage: image recipe
+  licensed_signalp6:
+    properties:
+      src: licensed_signalp6
+      usage: image recipe
+  licensed_deeptmhmm:
+    properties:
+      src: licensed_deeptmhmm
+      usage: image recipe
+  licensed_phobius:
+    properties:
+      src: licensed_phobius
+      usage: image recipe

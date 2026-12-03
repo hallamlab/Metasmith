@@ -1,0 +1,32 @@
+ontology:
+  doi: https://doi.org/10.1093/bioinformatics/btt113
+  name: EDAM
+  strict: false
+  version: '1.25'
+schema: 0.11.4
+types:
+  a:
+    properties:
+    - a
+    - ext=.txt
+    - test
+  b:
+    properties:
+    - b
+    - ext=.txt
+    - test
+  start:
+    properties:
+    - ext=.txt
+    - start
+    - test
+  target:
+    properties:
+    - ext=.txt
+    - target
+    - test
+  x:
+    properties:
+    - ext=.txt
+    - test
+    - x

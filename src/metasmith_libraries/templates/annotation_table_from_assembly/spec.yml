@@ -1,0 +1,100 @@
+name: annotation_table_from_assembly
+description: 'Run every annotation lane against an existing assembly and collect their
+  calls into one
+
+  long annotation::annotation_table, one row per lane, ORF or contig feature, and
+  term. Also
+
+  cuts the GPR evidence table over every reaction-mapping lane from it
+
+  (annotation::gpr_table_all). The PSORTm lane''s contig taxonomy is LCA* from the
+  UniRef50
+
+  ORF LCAs and the rRNA calls, without Metabuli.
+
+
+  Every lane includes MetaCyc, which is licensed: give the Pathway Tools installer
+
+  (licensed::pathway_tools_package), from which the MetaCyc 27.0 references are built.'
+transform_libraries:
+- metagenomics
+- logistics
+- functionalAnnotation
+- fabfos
+resource_libraries:
+- env
+- lib
+cases:
+- name: case
+  sample_type: null
+  target_types:
+  - taxonomy::contig_lcastar_no_metabuli
+  - type: annotation::annotation_table
+    parents:
+    - 0
+    set:
+      type: annotation::annotation_lane_table
+      members:
+      - annotation::kofam_lane_table
+      - annotation::clean_lane_table
+      - annotation::uniref50_lane_table
+      - annotation::uniref90_lane_table
+      - annotation::swissprot_lane_table
+      - annotation::metacyc_lane_table
+      - annotation::pbert_lane_table
+      - annotation::deepec_lane_table
+      - annotation::eggnog_lane_table
+      - annotation::interproscan_pfam_lane_table
+      - annotation::interproscan_families_lane_table
+      - annotation::interproscan_motifs_lane_table
+      - annotation::interproscan_structure_lane_table
+      - annotation::interproscan_panther_lane_table
+      - annotation::mobileog_lane_table
+      - annotation::megares_lane_table
+      - annotation::bacmet_lane_table
+      - annotation::vfdb_lane_table
+      - annotation::bigg_lane_table
+      - annotation::dbcan_lane_table
+      - annotation::merops_lane_table
+      - annotation::vogdb_lane_table
+      - annotation::refseq_viral_lane_table
+      - annotation::rgi_lane_table
+      - annotation::amrfinderplus_lane_table
+      - annotation::pathofact_hmm_lane_table
+      - annotation::pathofact_ml_lane_table
+      - annotation::deeparg_lane_table
+      - annotation::psortm_lane_table
+      - annotation::bakta_nc_lane_table
+      - annotation::antismash_lane_table
+  - annotation::gpr_table_all
+  shared_input_paths: []
+input_library:
+  schema: v1
+  manifest:
+    /msm_deferred/189e2245b0b74714962377f30607164c:
+      type: ref::label_transfer_landmarks
+      instance_id: 1e207b646ac0729d37d58ae55187474b6df7f8de1f8686d787658fbe70ba815fed9f
+      origin: leaf
+    /msm_deferred/72f444972ffc4f07b810a7ef1933a8a7:
+      type: ref::mnxr_lookup
+      instance_id: 1e20e0a2c103b82639943fb45bf19727b1dadc45e6dd88b4e858a28e134fad7971d1
+      origin: leaf
+    /msm_deferred/7ded020d60e346b68385d5eb04bccbb3:
+      type: sequences::assembly
+      instance_id: 1e20f4c93b614be839104d95fc9c20fb17fc7003528de11885ae7c39ac0bdac463fb
+      origin: leaf
+    /msm_deferred/b5459af236f44c83a324cc4dc6955db6:
+      type: ref::lane_calibration
+      instance_id: 1e2087c9f2b43364119705479b9a2ed3e7e95344d75f0180734799ec60c85eb42d22
+      origin: leaf
+    /msm_deferred/d69e16a18ec74635866a591c4f0eb225:
+      type: licensed::pathway_tools_package
+      instance_id: 1e2012c8cdd9114ad2c00dc22fa9f50042d60bb173dd8794ab7ee8c8b9d61daa8e78
+      origin: leaf
+    eggnog_source.marker:
+      type: annotation::eggnog_source
+      instance_id: 1e2066cbbe016b21d524cdd58c3f1f29e45418e8fce7bec8d3ee5cca1aeb950aafde
+      origin: leaf
+      value: true
+  values:
+    eggnog_source.marker: trigger

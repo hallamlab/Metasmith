@@ -1,0 +1,42 @@
+/* slightly less margins */
+.bd-page-width {
+    max-width: 80%;
+}
+
+/* ===================================================================== */
+/* less width for sidebar and give to main content */
+.bd-main .bd-content .bd-article-container {
+    max-width: 100%;
+}
+
+.bd-sidebar {
+    max-width: 20%;
+    min-width: 15em;
+}
+
+.bd-sidebar-secondary {
+    max-width: 25%;
+}
+
+/* realign the navbar links and make scale with sidebar */
+.navbar-header-items__start {
+    width: 20.5%;
+    min-width: 12em;
+}
+/* ===================================================================== */
+
+/* Make top navbar links bolder and larger */
+.bd-header .navbar-nav .nav-link {
+    font-weight: 700 !important;   /* Makes text bold */
+    font-size: 1.1rem !important;  /* Increases size (default is ~1rem) */
+    color: var(--pst-color-text-base) !important;
+    letter-spacing: 0.02em;        /* Adds slight breathing room */
+}
+
+/* Optional: Make the active page link even more distinct */
+.bd-header .navbar-nav .nav-item.active .nav-link {
+    color: var(--pst-color-primary) !important; /* Uses your theme's primary color */
+    border-bottom: 2px solid var(--pst-color-primary);
+}
+
+/* ===================================================================== */

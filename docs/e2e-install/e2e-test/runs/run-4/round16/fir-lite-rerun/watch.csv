@@ -1,0 +1,516 @@
+ts,kind,path,inodes,bytes,note
+2026-11-28T15:18:57-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,57701,297962518399,
+2026-11-28T15:18:57-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-28T15:18:57-07:00,dir,task_cache,57696,297962510207,
+2026-11-28T15:18:57-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-28T15:18:57-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672013400,
+2026-11-28T15:18:57-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27949,11290970321,
+2026-11-28T15:18:57-07:00,dir,container_images,5,8192,
+2026-11-28T15:18:57-07:00,dir,task_cache/1e,57665,234967718535,
+2026-11-28T15:18:57-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:18:57-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:18:57-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:18:57-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:18:57-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         272K/1000K
+2026-11-28T15:24:36-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,57701,297962518399,
+2026-11-28T15:24:36-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-28T15:24:36-07:00,dir,task_cache,57696,297962510207,
+2026-11-28T15:24:36-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-28T15:24:36-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672013400,
+2026-11-28T15:24:36-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27949,11290970321,
+2026-11-28T15:24:36-07:00,dir,container_images,5,8192,
+2026-11-28T15:24:36-07:00,dir,task_cache/1e,57665,234967718535,
+2026-11-28T15:24:36-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:24:36-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:24:36-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:24:36-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:24:36-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         272K/1000K
+2026-11-28T15:29:49-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,57707,297964381529,
+2026-11-28T15:29:49-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da/out,27869,7669447223,
+2026-11-28T15:29:49-07:00,dir,lib,3,14647,
+2026-11-28T15:29:49-07:00,dir,msm,1,1139,
+2026-11-28T15:29:49-07:00,dir,task_cache,57696,297962510207,
+2026-11-28T15:29:49-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf/out,27942,11284727253,
+2026-11-28T15:29:49-07:00,dir,task_cache/1e/20c0e7ee91a7a4c118d17934e89b8372aff48c0b8f263d7fd3d9a85a3a105a77da,27876,7672013400,
+2026-11-28T15:29:49-07:00,dir,task_cache/1e/2029aeeb52aea413605dc5b3f190bad43745f12865a2da80e6eba3fa220764b5cf,27949,11290970321,
+2026-11-28T15:29:49-07:00,dir,container_images,5,8192,
+2026-11-28T15:29:49-07:00,dir,task_cache/1e,57665,234967718535,
+2026-11-28T15:29:49-07:00,dir,relay,2,1847344,
+2026-11-28T15:29:49-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:29:49-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:29:49-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:29:49-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:29:49-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         272K/1000K
+2026-11-28T15:35:25-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,63057,297993648555,
+2026-11-28T15:35:25-07:00,dir,lib,3,14647,
+2026-11-28T15:35:25-07:00,dir,runs/U3QhuEEA,59579,234788283001,
+2026-11-28T15:35:25-07:00,dir,data,1,4096,
+2026-11-28T15:35:25-07:00,dir,msm,1,1139,
+2026-11-28T15:35:25-07:00,dir,task_cache,3464,63203486003,
+2026-11-28T15:35:25-07:00,dir,runs,59580,234788287097,
+2026-11-28T15:35:25-07:00,dir,runs/U3QhuEEA/results,56587,234771236755,
+2026-11-28T15:35:25-07:00,dir,container_images,5,8192,
+2026-11-28T15:35:25-07:00,dir,relay,3,1847381,
+2026-11-28T15:35:25-07:00,dir,runs/U3QhuEEA/results/references,56576,234771189324,
+2026-11-28T15:35:25-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:35:25-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:35:25-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:35:25-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:35:25-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         277K/1000K
+2026-11-28T15:35:25-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T15:40:58-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,63057,297993648555,
+2026-11-28T15:40:58-07:00,dir,lib,3,14647,
+2026-11-28T15:40:58-07:00,dir,runs/U3QhuEEA,59579,234788283001,
+2026-11-28T15:40:58-07:00,dir,data,1,4096,
+2026-11-28T15:40:58-07:00,dir,msm,1,1139,
+2026-11-28T15:40:58-07:00,dir,task_cache,3464,63203486003,
+2026-11-28T15:40:58-07:00,dir,runs,59580,234788287097,
+2026-11-28T15:40:58-07:00,dir,runs/U3QhuEEA/results,56587,234771236755,
+2026-11-28T15:40:58-07:00,dir,container_images,5,8192,
+2026-11-28T15:40:58-07:00,dir,relay,3,1847381,
+2026-11-28T15:40:58-07:00,dir,runs/U3QhuEEA/results/references,56576,234771189324,
+2026-11-28T15:40:58-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:40:58-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:40:58-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:40:58-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:40:58-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         277K/1000K
+2026-11-28T15:40:58-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T15:46:49-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,63057,297993648555,
+2026-11-28T15:46:49-07:00,dir,lib,3,14647,
+2026-11-28T15:46:49-07:00,dir,runs/U3QhuEEA,59579,234788283001,
+2026-11-28T15:46:49-07:00,dir,data,1,4096,
+2026-11-28T15:46:49-07:00,dir,msm,1,1139,
+2026-11-28T15:46:49-07:00,dir,task_cache,3464,63203486003,
+2026-11-28T15:46:49-07:00,dir,runs,59580,234788287097,
+2026-11-28T15:46:49-07:00,dir,runs/U3QhuEEA/results,56587,234771236755,
+2026-11-28T15:46:49-07:00,dir,container_images,5,8192,
+2026-11-28T15:46:49-07:00,dir,relay,3,1847381,
+2026-11-28T15:46:49-07:00,dir,runs/U3QhuEEA/results/references,56576,234771189324,
+2026-11-28T15:46:49-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:46:49-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:46:49-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:46:49-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:46:49-07:00,quota,-,0,0,/scratch (user user)      2512GiB/  19TiB         278K/1000K
+2026-11-28T15:46:49-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T15:46:49-07:00,proc,login1:3594203,0,0,-bash 
+2026-11-28T15:52:26-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,68990,299966165276,
+2026-11-28T15:52:26-07:00,dir,runs/HzbOPiKC/results,56600,234646237559,
+2026-11-28T15:52:26-07:00,dir,runs/HzbOPiKC,60195,235996582650,
+2026-11-28T15:52:26-07:00,dir,lib,3,14647,
+2026-11-28T15:52:26-07:00,dir,runs/U3QhuEEA,5349,274970633,
+2026-11-28T15:52:26-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T15:52:26-07:00,dir,data,1,4096,
+2026-11-28T15:52:26-07:00,dir,msm,1,1139,
+2026-11-28T15:52:26-07:00,dir,task_cache,3432,63692732442,
+2026-11-28T15:52:26-07:00,dir,runs,65545,236271557379,
+2026-11-28T15:52:26-07:00,dir,container_images,5,8192,
+2026-11-28T15:52:26-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T15:52:26-07:00,dir,relay,3,1847381,
+2026-11-28T15:52:26-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:52:26-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:52:26-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:52:26-07:00,job,6989637,0,0,nf-p54__clean_(1) RUNNING
+2026-11-28T15:52:26-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T15:52:26-07:00,job,6989784,0,0,nf-p66__rgi_(1) PENDING
+2026-11-28T15:52:26-07:00,job,6989787,0,0,nf-p67__mobileog_(1) PENDING
+2026-11-28T15:52:26-07:00,job,6989790,0,0,nf-p64__vfdb_(1) PENDING
+2026-11-28T15:52:26-07:00,job,6989820,0,0,nf-p65__bacmet_(1) PENDING
+2026-11-28T15:52:26-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:52:26-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         284K/1000K
+2026-11-28T15:52:26-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T15:52:26-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T15:52:26-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T15:59:02-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,70595,299064145201,
+2026-11-28T15:59:02-07:00,dir,runs/HzbOPiKC/results,56626,235032042939,
+2026-11-28T15:59:02-07:00,dir,runs/HzbOPiKC,61687,235680168751,
+2026-11-28T15:59:02-07:00,dir,lib,3,14647,
+2026-11-28T15:59:02-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T15:59:02-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T15:59:02-07:00,dir,data,1,4096,
+2026-11-28T15:59:02-07:00,dir,msm,1,1139,
+2026-11-28T15:59:02-07:00,dir,task_cache,3547,63352838102,
+2026-11-28T15:59:02-07:00,dir,runs,67035,235709431644,
+2026-11-28T15:59:02-07:00,dir,container_images,5,8192,
+2026-11-28T15:59:02-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T15:59:02-07:00,dir,relay,3,1847381,
+2026-11-28T15:59:02-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T15:59:02-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T15:59:02-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T15:59:02-07:00,job,6990289,0,0,nf-p94__pbert_lane_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6990333,0,0,nf-p97__interproscan_pfam_lane_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989637,0,0,nf-p54__clean_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_0,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_1,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_2,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_3,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_4,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_5,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_6,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_7,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_8,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_9,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_10,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_11,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_12,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_13,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_14,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989830_15,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_0,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_1,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_2,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_3,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_4,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_5,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_6,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_7,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_8,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_9,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_10,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_11,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_12,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_13,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_14,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989958_15,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989948_6,0,0,nf-p77__kofamscan_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989948_12,0,0,nf-p77__kofamscan_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989948_13,0,0,nf-p77__kofamscan_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989948_14,0,0,nf-p77__kofamscan_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_0,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_1,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_2,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_3,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_4,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_5,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_6,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_7,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_8,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_9,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_10,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_11,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_12,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_13,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_14,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,job,6989852_15,0,0,nf-p73__diamond_uniref50_(1) RUNNING
+2026-11-28T15:59:02-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T15:59:02-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T15:59:02-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T15:59:02-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T15:59:02-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:05:37-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,70858,299039074845,
+2026-11-28T16:05:37-07:00,dir,runs/HzbOPiKC/results,56634,235035513117,
+2026-11-28T16:05:37-07:00,dir,runs/HzbOPiKC,61927,235694818442,
+2026-11-28T16:05:37-07:00,dir,lib,3,14647,
+2026-11-28T16:05:37-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:05:37-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:05:37-07:00,dir,data,1,4096,
+2026-11-28T16:05:37-07:00,dir,msm,1,1139,
+2026-11-28T16:05:37-07:00,dir,task_cache,3570,63313118055,
+2026-11-28T16:05:37-07:00,dir,runs,67275,235724081335,
+2026-11-28T16:05:37-07:00,dir,container_images,5,8192,
+2026-11-28T16:05:37-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:05:37-07:00,dir,relay,3,1847381,
+2026-11-28T16:05:37-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:05:37-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:05:37-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:05:37-07:00,job,6989637,0,0,nf-p54__clean_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_1,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_2,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_3,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_4,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_5,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_6,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_7,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_8,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_9,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_10,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_11,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989830_13,0,0,nf-p74__interproscan_motifs_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_0,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_1,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_2,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_3,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_4,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_5,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_6,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_7,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_8,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_9,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_10,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_11,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_12,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_13,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_14,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989958_15,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:05:37-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:05:37-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:05:37-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:05:37-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:05:37-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:05:37-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:11:46-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71099,298939993363,
+2026-11-28T16:11:46-07:00,dir,runs/HzbOPiKC/results,56640,235049681624,
+2026-11-28T16:11:46-07:00,dir,runs/HzbOPiKC,62104,235653372878,
+2026-11-28T16:11:46-07:00,dir,lib,3,14647,
+2026-11-28T16:11:46-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:11:46-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:11:46-07:00,dir,data,1,4096,
+2026-11-28T16:11:46-07:00,dir,msm,1,1139,
+2026-11-28T16:11:46-07:00,dir,task_cache,3634,63255482137,
+2026-11-28T16:11:46-07:00,dir,runs,67452,235682635771,
+2026-11-28T16:11:46-07:00,dir,container_images,5,8192,
+2026-11-28T16:11:46-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:11:46-07:00,dir,relay,3,1847381,
+2026-11-28T16:11:46-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:11:46-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:11:46-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:11:46-07:00,job,6989637,0,0,nf-p54__clean_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6991071_0,0,0,nf-p108__psortm_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6991071_1,0,0,nf-p108__psortm_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6991071_2,0,0,nf-p108__psortm_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6991071_3,0,0,nf-p108__psortm_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6989958_5,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6989958_8,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6989958_9,0,0,nf-p75__interproscan_families_(1) RUNNING
+2026-11-28T16:11:46-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:11:46-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:11:46-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:11:46-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:11:46-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:11:46-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:18:12-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903671170,
+2026-11-28T16:18:12-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:18:12-07:00,dir,runs/HzbOPiKC,62217,235639118698,
+2026-11-28T16:18:12-07:00,dir,lib,3,14647,
+2026-11-28T16:18:12-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:18:12-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:18:12-07:00,dir,data,1,4096,
+2026-11-28T16:18:12-07:00,dir,msm,1,1139,
+2026-11-28T16:18:12-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:18:12-07:00,dir,runs,67565,235668381591,
+2026-11-28T16:18:12-07:00,dir,container_images,5,8192,
+2026-11-28T16:18:12-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:18:12-07:00,dir,relay,3,1847381,
+2026-11-28T16:18:12-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:18:12-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:18:12-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:18:12-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:18:12-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:18:12-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:18:12-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:18:12-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:18:12-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:24:10-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903674060,
+2026-11-28T16:24:10-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:24:10-07:00,dir,runs/HzbOPiKC,62217,235639121588,
+2026-11-28T16:24:10-07:00,dir,lib,3,14647,
+2026-11-28T16:24:10-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:24:10-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:24:10-07:00,dir,data,1,4096,
+2026-11-28T16:24:10-07:00,dir,msm,1,1139,
+2026-11-28T16:24:10-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:24:10-07:00,dir,runs,67565,235668384481,
+2026-11-28T16:24:10-07:00,dir,container_images,5,8192,
+2026-11-28T16:24:10-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:24:10-07:00,dir,relay,3,1847381,
+2026-11-28T16:24:10-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:24:10-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:24:10-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:24:10-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:24:10-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:24:10-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:24:10-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:24:10-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:24:10-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:30:18-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903676172,
+2026-11-28T16:30:18-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:30:18-07:00,dir,runs/HzbOPiKC,62217,235639123700,
+2026-11-28T16:30:18-07:00,dir,lib,3,14647,
+2026-11-28T16:30:18-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:30:18-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:30:18-07:00,dir,data,1,4096,
+2026-11-28T16:30:18-07:00,dir,msm,1,1139,
+2026-11-28T16:30:18-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:30:18-07:00,dir,runs,67565,235668386593,
+2026-11-28T16:30:18-07:00,dir,container_images,5,8192,
+2026-11-28T16:30:18-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:30:18-07:00,dir,relay,3,1847381,
+2026-11-28T16:30:18-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:30:18-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:30:18-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:30:18-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:30:18-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:30:18-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:30:18-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:30:18-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:30:18-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:36:32-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903678284,
+2026-11-28T16:36:32-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:36:32-07:00,dir,runs/HzbOPiKC,62217,235639125812,
+2026-11-28T16:36:32-07:00,dir,lib,3,14647,
+2026-11-28T16:36:32-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:36:32-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:36:32-07:00,dir,data,1,4096,
+2026-11-28T16:36:32-07:00,dir,msm,1,1139,
+2026-11-28T16:36:32-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:36:32-07:00,dir,runs,67565,235668388705,
+2026-11-28T16:36:32-07:00,dir,container_images,5,8192,
+2026-11-28T16:36:32-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:36:32-07:00,dir,relay,3,1847381,
+2026-11-28T16:36:32-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:36:32-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:36:32-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:36:32-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:36:32-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:36:32-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:36:32-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:36:32-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:36:32-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:42:54-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903680618,
+2026-11-28T16:42:54-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:42:54-07:00,dir,runs/HzbOPiKC,62217,235639128146,
+2026-11-28T16:42:54-07:00,dir,lib,3,14647,
+2026-11-28T16:42:54-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:42:54-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:42:54-07:00,dir,data,1,4096,
+2026-11-28T16:42:54-07:00,dir,msm,1,1139,
+2026-11-28T16:42:54-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:42:54-07:00,dir,runs,67565,235668391039,
+2026-11-28T16:42:54-07:00,dir,container_images,5,8192,
+2026-11-28T16:42:54-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:42:54-07:00,dir,relay,3,1847381,
+2026-11-28T16:42:54-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:42:54-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:42:54-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:42:54-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:42:54-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:42:54-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:42:54-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:42:54-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:42:54-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:48:45-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903683510,
+2026-11-28T16:48:45-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:48:45-07:00,dir,runs/HzbOPiKC,62217,235639131038,
+2026-11-28T16:48:45-07:00,dir,lib,3,14647,
+2026-11-28T16:48:45-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:48:45-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:48:45-07:00,dir,data,1,4096,
+2026-11-28T16:48:45-07:00,dir,msm,1,1139,
+2026-11-28T16:48:45-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:48:45-07:00,dir,runs,67565,235668393931,
+2026-11-28T16:48:45-07:00,dir,container_images,5,8192,
+2026-11-28T16:48:45-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:48:45-07:00,dir,relay,3,1847381,
+2026-11-28T16:48:45-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:48:45-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:48:45-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:48:45-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:48:45-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:48:45-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:48:45-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:48:45-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:48:45-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T16:55:18-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903685658,
+2026-11-28T16:55:18-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T16:55:18-07:00,dir,runs/HzbOPiKC,62217,235639133186,
+2026-11-28T16:55:18-07:00,dir,lib,3,14647,
+2026-11-28T16:55:18-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T16:55:18-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T16:55:18-07:00,dir,data,1,4096,
+2026-11-28T16:55:18-07:00,dir,msm,1,1139,
+2026-11-28T16:55:18-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T16:55:18-07:00,dir,runs,67565,235668396079,
+2026-11-28T16:55:18-07:00,dir,container_images,5,8192,
+2026-11-28T16:55:18-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T16:55:18-07:00,dir,relay,3,1847381,
+2026-11-28T16:55:18-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T16:55:18-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T16:55:18-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T16:55:18-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T16:55:18-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T16:55:18-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T16:55:18-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T16:55:18-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T16:55:18-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T17:00:58-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903687776,
+2026-11-28T17:00:58-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T17:00:58-07:00,dir,runs/HzbOPiKC,62217,235639135304,
+2026-11-28T17:00:58-07:00,dir,lib,3,14647,
+2026-11-28T17:00:58-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T17:00:58-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T17:00:58-07:00,dir,data,1,4096,
+2026-11-28T17:00:58-07:00,dir,msm,1,1139,
+2026-11-28T17:00:58-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T17:00:58-07:00,dir,runs,67565,235668398197,
+2026-11-28T17:00:58-07:00,dir,container_images,5,8192,
+2026-11-28T17:00:58-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T17:00:58-07:00,dir,relay,3,1847381,
+2026-11-28T17:00:58-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T17:00:58-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T17:00:58-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T17:00:58-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T17:00:58-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T17:00:58-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T17:00:58-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T17:00:58-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T17:00:58-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T17:07:22-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,71237,298903690116,
+2026-11-28T17:07:22-07:00,dir,runs/HzbOPiKC/results,56650,235057638674,
+2026-11-28T17:07:22-07:00,dir,runs/HzbOPiKC,62217,235639137644,
+2026-11-28T17:07:22-07:00,dir,lib,3,14647,
+2026-11-28T17:07:22-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T17:07:22-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T17:07:22-07:00,dir,data,1,4096,
+2026-11-28T17:07:22-07:00,dir,msm,1,1139,
+2026-11-28T17:07:22-07:00,dir,task_cache,3659,63233414124,
+2026-11-28T17:07:22-07:00,dir,runs,67565,235668400537,
+2026-11-28T17:07:22-07:00,dir,container_images,5,8192,
+2026-11-28T17:07:22-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T17:07:22-07:00,dir,relay,3,1847381,
+2026-11-28T17:07:22-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T17:07:22-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T17:07:22-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T17:07:22-07:00,job,6989634,0,0,nf-p47__bakta_noncoding_(1) RUNNING
+2026-11-28T17:07:22-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T17:07:22-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         285K/1000K
+2026-11-28T17:07:22-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T17:07:22-07:00,proc,login1:3603793,0,0,/bin/bash ../../msm api run_workflow -a key=HzbOPiKC host=login1 log_dir=./_metasmith/logs.2026-11-28_15-47-29 stub_dela
+2026-11-28T17:07:22-07:00,proc,login1:3603852,0,0,/opt/conda/envs/metasmith_env/bin/python3.12 /opt/conda/envs/metasmith_env/bin/metasmith api run_workflow -a key=HzbOPiK
+2026-11-28T17:13:44-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,72185,298969900854,
+2026-11-28T17:13:44-07:00,dir,runs/HzbOPiKC/results,56668,235058046822,
+2026-11-28T17:13:44-07:00,dir,runs/HzbOPiKC,62316,235645620661,
+2026-11-28T17:13:44-07:00,dir,lib,3,14647,
+2026-11-28T17:13:44-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T17:13:44-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T17:13:44-07:00,dir,data,1,4096,
+2026-11-28T17:13:44-07:00,dir,msm,1,1139,
+2026-11-28T17:13:44-07:00,dir,task_cache,4508,63293141845,
+2026-11-28T17:13:44-07:00,dir,runs,67664,235674883554,
+2026-11-28T17:13:44-07:00,dir,container_images,5,8192,
+2026-11-28T17:13:44-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T17:13:44-07:00,dir,relay,3,1847381,
+2026-11-28T17:13:44-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T17:13:44-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T17:13:44-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T17:13:44-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T17:13:44-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         286K/1000K
+2026-11-28T17:13:44-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 
+2026-11-28T17:20:48-07:00,total,/scratch/user/msm_e2e/run-4-fir-lite,72185,298969900854,
+2026-11-28T17:20:48-07:00,dir,runs/HzbOPiKC/results,56668,235058046822,
+2026-11-28T17:20:48-07:00,dir,runs/HzbOPiKC,62316,235645620661,
+2026-11-28T17:20:48-07:00,dir,lib,3,14647,
+2026-11-28T17:20:48-07:00,dir,runs/U3QhuEEA,5347,29258797,
+2026-11-28T17:20:48-07:00,dir,runs/HzbOPiKC/results/annotation-virsorter2_db,27942,11284727253,
+2026-11-28T17:20:48-07:00,dir,data,1,4096,
+2026-11-28T17:20:48-07:00,dir,msm,1,1139,
+2026-11-28T17:20:48-07:00,dir,task_cache,4508,63293141845,
+2026-11-28T17:20:48-07:00,dir,runs,67664,235674883554,
+2026-11-28T17:20:48-07:00,dir,container_images,5,8192,
+2026-11-28T17:20:48-07:00,dir,runs/HzbOPiKC/results/ref-kofamscan_profiles,27868,7667112501,
+2026-11-28T17:20:48-07:00,dir,relay,3,1847381,
+2026-11-28T17:20:48-07:00,walk_exit,/scratch/user/msm_e2e/run-4-fir-lite,0,0,0
+2026-11-28T17:20:48-07:00,apptainer,/home/user/.apptainer,92,2679413640,
+2026-11-28T17:20:48-07:00,apptainer,/scratch/user/cache/apptainer,32067,118260221147,
+2026-11-28T17:20:48-07:00,quota,-,0,0,/home (user user)     10049MiB/  48GiB         108K/ 500K
+2026-11-28T17:20:48-07:00,quota,-,0,0,/scratch (user user)      2513GiB/  19TiB         286K/1000K
+2026-11-28T17:20:48-07:00,proc,login1:2750613,0,0,./relay/msm_relay start 

@@ -1,0 +1,10 @@
+{
+  "ts": "2026-11-29T06:46:25-07:00",
+  "reason": "stopped by hand",
+  "total": {},
+  "actions": [
+    "kill login1:1001160",
+    "login1: stop failed: ssh fir failed: ",
+    "systemctl stop msm-e2e-run-4-fir.scope"
+  ]
+}

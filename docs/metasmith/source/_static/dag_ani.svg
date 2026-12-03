@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="254" height="382" viewBox="0 0 254 382">
+<rect width="254" height="382" fill="#FFFFFF"/>
+<g fill="none" stroke="#666666" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="butt">
+<path d="M 75.5,40.4 L 75.5,42.2 L 75.5,73.5 L 75.5,291.9 A 8.4,8.4 0 0 1 67.1,300.3 A 8.4,8.4 0 0 0 58.6,308.8" stroke="#636EFA"/>
+<path d="M 24.8,61.0 L 24.8,59.1 A 8.5,8.5 0 0 1 33.3,50.7 L 67.1,50.7 A 8.5,8.5 0 0 0 75.5,42.2" stroke="#636EFA"/>
+<path d="M 24.8,71.6 L 24.8,73.5 L 24.8,104.7 L 24.8,291.9 A 8.5,8.5 0 0 0 33.3,300.3 L 50.2,300.3" stroke="#636EFA"/>
+<path d="M 41.7,92.2 L 41.7,90.3 A 8.5,8.5 0 0 1 50.2,81.9 L 67.1,81.9 A 8.5,8.5 0 0 0 75.5,73.5" stroke="#636EFA"/>
+<path d="M 41.7,102.8 L 41.7,121.5 L 41.7,124.1" stroke="#636EFA"/>
+<path d="M 41.7,133.3 L 41.7,135.8 L 41.7,167.1 L 41.7,198.2 L 41.7,248.8" stroke="#EF553B"/>
+<path d="M 41.7,258.2 L 41.7,291.9 A 8.4,8.4 0 0 0 50.2,300.3 A 8.4,8.4 0 0 1 58.6,308.8" stroke="#EF553B"/>
+<path d="M 58.6,155.2 L 58.6,152.8 A 8.4,8.4 0 0 0 50.2,144.3 A 8.4,8.4 0 0 1 41.7,135.8" stroke="#EF553B"/>
+<path d="M 58.6,186.4 L 58.6,183.9 A 8.4,8.4 0 0 0 50.2,175.5 A 8.4,8.4 0 0 1 41.7,167.1" stroke="#EF553B"/>
+<path d="M 58.6,217.6 L 58.6,215.2 A 8.4,8.4 0 0 0 50.2,206.7 A 8.4,8.4 0 0 1 41.7,198.2" stroke="#EF553B"/>
+<path d="M 58.6,290.0 L 58.6,308.8 L 58.6,311.3" stroke="#8A8A8A"/>
+<path d="M 58.6,320.5 L 58.6,341.8" stroke="#8A8A8A"/>
+<path d="M 24.8,73.5 A 8.5,8.5 0 0 0 33.3,81.9 A 8.5,8.5 0 0 1 41.7,90.3" stroke="#636EFA"/>
+<path d="M 24.8,104.7 A 8.5,8.5 0 0 0 33.3,113.1 A 8.5,8.5 0 0 1 41.7,121.5" stroke="#636EFA"/>
+</g>
+<g><title>pangenome::pangenome</title>
+<circle cx="75.5" cy="35.1" r="5.3" fill="#636EFA" stroke="#2B2B2B" stroke-width="1.3"/>
+<text x="98.4" y="29.6" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">pangenome</text>
+<text x="98.4" y="39.8" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">pangenome</text></g>
+<g><title>ncbi::genome_name</title>
+<circle cx="24.8" cy="66.3" r="5.3" fill="#636EFA" stroke="#2B2B2B" stroke-width="1.3"/>
+<text x="98.4" y="60.8" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">ncbi</text>
+<text x="98.4" y="71.0" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">genome_name</text></g>
+<g><title>ncbi::assembly_accession</title>
+<circle cx="41.7" cy="97.5" r="5.3" fill="#636EFA" stroke="#2B2B2B" stroke-width="1.3"/>
+<text x="98.4" y="92.0" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">ncbi</text>
+<text x="98.4" y="102.2" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">assembly_accession</text></g>
+<g><title>getNcbiAssembly</title>
+<polygon points="36.4,124.1 47.1,124.1 41.7,133.3" fill="#FFFFFF" stroke="#EF553B" stroke-width="2.0" stroke-linejoin="round"/>
+<line x1="88.0" y1="120.1" x2="234.1" y2="120.1" stroke="#111111" stroke-width="1"/>
+<text x="88.0" y="133.4" font-family="Arial" font-size="13" fill="#111111" font-weight="600" text-anchor="start">getNcbiAssembly</text></g>
+<g><title>sequences::gff</title>
+<circle cx="58.6" cy="159.9" r="4.7" fill="#FFFFFF" stroke="#EF553B" stroke-width="1.3"/>
+<text x="98.4" y="154.4" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">sequences</text>
+<text x="98.4" y="164.6" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">gff</text></g>
+<g><title>sequences::orfs</title>
+<circle cx="58.6" cy="191.1" r="4.7" fill="#FFFFFF" stroke="#EF553B" stroke-width="1.3"/>
+<text x="98.4" y="185.6" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">sequences</text>
+<text x="98.4" y="195.8" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">orfs</text></g>
+<g><title>sequences::gbk</title>
+<circle cx="58.6" cy="222.3" r="4.7" fill="#FFFFFF" stroke="#EF553B" stroke-width="1.3"/>
+<text x="98.4" y="216.8" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">sequences</text>
+<text x="98.4" y="227.0" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">gbk</text></g>
+<g><title>sequences::isolate_assembly</title>
+<circle cx="41.7" cy="253.5" r="4.7" fill="#FFFFFF" stroke="#EF553B" stroke-width="1.3"/>
+<text x="98.4" y="248.0" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">sequences</text>
+<text x="98.4" y="258.2" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">isolate_assembly</text></g>
+<g><title>ani::fastani.oci</title>
+<circle cx="58.6" cy="284.7" r="5.3" fill="#8A8A8A" stroke="#2B2B2B" stroke-width="1.3"/>
+<text x="98.4" y="279.2" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">ani</text>
+<text x="98.4" y="289.4" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">fastani.oci</text></g>
+<g><title>fastani</title>
+<polygon points="53.3,311.3 64.0,311.3 58.6,320.5" fill="#FFFFFF" stroke="#8A8A8A" stroke-width="2.0" stroke-linejoin="round"/>
+<line x1="88.0" y1="307.3" x2="234.1" y2="307.3" stroke="#111111" stroke-width="1"/>
+<text x="88.0" y="320.6" font-family="Arial" font-size="13" fill="#111111" font-weight="600" text-anchor="start">fastani</text></g>
+<g><title>ani::table</title>
+<circle cx="58.6" cy="347.1" r="5.3" fill="#8A8A8A" stroke="#2B2B2B" stroke-width="1.3"/>
+<text x="98.4" y="341.6" font-family="Arial" font-size="6.5" fill="#7A7A7A" text-anchor="start">ani</text>
+<text x="98.4" y="351.8" font-family="Arial" font-size="13" fill="#7A7A7A" font-weight="normal" text-anchor="start">table</text></g>
+</svg>
