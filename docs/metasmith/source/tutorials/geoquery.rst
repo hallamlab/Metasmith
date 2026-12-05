@@ -32,7 +32,7 @@ terminal. The rest of this page explains the same steps from Python.
 
    .. code-block:: bash
 
-       conda create -y -n msm_env -c conda-forge -c bioconda -c hallamlab metasmith=0.26.6
+       conda create -y -n msm_env -c conda-forge -c bioconda -c hallamlab metasmith
        conda activate msm_env
 
 2. Make a folder and copy the example AOI table and the run script into it.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""the collaborator's CPE3 copper-mine enrichments (TCAG DAV36689 HiFi): binning, taxonomy and 4-lane GPR on fir.
+"""the collaborator's CPE3 copper-mine enrichments (HiFi): binning, taxonomy and 4-lane GPR on fir.
 
     python research/metag/run_fir.py dag [reads|assembly]
     python research/metag/run_fir.py run [reads|assembly] [--plan-only]

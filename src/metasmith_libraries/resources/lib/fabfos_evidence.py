@@ -1,11 +1,6 @@
-"""ECSPr Layer-2 evidence: MNXR bridges + 4-lane readers + evidence-table compiler.
+"""GPR evidence: MNXR bridges, the four annotation-lane readers and the evidence-table compiler.
 
-Faithful port of the scadc `03_layer2_evidence/` pipeline into a single
-path-parameterized CLI so a metasmith transform can call it (no hardcoded scadc
-paths). Ported verbatim (method-preserving) from:
-  - _lanes.py                     (bridge loaders + the 4 lane readers, 8-col schema)
-  - 00_build_uniprot_to_mnxr.py   (UniProt->MNXR Rhea DR bridge)
-  - 11_build_evidence_table_dlec.py (the dl_ec 4-channel compiler)
+A path-parameterized CLI that metasmith transforms call.
 
 Every lane reader emits the unified 10-column schema declared below as SCHEMA_COLS.
 The declarations there -- the channel vocabulary, the raw-score range contract, the
@@ -17,7 +12,7 @@ not survive the reader. `ref::lane_calibration` holds the per-lane curve that ma
 that conversion; `calibrate` is the only place it is applied.
 
 The compiler folds the four fresh-annotation lanes into one evidence table (the
-canonical `dl_ec` variant); ECSPr consumes it as functional_annotation::evidence_table.
+canonical `dl_ec` variant), read downstream as functional_annotation::evidence_table.
 
 SUBCOMMANDS
   build-uniprot-bridge  reac_xref + rhea2uniprot{,_trembl}  -> uniprot_to_mnxr.parquet
@@ -44,28 +39,12 @@ from pathlib import Path
 
 import pandas as pd
 
-# =====================================================================
-# parquet I/O
-# =====================================================================
-# Two engines, because this module is imported in two places whose dependency
-# sets do not overlap: the `python_for_data_science` image, which carries polars
-# and no pyarrow, and the local analysis env, which carries pyarrow and no
-# polars. pandas is the common language but cannot be the common engine --
-# `pd.read_parquet` is itself a pyarrow/fastparquet front end.
-#
-# Every parquet touchpoint in this file and in both GPR mappers goes through the
-# two functions below, so an image whose engine changes costs one branch here
-# rather than a scatter of ModuleNotFoundErrors nine steps into a run.
 try:
     import pyarrow  # noqa: F401
     _PARQUET_ENGINE = "pyarrow"
 except ModuleNotFoundError:
     _PARQUET_ENGINE = "polars"
 
-# Filters are (column, op, value) triples in pyarrow's own vocabulary, so that
-# branch passes them straight through. Both engines push them into the reader --
-# that pushdown is what keeps the bridge's 30.4M-row uniprot slice off the heap
-# when a lane wants only its own ids.
 _FILTER_OPS = {
     "==": lambda col, v: col == v,
     ">=": lambda col, v: col >= v,
@@ -100,9 +79,6 @@ def write_parquet(df: pd.DataFrame, path, compression=None) -> None:
     _to_polars(df).write_parquet(path, compression=compression or "zstd")
 
 
-# The two conversions below go column-wise through numpy on purpose: both of
-# polars' pandas bridges (`from_pandas`, `to_pandas`) are implemented over arrow,
-# and so need the one dependency this branch exists to do without.
 
 def _to_polars(df: pd.DataFrame):
     import polars as pl
@@ -111,13 +87,7 @@ def _to_polars(df: pd.DataFrame):
         s = df[name]
         arr = s.to_numpy()
         if arr.dtype.kind in "OUS":
-            # pandas spells a missing string NaN -- under pandas 3's `str` dtype as
-            # much as under object -- and polars refuses a float among strings, so
-            # the sentinel has to be translated rather than passed through.
             vals = s.astype(object).where(s.notna(), None)
-            # polars types an object array by its FIRST element, so a string column
-            # that opens on a null -- `gene` on a prodigal ORF set, `contig` on an
-            # annotation table -- becomes Object, which it refuses to write.
             if all(v is None or isinstance(v, str) for v in vals):
                 cols[name] = pl.Series(name, vals.tolist(), dtype=pl.String)
                 continue
@@ -136,87 +106,21 @@ SCHEMA_COLS = [
     "evidence_quality", "lane_set",
 ]
 
-# WHERE THIS ROW'S `llr` CAME FROM. A number in nats says nothing about whether anyone
-# measured it, and the tree holds both kinds at once: a `full_7` table is weighted on
-# its four fitted lanes and flat on the three that were never benchmarked. Without this
-# column the two are indistinguishable, and a ranking read off the flat half looks
-# exactly like a ranking read off the measured half.
-#
-# It is PER ROW, not per table, for that reason. It is core rather than an extension
-# block because every row has one -- there is no such thing as an llr from nowhere.
 LLR_ROUTES = (
-    # The lane's own score, through its fitted curve in `ref::lane_calibration`.
     "calibrated",
-    # A lane with no fitted curve, at UNCALIBRATED_LLR. Not weighted-neutral --
-    # unweighted, and the difference matters when it is compared against a fitted lane.
     "uncalibrated",
-    # An assertion channel at its declared constant (`ASSERTION_CHANNELS`). Nobody
-    # measured a curator; the constant is the strongest LLR any lane earned.
     "asserted",
-    # A composition's bridge pseudo-reaction, at BRIDGE_LLR. Scaffolding the
-    # composition put there, not evidence about either member.
     "bridge",
-    # Migrated off a pre-schema table that did not keep what the calibration reads.
-    # kofam stored a bare bitscore and dropped the family threshold the ratio needs,
-    # so there is nothing left to recover the score from. Re-run the mapper on the raw
-    # lane files to replace it.
     "migrated",
 )
 
-# The grain: one row per (source, orf, channel, intermediate_id, mnxr). NO cross-lane
-# dedup -- the same ORF->MNXR claim from two lanes stays two rows, distinguished by
-# `channel`. That is the point of having lanes.
-#
-# `orf` NAMES WHATEVER NOMINATES THE REACTION, and is never null. Usually that is an
-# ORF; on a curated row it is the construct or the model gene, because a curated set
-# names a construct rather than a sequence. One always-populated column is what lets
-# belief conservation group per nominator without a fallback chain deciding, per table,
-# which column that is.
-#
-# `gene` NAMES THE SAME THING A PERSON WOULD, and is null where nobody knows one. It is
-# core rather than an extension block because a conditions table selects on it by name:
-# a column that is present on the host table and absent on the clone table would make
-# one condition resolve differently depending on which tables were staged, which is the
-# silently-empty selection the algebra exists to refuse. An ORF from an unnamed contig
-# carries null here, and null is not selectable -- that is the honest answer, not a gap.
 
-# Core columns a row may leave null, and the only ones. `mnxr` is null exactly on a
-# roster row (a nominator in the population that resolves to no reaction); `gene` is
-# null wherever the producer knows no symbol.
 NULLABLE_CORE = ("mnxr", "gene")
 
-# ---------------------------------------------------------------------------
-# EXTENSION BLOCKS. Every GPR table in this tree is SCHEMA_COLS plus zero or more of
-# these, in this order -- hosts, clones, cohorts and runs alike. They exist because
-# three layers each grew the columns they needed and none of them declared any, which
-# left four incompatible layouts that one validator could not check.
-#
-# A block is added when a LAYER needs it, not when a table happens to have it: a
-# consumer can then test for the block rather than for a column.
 SCHEMA_EXTENSIONS = {
-    # WHICH BUILD, WHICH ORGANISM, WHICH PHYSICAL COPY. `genome_unit` names ONE
-    # physically separate copy of DNA inside one cell -- a chromosome, a plasmid, a
-    # fosmid insert, an ASKA clone are each one -- and it is DECLARED here rather than
-    # inferred from a file name or from `source`, which is the engine's instance id on a
-    # pipeline-written table.
-    #
-    # It is the grain evidence pools over (`ecspr.model.evidence.ASSERTION_KEY`), and
-    # that is the whole account of what an overexpression is: the host's copy and the
-    # clone's copy are two units, so their conductances add. Collapse the two into one
-    # unit and every overexpression arm becomes a no-op.
-    #
-    # A unit is NOT an organism. Two organisms in one community are two `member`s, get
-    # private metabolites and are joined by bridges (`ecspr.model.compose`). Two units
-    # are one cell and simply add evidence.
     "attribution": ("build_id", "host", "genome_unit"),
-    # HOW THE NOMINATOR MAPS TO REACTIONS. An ORF maps per gene; a GEM gene maps
-    # through a boolean rule, and `feature_kind=ruleless` says the model gave none.
     "feature": ("feature_kind", "feature_name", "gpr_rule"),
-    # Whether the reaction has atom pairs, i.e. whether ECSPr can carry current through
-    # it. Null means NOT ASSERTED and is never defaulted to True: a row wrongly marked
-    # in-universe claims an edge for a reaction that has no atom pairs.
     "universe": ("in_atom_universe",),
-    # WHICH EXPERIMENTAL CONDITION a row belongs to, for a cohort table.
     "cohort": ("condition_id", "cohort", "action", "source_organism"),
 }
 
@@ -230,9 +134,6 @@ def grain_key(extensions=()) -> list:
     between clones, and collapsing them would silently halve a clone's evidence."""
     key = list(GRAIN_KEY)
     if "cohort" in extensions:
-        # `action` too, and it is not redundant: a complementation condition deletes
-        # the chromosomal copy and adds a plasmid one, so the same gene appears twice
-        # under one condition_id with opposite actions. Both are true of it.
         key.extend(("condition_id", "action"))
     return key
 
@@ -278,37 +179,14 @@ def schema_for(extensions=()) -> list:
         cols.extend(SCHEMA_EXTENSIONS[b])
     return cols
 
-# ---------------------------------------------------------------------------
-# The frozen channel vocabulary. One name per lane, and the same name in every
-# producer and consumer. Two vocabularies existed here before (`dl_ec`,
-# `uniref50_dr`, `pbert_transfer` beside the mappers' `ezpred`, `uniref50`,
-# `pbert`); a join written against one silently returns nothing against the other,
-# so the names are declared once, here, and read from here.
-#
-# `all_reaction` is every lane of the annotation table whose terms reach a reaction
-# (`fabfos_gpr/gpr_table.py::REACTION_LANES`); `chosen_4` is the subset the fosmid
-# pipeline and every shipped `annotation::gpr_table` consumer read.
 LANE_SETS = {
     "chosen_4": ("kofam", "clean", "uniref50", "pbert"),
-    # engcyc lite has no GPU, so DeepEC stands in for CLEAN.
     "lite_4": ("kofam", "deepec", "uniref50", "pbert"),
     "full_7": ("kofam", "clean", "deepec", "ezpred", "uniref50", "pbert", "esmc"),
     "all_reaction": ("kofam", "clean", "uniref50", "pbert", "deepec", "eggnog"),
 }
 CHANNELS = tuple(sorted(set(c for cs in LANE_SETS.values() for c in cs)))
 
-# ASSERTIONS, not lane evidence. A lane can fail -- which is why a lane set is checked
-# for completeness, by name. These cannot: there is no "the gem_gpr lane returned
-# nothing", only a table that does or does not carry a curated model. They are legal in
-# any table and exempt from the completeness check.
-#
-# channel -> the LLR it carries, in nats. These are DECLARED, not measured: no truth set
-# adjudicates a curator. The value is the strongest LLR any lane earned on the DH10B
-# cohort (uniref50, 2.99), which is the conservative reading -- a curated GPR is at
-# least as good as the best annotator we can measure, and claiming more than the best
-# measured thing would be claiming something nothing here can check. `bridge` is
-# deliberately NOT one of them: a composition's bridge exists because the composition
-# put it there, and its conductance is set where the network is composed.
 ASSERTION_LLR = 2.99
 BRIDGE_LLR = 0.0
 ASSERTION_CHANNELS = {
@@ -317,86 +195,23 @@ ASSERTION_CHANNELS = {
     "curated_insertion": ASSERTION_LLR, # an engineered construct the study introduced
     "bridge": BRIDGE_LLR,               # an edge composed between two community members
 }
-# The `lane_set` value for a table that carries assertions and no lane evidence.
 CURATED = "curated"
 
-# ---------------------------------------------------------------------------
-# `llr` IS ONE NUMBER IN ONE UNIT: what this call is worth as evidence, in nats.
-#
-#     llr = log P(this call | the reaction is real) / P(this call | it is not)
-#
-# It replaces `raw_score` and `score_kind` together. Those two said "here is a number,
-# and here is which incomparable scale it is on" -- a pair that only existed because
-# nothing had measured the lanes against each other. `ref::lane_calibration` has, so
-# the second column has nothing left to say and the first is no longer a lane's own
-# scale. See <unreleased research>
-#
-# ADDITIVITY IS THE PROPERTY THAT MATTERS. Two independent calls about one reaction
-# add, in log-odds and in no other coordinate, which is exactly what `pool_logodds`
-# does with them. A precision could not be added, and a share-of-sum could not be
-# compared between lanes.
-#
-# THE RANGE CONTRACT DID NOT GO AWAY, it moved. A lane's own score is still a
-# direction-and-range claim -- higher is stronger, within these bounds -- and it is
-# still worth refusing a violation, because a reversed or out-of-range score becomes a
-# confidently wrong number of nats rather than an obviously wrong one. It is checked
-# where the score is turned into nats (`calibrate`), which is the last place the raw
-# number exists.
 RAW_SCORE_RANGE = {
-    # score / the family's own KOfam threshold. >= 1 by construction; ~39 at the top of
-    # the DH10B cohort. The ceiling is slack.
     "kofam": (1.0, 200.0),
-    # CLEAN's GMM-calibrated confidence, as its wrapper writes it. IT IS NOT A DISTANCE:
-    # it was read as maxsep and stored as 1/(1+d) for a while, which ranked every CLEAN
-    # call backwards. Correct calls sit at a median 0.9973 and wrong ones at 0.1328 on
-    # the DH10B truth set, which is what settled the direction.
     "clean": (0.0, 1.0),
-    # DIAMOND bit-score ratio. ~1.0 for a self-hit; a little over is normal.
     "uniref50": (0.0, 4.0),
-    # kNN label-transfer vote share over the admitted neighbours.
     "pbert": (0.0, 1.0),
     "esmc": (0.0, 1.0),
-    # A classifier head's softmax over EC classes.
     "ezpred": (0.0, 1.0),
-    # A score-less tool asserting presence.
     "deepec": (1.0, 1.0),
-    # eggNOG-mapper's seed-ortholog bitscore. Never fitted, so it only has to be positive.
     "eggnog": (0.0, 1e6),
 }
 
-# THE PRIOR THE LLR IS MEASURED AGAINST, and the one `pool_logodds` combines it with.
-# They are THE SAME NUMBER and that is not a coincidence -- it is the invariant this
-# whole scheme rests on:
-#
-#     sigmoid(llr + POOL_LAM0) == P(this call is correct)
-#
-# so a reaction carrying exactly one assertion comes out at that assertion's own
-# calibrated accuracy, and further assertions move it from there. Let the two drift
-# apart and a single-assertion reaction lands at a number that is nobody's estimate of
-# anything.
-#
-# **CAUTION** This is NOT the benchmark's prevalence. `pi_fit` in the calibration
-# artifact is the share of correct calls among calls the lanes MADE, which is 0.947 on
-# curated K-12 -- the reference the fitted intercept is relative to, and the wrong
-# reference to floor against, because "worse than the average call" is not the same
-# claim as "evidence the reaction is absent". POOL_LAM0 is the declared prior that a
-# reaction is present at all before any lane speaks, which is where an LLR belongs.
-# It is inherited unchanged from the pre-calibration pooling, so a before/after
-# comparison moves the RELATIVE weights and nothing else.
-#
-# `ecspr.model.evidence.POOL_LAM0` carries the same value for the consumer side and
-# checks it against the artifact. Two homes, one number, one assertion that says so.
 POOL_LAM0 = -3.0
 
-# A sane ceiling on the column itself, in nats. e^20 is 4.9e8 to 1 -- far past anything
-# a single annotation call could earn, and the number a scale error lands on.
 LLR_CEILING = 20.0
 
-# A lane whose calibration the artifact does not carry. DeepEC is score-less and EZpred
-# was never fitted, so the 7-lane mapper needs a value for them. It is deliberately the
-# WEAKEST fitted lane's floor rather than an average: an unmeasured lane should not
-# outweigh a measured one, and a placeholder that happened to sit mid-pack would be
-# claiming a measurement nobody made.
 UNCALIBRATED_LLR = 2.0
 
 
@@ -466,7 +281,7 @@ def calibrate(cal, channel: str, scores) -> np.ndarray:
 
     **CAUTION** The floor is only meaningful because `lam0` is POOL_LAM0 rather than
     the benchmark's own call prevalence. Against the latter it fires on every
-    below-average call -- 58% of the CLEAN and ProteinBERT lanes on DH10B -- which
+    below-average call, which is most of the CLEAN and ProteinBERT calls, and it
     reads "worse than average" as "argues the reaction is absent". They are not the
     same claim, and the reference is what separates them.
     """
@@ -474,8 +289,6 @@ def calibrate(cal, channel: str, scores) -> np.ndarray:
     s = np.asarray(scores, dtype=float)
     lo, hi = RAW_SCORE_RANGE.get(channel, (None, None))
     if len(s) and lo is not None:
-        # 1e-6 of slack: a kNN vote is a convex combination that sums to 1 in exact
-        # arithmetic and to 1.0000001 in float32.
         if s.min() < lo - 1e-6 or s.max() > hi + 1e-6:
             raise SystemExit(
                 "[gpr] channel " + repr(channel) + " scores run ["
@@ -497,137 +310,43 @@ def calibrate(cal, channel: str, scores) -> np.ndarray:
         raise SystemExit("[gpr] unknown calibration transform " + repr(kind))
     return np.maximum(0.0, float(p["A"]) * x + float(p["B"]) - lam0)
 
-# Carried from ref::mnxr_lookup, which already computes it and whose keep-first dedup
-# already retains the stronger claim -- it was simply being dropped at the join. It is
-# the only thing separating a Swiss-Prot-backed reaction call from a TrEMBL one.
-# `unknown` is what a row migrated off one of the pre-schema layouts carries: those
-# tables dropped the quality at the join, and the migration will not invent one.
-# `synthetic` is a row nothing observed: a composition's bridge pseudo-reaction exists
-# because the composition put it there. Keeping it distinct from `reviewed` is what
-# stops a community's own scaffolding being counted as evidence about its members.
 EVIDENCE_QUALITY = ("reviewed", "unreviewed", "unknown", "synthetic")
 
 _MNXR_RE = re.compile(r"^MNXR\d+$")
-# A composition namespaces each member's reactions by member (`ERY:MNXR183533`) so two
-# members' copies of one reaction stay distinct nodes, and adds `BRIDGE:...`
-# pseudo-reactions for the edges between them. Both only ever appear under `composed`.
 _MNXR_COMPOSED_RE = re.compile(r"^(?:[A-Za-z0-9_.-]+:)?MNXR\d+$|^BRIDGE:[^\s]+$")
 
-# =====================================================================
-# LANE CUT-OFFS. Every threshold a lane abstains on, declared once and read by both
-# mappers -- the 4-lane and the 7-lane -- so a retuned number cannot ship in one and
-# not the other. They lived as literals in three files, which is how the pbert floor
-# came to have three homes.
-#
-# EVERY ONE OF THESE IS APPLIED INSIDE ITS LANE, BEFORE THE GPR TABLE EXISTS. That is
-# the kofam pattern, and kofam is the reason: it has always kept only `score >=
-# thrshld`, its family's own cutoff, at parse time. A lane that emits its weak calls
-# and leaves the cut to a reader has published them. There is nothing here to opt out
-# of, for the same reason there is no way to opt out of kofam's threshold.
-# =====================================================================
 
-# EZpred `ezpred` lane keeps level-4 ECs whose softmax score clears this floor.
 DL_EC_SCORE_FLOOR = 0.3
 
-# --- CLEAN -----------------------------------------------------------------
-# CLEAN never declines: it emits a full level-4 EC for ~99% of ORFs, so its coverage
-# measures its willingness rather than its reach. Its confidence separates well
-# (median 0.9973 on correct calls vs 0.1328 on wrong ones), so the abstain is a plain
-# threshold on it. 0.02 is the F1 argmax on the DH10B cohort -- P 0.954 / R 0.907 /
-# F1 0.930 / coverage 0.950, against P 0.919 / F1 0.918 with no abstain at all. The
-# scadc ablation's 0.01 scores 0.9293 on the same cohort, a tie within one grid step;
-# this is not a win over that study, it is the same cut re-derived on this chassis.
 CLEAN_MIN_SCORE = 0.02
 
-# --- ProteinBERT kNN label transfer ----------------------------------------
-# Tuned on the 1,288-ORF DH10B cohort against the 222,019-landmark set, choosing the
-# cell that maximises label-level (MNXR macro set-overlap) F1 under the `twin`
-# leakage condition -- every landmark at cosine >= 0.99 hidden. Label-level is the
-# axis that PENALISES over-prediction, which is the failure being fixed; the ORF-level
-# axis cannot see flooding at all, because more labels per ORF make an intersection
-# with the truth set EASIER. The cell sits on a broad plateau (0.4018-0.4036 across
-# nn_min 0.65-0.75 and tau 0.90-0.98), not a spike.
-#
-# `twin` IS A COSINE STAND-IN, NOT HOMOLOGY REMOVAL. It hides exact-ish duplicates,
-# not paralogs, isozymes, or a related E. coli protein sitting at cosine 0.95 -- and
-# Swiss-Prot contains E. coli's own proteome. The source study removed homologs by
-# DIAMOND clustering, so these numbers are an UPPER BOUND against lanes measured that
-# way, not a like-for-like comparison. See
-# <unreleased research>
-#
-#                      ORF-level (EC)              label-level (MNXR)
-#
-# Coverage falls from 0.946 to 0.849 on `twin`: 189 of 1,288 ORFs now get no pbert
-# call at all. That is the point of the change, not a side effect of it.
 
-# THE ORF-LEVEL CUT ON PROXIMITY, and the refusal this lane did not have. An ORF
-# whose nearest landmark is below it gets no call. PBERT_FLOOR cannot do this job:
-# it thresholds a vote normalised within the admitted set, so it measures neighbour
-# AGREEMENT -- thirty neighbours at cosine 0.15 that agree score 1.0.
 PBERT_NN_MIN = 0.70
-# THE RELATIVE BAND. A neighbour votes only if its cosine is also within this
-# fraction of the best one for that ORF, so a dense neighbourhood votes with many
-# neighbours and a thin one with a few or with exactly one. It is nearly invisible on
-# the ORF-level axis and worth a great deal on the label-level one -- at nn_min 0.75
-# it lifts label precision from 0.708 to 0.826 while moving ORF-level F1 by 0.008 --
-# because emitting more labels per ORF makes an ORF-level intersection EASIER, so
-# that axis cannot see flooding and this band is what stops it.
 PBERT_TAU = 0.95
 PBERT_K_MAX = 30
-# ZERO, AND MEASURED. The vote floor was 0.20 and its every increase costs F1 in all
-# three conditions (twin: 0.8254 at 0.00, 0.8081 at 0.20, 0.7888 at 0.50) -- once
-# nn_min decides which neighbours are close enough to speak and tau decides which of
-# those speak together, an agreement threshold has nothing left to reject but true
-# positives. It was standing in for a proximity gate, badly, and there is now a real
-# one. Kept as a knob rather than deleted; `lane_embed` refuses only a NEGATIVE
-# floor, because zero means "every label an admitted neighbour carries" and that is
-# a real setting, not a disabled one.
 PBERT_FLOOR = 0.00
 
-# THE ARCHIVE'S FLOOR IS NOT THE LANE'S. `read_embed_transfer` reads the retired
-# `embed_transfer_candidates.parquet`, which a different producer wrote against a
-# different reference pool with its own frozen 0.20 baked in. Sharing PBERT_FLOOR
-# with it meant retuning the live lane silently retuned how an archived table is
-# read -- and at 0.00 that filter became a no-op nobody asked for.
 EMBED_ARCHIVE_FLOOR = 0.20
 
-# --- ESM-C kNN label transfer ----------------------------------------------
-# Calibrated on two CPE3 assemblies, top-1 MNXR against kofam/UniRef50: at 0.985 precision 0.91 (hybrid
-# cu7_8) and 0.88 (OPERA-MS cu6) at 7% coverage; ungated it was 0.43 and 0.39. ESM-C cosines crowd near 1.
 ESMC_NN_MIN = 0.985
 ESMC_TAU = 0.999
 ESMC_K_MAX = 30
 ESMC_FLOOR = 0.10
 
 
-# =====================================================================
-# migration off the pre-schema layouts
-# =====================================================================
 
-# The retired spellings, and what each is now. A join written against one silently
-# returns nothing against the other, which is why they are mapped here once rather
-# than wherever a reader happens to notice.
 RETIRED_CHANNELS = {
     "clean_ec": "clean",
     "uniref50_dr": "uniref50",
     "dl_ec": "ezpred",
 }
 
-# The 14-column benchmark layout and the 18-column cohort layout, by the column each
-# one contributed. Both are the same table with different blocks attached.
 _LEGACY_CORE = {
     "feature_id": "orf",
     "evidence_id": "intermediate_id",
     "evidence_name": "intermediate_name",
-    # `unit_id` said "the model or proteome these rows describe", which conflated the
-    # organism with the copy. `genome_unit` names ONE physically separate copy, and the
-    # rename is the whole change -- every committed table's values are already units in
-    # that sense.
     "unit_id": "genome_unit",
 }
-# `feature_id` is null on a curated row -- a curated set names a construct, not a
-# sequence -- so the nominator is recovered in this order and `orf` is populated once,
-# here, instead of every consumer re-deciding which column to read.
 _ORF_SOURCES = ("feature_id", "feature_name", "evidence_id")
 
 
@@ -694,19 +413,10 @@ def to_unified(df, extensions=("attribution", "feature", "universe"), *, gene=No
                          f"not 1.0, e.g. {sorted(set(bad['raw_score']))[:3]} -- an "
                          f"assertion is a presence claim, not a ranked one")
 
-    # A PRE-SCHEMA TABLE CANNOT BE CALIBRATED, and this does not pretend otherwise.
-    # Its `raw_score` is on the lane's own scale, but not on the scale the fit was
-    # made against: kofam stored a bare bitscore and dropped the family threshold the
-    # ratio needs, so there is nothing left to recover it from. Lane rows therefore
-    # migrate to UNCALIBRATED_LLR -- "one call at the corpus average" -- and say so.
-    # Re-run the mapper against the raw lane files to get a weighted table.
     import numpy as np
     out["llr"] = np.where(assertion,
                           out["channel"].map(ASSERTION_CHANNELS).astype(float),
                           UNCALIBRATED_LLR)
-    # An assertion migrates EXACTLY -- its constant is declared, not fitted, so the
-    # pre-schema table and a freshly written one carry the same number for the same
-    # reason. Only the lane rows lose anything, and only they say `migrated`.
     out["llr_route"] = np.where(
         assertion, out["channel"].map(
             {c: ("bridge" if c == "bridge" else "asserted") for c in ASSERTION_CHANNELS}),
@@ -722,18 +432,8 @@ def to_unified(df, extensions=("attribution", "feature", "universe"), *, gene=No
         raise SystemExit(f"[gpr] {out['genome_unit'].nunique()} genome_units in one table "
                          f"{sorted(out['genome_unit'].unique())[:4]}; `source` names one "
                          f"artifact, so this table is really several")
-    # `source` names the artifact the rows were read out of. A table that RECORDS one
-    # keeps it: `source` is half the grain key, so overwriting a real value strands
-    # every row against anything joined to it -- which is what happened to the cohort
-    # graft, whose reparsed mapper says `eydallin_clones` where the unit says `clones`.
-    # Only the oldest layout is missing it, and there `genome_unit` is the closest thing
-    # the table has, so a migrated row from THAT era says the model or proteome where a
-    # freshly produced one says the ORF set. They are not the same string, and a reader
-    # comparing `source` across the two eras has to know that.
     if "source" not in out.columns or out["source"].isna().all():
         out["source"] = out["genome_unit"].astype(str) if "genome_unit" in out.columns else ""
-    # The lane set is a property of the evidence, not of the file: a table with no lane
-    # channels asserts rather than measures, whatever it is called.
     out["lane_set"] = _lane_set_for(set(lanes))
     if "evidence_quality" not in out.columns:
         out["evidence_quality"] = "unknown"
@@ -775,8 +475,6 @@ def read_gpr(paths, extensions=None):
         frames.append(df)
     if len(frames) == 1:
         return frames[0]
-    # Concatenating is how "this condition runs against this host" is expressed, and it
-    # only means anything once every frame is on one schema -- which it now is.
     return pd.concat(frames, ignore_index=True)
 
 
@@ -793,9 +491,6 @@ def _lane_set_for(lanes: set) -> str:
         + ". A table carrying some of a set is the failure this schema exists to name.")
 
 
-# =====================================================================
-# the validator -- called by both mappers immediately before to_parquet
-# =====================================================================
 
 def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
                  composed: bool = False):
@@ -839,14 +534,7 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
             "staging or id-space failure, not a biological finding -- 157 fosmid "
             "inserts do not encode zero recognisable enzymes")
 
-    # The CORE is non-null by contract. Extension columns are not: `in_atom_universe`
-    # null means "not asserted" and `gpr_rule` null means the model gave no rule, and
-    # both are information a consumer can see and act on.
     assertion = df["channel"].isin(ASSERTION_CHANNELS)
-    # `mnxr` is null exactly on a ROSTER row: an assertion that this nominator is in the
-    # population and resolves to no reaction at all. A census keeps those rows on
-    # purpose -- dropping them would silently shrink the denominator of every rate
-    # measured over the population. On a lane row a null mnxr is a broken join.
     core = [c for c in SCHEMA_COLS if c not in NULLABLE_CORE]
     nulls = {c: int(df[c].isna().sum()) for c in core if df[c].isna().any()}
     n_bad_mnxr = int((df["mnxr"].isna() & ~assertion).sum())
@@ -865,8 +553,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
             f"the vocabulary is {list(expected)} plus the assertion channels "
             f"{sorted(ASSERTION_CHANNELS)}")
 
-    # An assertion carries the declared constant and nothing else. A curated row that
-    # picked up a lane's fitted value would be claiming a measurement nothing made.
     tol = 1e-6
     bad_assert = sorted(
         f"{c}:{v:.4g}" for c, v in
@@ -876,7 +562,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
         raise SystemExit(f"[gpr] assertion channel(s) carry an llr that is not their "
                          f"declared constant: {bad_assert}; declared {ASSERTION_CHANNELS}")
 
-    # --- the evidence contract. One number, one unit, one direction.
     s = df["llr"].astype(float)
     if not np.isfinite(s).all():
         n = int((~np.isfinite(s)).sum())
@@ -895,7 +580,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
             f"e^{LLR_CEILING:.0f} is odds no single annotation call earns -- this is "
             f"what a raw score written into the column looks like")
 
-    # --- keys and vocabularies
     named = df.loc[df["mnxr"].notna()]
     pattern = _MNXR_COMPOSED_RE if composed else _MNXR_RE
     bad_mnxr = named.loc[~named["mnxr"].astype(str).str.match(pattern), "mnxr"].unique()
@@ -908,9 +592,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
     if bad_route:
         raise SystemExit(f"[gpr] unknown llr_route {sorted(bad_route)}; known: "
                          f"{list(LLR_ROUTES)}")
-    # An assertion's weight is a declared constant and a lane's is not, so the two
-    # cannot share a route. A lane row claiming `asserted` would read as a curator's
-    # call, which is the one thing this column exists to keep separable.
     crossed = sorted(set(
         f"{c}/{r}" for c, r in
         df[["channel", "llr_route"]].drop_duplicates().itertuples(index=False)
@@ -918,10 +599,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
     if crossed:
         raise SystemExit(f"[gpr] channel and llr_route disagree about whether the row "
                          f"is an assertion: {crossed}")
-    # A COMPOSED network is a community, and its rows come from two places: each
-    # member's own lane evidence, and the bridges that join them. Those are different
-    # claims, so they carry different `lane_set` values in one table -- which is why a
-    # composition has to say so rather than be validated as a single-source table.
     want_ls = {lane_set} | ({"bridge"} if composed else set())
     if not set(df["lane_set"].unique()) <= want_ls or lane_set not in set(df["lane_set"]):
         raise SystemExit(f"[gpr] lane_set column carries {sorted(set(df['lane_set']))}, "
@@ -943,9 +620,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
             f"lane's tool rewrote the ids (CLEAN splits on whitespace, DIAMOND does "
             f"not) -- a join on gene id across lanes is meaningless until this is 0")
 
-    # --- completeness, last: the per-row contract above is what a malformed table
-    # violates, and a lane that emptied is more legible once those are known good.
-    # Named individually, so the message says WHICH lane is missing.
     for ch in expected:
         if int((df["channel"] == ch).sum()) == 0:
             raise SystemExit(
@@ -953,7 +627,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
                 f"nothing is a broken join or an unstaged reference; writing the "
                 f"table anyway hides which of the {len(expected)} lanes failed")
 
-    # --- the measurement half: everything below prints, nothing below raises
     n_ids = len(ids) if ids is not None else df["orf"].nunique()
     print(f"[gpr] {len(df):,} rows | source={source} | lane_set={lane_set} | "
           f"{df['orf'].nunique():,} of {n_ids:,} nominators | "
@@ -963,9 +636,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
     for ch in tuple(expected) + tuple(present_assertions):
         g = df[df["channel"] == ch]
         v = g["llr"].astype(float)
-        # The share at zero is the number to watch: it is how much of a lane the
-        # calibration floored, and a lane that is mostly zero has an abstain set too
-        # loose rather than a weighting problem.
         print(f"[gpr]   {ch:9s} {len(g):>9,} rows  {g['orf'].nunique():>7,} ORFs "
               f"({100.0*g['orf'].nunique()/max(n_ids,1):5.1f}% cover)  "
               f"{g['mnxr'].nunique():>6,} MNXR  "
@@ -976,9 +646,6 @@ def validate_gpr(df, lane_set: str, orf_ids, source: str, extensions=(),
     return df
 
 
-# =====================================================================
-# bridge loaders
-# =====================================================================
 
 def load_ko_to_mnxr(path: Path) -> pd.DataFrame:
     """KO -> MNXR fan-out table (reused reference cache). Multi-row per KO is normal."""
@@ -1018,8 +685,6 @@ def load_uniprot_to_mnxr(path: Path) -> pd.DataFrame:
     return read_parquet(path)
 
 
-# The three id spaces share no ids, so `id` alone is unambiguous in the
-# consolidated lookup and `id_source` is a label rather than a disambiguator.
 MNXR_LOOKUP_SOURCES = ("ko", "ec", "uniprot")
 
 
@@ -1042,11 +707,7 @@ def load_mnxr_lookup(path: Path, id_source: str) -> pd.DataFrame:
     return df.rename(columns={"id": key}).drop_duplicates()
 
 
-# =====================================================================
-# helpers
-# =====================================================================
 
-# A UniRef title is "<name> n=<members> Tax=<taxon> TaxID=<id> RepID=<id>", and <taxon> has spaces.
 _BOILERPLATE_RE = re.compile(r"\s+n=\d+\s+Tax=.*$")
 
 
@@ -1061,15 +722,6 @@ def _clean_stitle(stitle: str) -> str:
     return _BOILERPLATE_RE.sub("", s).strip()
 
 
-# =====================================================================
-# lane readers (unified 11-col schema)
-#
-# These read the DEPLOYED scadc lane layouts, which differ from the ones the
-# `transforms/fabfos/` mappers consume (a kofam CSV with `fosmid`/`contig`
-# columns, an EZpred parquet rather than a CSV). They are kept because that
-# layout still exists in the archive; the mappers are authoritative for the
-# pipeline as it runs now. Both emit the same schema and the same channel names.
-# =====================================================================
 
 def _finish(df: pd.DataFrame, source: str, channel: str, lane_set: str,
             cal=None) -> pd.DataFrame:
@@ -1087,9 +739,6 @@ def _finish(df: pd.DataFrame, source: str, channel: str, lane_set: str,
     if "intermediate_name" not in df.columns:
         df["intermediate_name"] = ""
     df["intermediate_name"] = df["intermediate_name"].fillna("")
-    # A lane annotates a sequence and never learns a gene symbol for it. Null here is
-    # the measurement, not a gap to be filled from `intermediate_name`, which holds an
-    # EC or KO description.
     if "gene" not in df.columns:
         df["gene"] = pd.Series([None] * len(df), dtype="object")
     return df[SCHEMA_COLS]
@@ -1111,9 +760,6 @@ def read_kofam(path, source: str, ko_to_mnxr: pd.DataFrame,
         df["orf_id"] = df["contig"].astype(str) + "_" + df["orf"].astype(str)
     else:
         df["orf_id"] = df["orf"].astype(str)
-    # THE RATIO, not the bitscore. A bitscore is a length-and-family quantity; the
-    # family's own threshold is the only thing that makes two of them comparable, and
-    # it is already a column here.
     df["raw_score"] = df["score"] / df["hmm_threshold"]
     df = df[["orf_id", "ko", "raw_score", "description"]].rename(
         columns={"orf_id": "orf", "description": "intermediate_name"}
@@ -1213,15 +859,10 @@ def read_embed_transfer(path, source: str, _bridge=None,
     df = read_parquet(path)
     df = df[df["channel"].isin(("pbert", "pbert_transfer"))
             & (df["raw_score"] >= EMBED_ARCHIVE_FLOOR)].copy()
-    # The pool is the bridge's `reviewed` cut by construction, so every transferred
-    # label inherits that quality -- see compile/label_transfer_landmarks.py.
     df["evidence_quality"] = "reviewed"
     return _finish(df, source, "pbert", lane_set, cal)
 
 
-# =====================================================================
-# build-uniprot-bridge  (port of 00_build_uniprot_to_mnxr.py)
-# =====================================================================
 
 def _load_rhea_to_mnxr(reac_xref: Path) -> pd.DataFrame:
     rows = []
@@ -1276,9 +917,6 @@ def build_uniprot_bridge(reac_xref: Path, rhea_swiss: Path, rhea_trembl: Path, o
     print(f"[bridge] wrote {len(out_df):,} rows ({out_df['uniprot_accession'].nunique():,} UniProts) -> {out}", flush=True)
 
 
-# =====================================================================
-# build-mnxr-lookup  (consolidate the ko/ec/uniprot trio into one table)
-# =====================================================================
 
 def build_mnxr_lookup(ko: Path, ec: Path, uniprot: Path, out: Path):
     """Fold the three bridges into `id, id_source, mnxr, evidence_quality`.
@@ -1320,7 +958,6 @@ def build_mnxr_lookup(ko: Path, ec: Path, uniprot: Path, out: Path):
         raise ValueError(f"dr_source is not constant 'rhea' ({seen}); it cannot be dropped")
     up = (
         up.group_by(["uniprot_accession", "mnxr"])
-          # min() over the group keeps "reviewed" wherever any route was reviewed.
           .agg(pl.col("evidence_quality").min())
           .select([
               pl.col("uniprot_accession").alias("id"),
@@ -1330,9 +967,6 @@ def build_mnxr_lookup(ko: Path, ec: Path, uniprot: Path, out: Path):
           ])
     )
 
-    # Sorting on the two keys the readers filter and join by is what makes the
-    # `id_source` pushdown skip row groups rather than scan them, and it is most
-    # of the difference between 100 MB and 82 MB on disk.
     table = pl.concat(frames + [up], how="vertical").sort(["id_source", "id"]).collect()
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     table.write_parquet(out, compression="zstd")
@@ -1340,17 +974,12 @@ def build_mnxr_lookup(ko: Path, ec: Path, uniprot: Path, out: Path):
     return len(table)
 
 
-# =====================================================================
-# compile  (port of 11_build_evidence_table_dlec.py, single-source capable)
-# =====================================================================
 
 def compile_evidence(source, kofam, dl_ec, uniref50, embed,
                      ko_to_mnxr_path, ec_to_mnxr_path, uniprot_to_mnxr_path, out,
                      uniref50_descriptions=None):
     print("[compile] loading bridges...", flush=True)
     ko_to_mnxr = load_ko_to_mnxr(ko_to_mnxr_path) if ko_to_mnxr_path else pd.DataFrame(columns=["ko", "mnxr"])
-    # ec_to_mnxr here is the PRE-BUILT 2-col bridge (from build-ec-bridge), not
-    # reac_prop -- read it plainly rather than re-running the reac_prop parser.
     if ec_to_mnxr_path:
         ec_to_mnxr = pd.read_csv(ec_to_mnxr_path, sep="\t")[["ec", "mnxr"]].drop_duplicates()
     else:
@@ -1383,9 +1012,6 @@ def compile_evidence(source, kofam, dl_ec, uniref50, embed,
     print(f"[compile] wrote {len(out_df):,} rows -> {out}", flush=True)
 
 
-# =====================================================================
-# CLI
-# =====================================================================
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)

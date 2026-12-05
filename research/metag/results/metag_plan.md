@@ -1,6 +1,6 @@
 # Binning, taxonomy and functional annotation (plan)
 
-This is a draft of the pipeline. The inputs are still open. The test solve used the six CPE3 HiFi libraries from DAV36689, but the same steps fit whatever samples you want to run. The plan handles each sample on its own. Nothing has run yet.
+This is a draft of the pipeline. The inputs are still open. The test solve used the six CPE3 HiFi libraries from the sequencing order, but the same steps fit whatever samples you want to run. The plan handles each sample on its own. Nothing has run yet.
 
 ## Two ways in
 
