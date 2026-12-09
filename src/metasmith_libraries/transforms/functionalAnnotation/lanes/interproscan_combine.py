@@ -4,10 +4,11 @@ lib   = TransformInstanceLibrary.ResolveParentLibrary(__file__)
 model = Transform()
 
 # The lanes a template runs differ (full runs all five, lite three), so the target names
-# them as its member set, the way DAS Tool takes its binners.
+# them as its member set, the way DAS Tool takes its binners. With none named, lite's three.
 image   = model.AddRequirement(lib.GetType("env::python_for_data_science.env"))
 orfs    = model.AddRequirement(lib.GetType("sequences::orfs"))
-lanes   = model.AddRequirement(lib.GetType("annotation::interproscan_lane_hits"), parents={orfs}, variadic=True)
+lanes   = model.AddRequirement(lib.GetType("annotation::interproscan_lane_hits"), parents={orfs}, variadic=True,
+                               default=[lib.GetType(f"annotation::interproscan_{l}_hits") for l in ("pfam", "families", "motifs")])
 ev_lib  = model.AddRequirement(lib.GetType("lib::fabfos_evidence.py"))
 gpr_lib = model.AddRequirement(lib.GetType("lib::fabfos_gpr"))
 out     = model.AddProduct(lib.GetType("annotation::interproscan_hits"))

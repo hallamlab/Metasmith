@@ -139,14 +139,14 @@ const copySet = (s) => (Array.isArray(s) ? [...s] : { type: s.type, members: [..
  * both spellings still arrive from disk. A parent that is not an int, or that
  * indexes nothing, is dropped rather than carried -- a bad write should cost a
  * link, never the readability of the file. A target's member set,
- * `{type, members}`, is carried as written; a set with no members is one whose
+ * `{type, members}`, and its list of sets under `sets`, are carried as written; a set with no members is one whose
  * members were all unticked, which the page flags rather than drops.
  */
 export function targetsFromWire(list, mint = mintTargetId) {
   const entries = (list ?? []).map((t) =>
     typeof t === 'string'
       ? { id: mint(), type: t, wire: [] }
-      : { id: mint(), type: t?.type ?? '', wire: t?.parents ?? [], set: t?.set },
+      : { id: mint(), type: t?.type ?? '', wire: t?.parents ?? [], set: t?.set, sets: t?.sets },
   )
   return entries.map((e) => {
     const seen = new Set()
@@ -156,6 +156,7 @@ export function targetsFromWire(list, mint = mintTargetId) {
     }
     const out = { id: e.id, type: e.type, parents: [...seen] }
     if (e.set) out.set = copySet(e.set)
+    if (e.sets) out.sets = e.sets.map(copySet)
     return out
   })
 }
@@ -184,6 +185,7 @@ export function targetsToWire(targets) {
       parents: r.parents.map((p) => at.get(p)).sort((a, b) => a - b),
     }
     if (r.target.set) out.set = copySet(r.target.set)
+    if (r.target.sets) out.sets = r.target.sets.map(copySet)
     return out
   })
 }

@@ -40,7 +40,7 @@ OVERRIDES: dict[str, list[str]] = {
         "local_transfer", "parse_path_apptainer_relative", "parse_path_symlinks", "paths",
         "replace_path_overlap", "sbatch_array_phantom_guard", "sbatch_dir_named_ws",
         "sbatch_home_root_cwd", "source_parse", "str_replace_path_overlap", "watcher_owner",
-    ),
+    ) + _files("e2e/nextflow", "geoquery_mock_docker"),
     "flow": _files(
         "unit", "api_exit_codes", "bind_path_validation", "emitted_address_contract",
         "grouping_contract", "lineage_schema",

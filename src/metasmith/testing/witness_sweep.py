@@ -37,7 +37,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
-from ..models.solver_backend import SEARCH_BUDGET, Backend
+from ..models.solver_backend import REFINER_BUDGET, SEARCH_BUDGET, Backend
 from ..models.solver_engine import SOLVER_WIRE_VERSION, CallEngine, EngineFor
 from ..models.solver_wire import decode_plan, encode_problem
 from .solver_spec import CLAUSES, check_spec
@@ -117,7 +117,7 @@ def sweep_problem(
     decoys: bool = True,
     seed: int = 42,
     max_iter: int = SEARCH_BUDGET,
-    max_refine: int = 256,
+    max_refine: int = REFINER_BUDGET,
 ) -> CaseResult:
     """Solve one real problem on the engine, adjudicate it, then break it ten ways."""
     require_rust()

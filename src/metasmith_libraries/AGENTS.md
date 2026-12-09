@@ -195,6 +195,17 @@ reads, so deselecting a lane deselects only its readers.
 - **CAUTION** Do not make a consumer require `annotation::annotation_table`. It requires every
   lane, the licensed MetaCyc lane included, so its reader plans every search.
 
+## A variadic input may declare a default set
+
+Give a variadic requirement `default=[lib.GetType(...), ...]` when one member set suits a user
+who names none. Without a default, a target that needs the contract's product must name a set,
+and the contract never runs as an intermediate. A set a target names overrides the default for
+its whole case.
+
+- Choose members that some transform in the library makes. A member nothing makes leaves the
+  default unreachable, and the solve fails as a missing route, not as a set error.
+- Make each member a narrower type of the requirement. The build refuses any other member.
+
 ## Templates
 
 A template is a starting point a user picks in the GUI: a `metasmith.Template` whose input

@@ -105,7 +105,7 @@ class Case:
     target: Transform
     target_names: list[str]|None = None
     # Target slot -> the member types that fill its variadic requirement.
-    sets: dict[Dependency, list[Endpoint]] = field(default_factory=dict)
+    sets: dict[Dependency, list[list[Endpoint]]] = field(default_factory=dict)
 
     @classmethod
     def ByShape(

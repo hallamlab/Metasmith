@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
@@ -134,6 +135,10 @@ def _handle_error(exc):
 
 def _body() -> dict:
     return request.get_json(silent=True) or {}
+
+
+def _member_sets(target: dict) -> dict:
+    return {k: copy.deepcopy(target[k]) for k in ("set", "sets") if target.get(k)}
 
 
 def _wants_archived() -> bool:
@@ -1306,7 +1311,7 @@ def _solve_workflow(p, name: str, recipe_fingerprint, emit=lambda line: None) ->
             "targets": [
                 {"type": t, "parents": []} if isinstance(t, str)
                 else {"type": t.get("type", ""), "parents": list(t.get("parents") or [])}
-                | ({"set": dict(t["set"])} if t.get("set") else {})
+                | _member_sets(t)
                 for t in c.get("target_types") or []
             ],
         }
@@ -2048,8 +2053,8 @@ def _delivered_targets(p, workflow: str, items: list[dict]) -> list[dict]:
         name = t.get("type") if isinstance(t, dict) else str(t)
         paths = have.get(name, [])
         row = {"type": name, "count": len(paths), "paths": paths[:20]}
-        if isinstance(t, dict) and t.get("set"):
-            row["set"] = dict(t["set"])
+        if isinstance(t, dict):
+            row |= _member_sets(t)
         out.append(row)
     return out
 

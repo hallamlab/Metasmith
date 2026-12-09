@@ -1,6 +1,7 @@
 import itertools
 import pytest
 from metasmith.models.solver import solve_by_mcts, Transform, Endpoint, Application
+from metasmith.models.variadic import SetToken, Specialize, VariadicError
 from metasmith.testing.solver_verification import (
     SolverProblem, check_plan, exhaustive_solvable,
 )
@@ -779,7 +780,7 @@ class TestVariadicContract:
 
     def test_flag_marks_the_slot_and_moves_the_key(self):
         t, _, tables = self._das()
-        assert t.variadic is tables
+        assert len(t.variadics) == 1 and t.variadics[0] is tables
         plain = Transform()
         asm = plain.AddRequirement(properties={"assembly"})
         tables = plain.AddRequirement(properties={"bin_table"}, parents={asm})
@@ -788,10 +789,45 @@ class TestVariadicContract:
         assert str(plain) == "{assembly},{bin_table}->{refined}"
         assert t.key != plain.key
 
-    def test_one_variadic_per_transform(self):
-        t, _, _ = self._das()
-        with pytest.raises(AssertionError, match="one variadic"):
-            t.AddRequirement(properties={"checkm"}, variadic=True)
+    def _two(self):
+        t = Transform()
+        asm = t.AddRequirement(properties={"assembly"})
+        bins = t.AddRequirement(properties={"bin_table"}, parents={asm}, variadic=True)
+        qcs = t.AddRequirement(properties={"qc_table"}, parents={asm}, variadic=True)
+        t.AddProduct(properties={"refined"}, parents={bins, qcs})
+        return t
+
+    def test_a_transform_takes_several_variadic_requirements(self):
+        assert str(self._two()) == "{assembly},*{bin_table},*{qc_table}->{refined}"
+
+    def test_specialize_fills_each_variadic_slot_from_the_set_its_members_fit(self):
+        bins = [Endpoint({"bin_table", "metabat"}), Endpoint({"bin_table", "maxbin"})]
+        qcs = [Endpoint({"qc_table", "checkm"})]
+        token = SetToken([["metabat", "maxbin"], ["checkm"]])
+        sp, _ = Specialize(self._two(), [qcs, bins], token)
+        assert [[sorted(s.properties) for s in ms] for ms in sp.members] == [
+            [["bin_table", "maxbin"], ["bin_table", "metabat"]], [["checkm", "qc_table"]],
+        ]
+        (out,) = sp.produces[0]
+        assert token in out.properties
+        assert out.parents == {s for ms in sp.members for s in ms}
+
+    @pytest.mark.parametrize("sets, match", [
+        pytest.param([[{"bin_table", "a"}]], "takes 2 member sets, not 1", id="too-few-sets"),
+        pytest.param([[{"bin_table", "a"}], [{"bam"}]], "fits no variadic", id="fits-none"),
+        pytest.param([[{"bin_table", "a"}], [{"bin_table", "qc_table"}]], "fits more than one", id="fits-two"),
+        pytest.param([[{"bin_table", "a"}], [{"bin_table", "b"}]], "fill one variadic", id="two-sets-one-slot"),
+        pytest.param([[{"bin_table", "a"}], []], "at least one member", id="empty-set"),
+    ])
+    def test_specialize_refuses_sets_that_do_not_fill_each_slot_once(self, sets, match):
+        with pytest.raises(VariadicError, match=match):
+            Specialize(self._two(), [[Endpoint(p) for p in s] for s in sets], "members:x")
+
+    def test_the_token_names_the_combination_of_sets(self):
+        assert SetToken([["b", "a"]]) == "members:a+b"
+        both = SetToken([["c", "b"], ["a"]])
+        assert both == SetToken([["a"], ["b", "c"]])
+        assert both not in {SetToken([["a"]]), SetToken([["a"], ["d"]]), SetToken([["a", "b", "c"]])}
 
     def test_variadic_cannot_anchor(self):
         t, _, tables = self._das()

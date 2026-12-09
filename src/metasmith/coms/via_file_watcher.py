@@ -30,11 +30,11 @@ def _pid_is_relay(pid: int) -> bool:
         return True
     return b"msm_relay" in argv0
 
-def _pid_namespace() -> str | None:
+def _pid_namespace() -> str:
     try:
         return os.readlink("/proc/self/ns/pid")
     except OSError:
-        return None
+        return "pid:none"
 
 def _watcher_alive(watcher_path: Path) -> bool:
     try:

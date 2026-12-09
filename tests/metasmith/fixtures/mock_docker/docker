@@ -1,0 +1,50 @@
+#!/bin/bash
+# A stand-in for the docker CLI that runs each container's command on the host.
+# The two agent mounts become METASMITH_WORK_ROOT and METASMITH_HOME_ROOT, so
+# code that would see /ws and /msm_home in a container sees their sources.
+here=$(cd "$(dirname "$0")" && pwd)
+[ -n "$MSM_MOCK_DOCKER_LOG" ] && echo "$*" >> "$MSM_MOCK_DOCKER_LOG"
+[ "$1" = run ] || exit 0
+shift
+
+host_path() {
+    case "$1" in
+        /ws) echo "$METASMITH_WORK_ROOT" ;;
+        /msm_home) echo "$METASMITH_HOME_ROOT" ;;
+        *) echo "$1" ;;
+    esac
+}
+
+workdir=$PWD
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --mount)
+            src=${2#*source=}; src=${src%%,*}
+            dst=${2#*target=}; dst=${dst%%,*}
+            if [ "$(uname -s)" = Darwin ]; then
+                # Docker Desktop mounts only what lies under its shared folders.
+                case "$src" in
+                    /Users/*|/Volumes/*|/private/*|/tmp|/tmp/*|/var/folders/*) ;;
+                    *) echo "mock docker: mount source [$src] is outside the shared folders" >&2; exit 125 ;;
+                esac
+            fi
+            [ "$dst" = /ws ] && export METASMITH_WORK_ROOT="$src"
+            [ "$dst" = /msm_home ] && export METASMITH_HOME_ROOT="$src"
+            shift 2 ;;
+        -u|-e|--label) shift 2 ;;
+        --workdir=*) workdir=${1#--workdir=}; shift ;;
+        -*) shift ;;
+        *) break ;;
+    esac
+done
+shift
+cd "$(host_path "$workdir")" || exit 125
+
+if [ "$1 $2 $3" = "metasmith api deploy_from_container" ]; then
+    for arg in "$@"; do
+        case "$arg" in workspace=*) dest=$(host_path "${arg#workspace=}")/relay ;; esac
+    done
+    mkdir -p "$dest" && cp "$MSM_MOCK_RELAY" "$dest/msm_relay"
+    exit
+fi
+PATH="$here:$PATH" exec "$@"

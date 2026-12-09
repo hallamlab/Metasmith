@@ -27,6 +27,18 @@ DOCKER_IMAGE=quay.io/$DEV_USER/$NAME
 # "#!/bin/sh\necho 'stub relay'" placeholders left over in main/relay_agent/
 # target/ because the --update_container chain skips -br. Set
 # MSM_SKIP_RELAY_CHECK=1 to override (e.g. emergency linux-only patch).
+_assert_relay_versions() {
+    local want bad="" tgt
+    want="MSM_RELAY_VERSION=$(cat "$HERE/src/metasmith/version.txt");"
+    for tgt in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
+        grep -qaF "$want" "$HERE/src/bash_relay/target/$tgt/release/msm_relay" 2>/dev/null || bad="$bad $tgt"
+    done
+    [ -z "$bad" ] && return 0
+    echo "ERROR: relays not built for ${want%;}:$bad"
+    echo "  rebuild them with: $HERE/dev/metasmith.sh -br"
+    return 1
+}
+
 _assert_real_relays() {
     [ -n "$MSM_SKIP_RELAY_CHECK" ] && {
         echo "MSM_SKIP_RELAY_CHECK set — skipping relay binary check"
@@ -585,6 +597,7 @@ case $1 in
         # tree _build_hash walks, so staging changes FULL_VERSION -- but that
         # reports a hash mismatch rather than naming the cause.
         _assert_solver_engine || exit 1
+        _assert_relay_versions || exit 1
         # pre-download requirements
         mkdir -p $HERE/lib
         cd $HERE/lib

@@ -178,15 +178,16 @@ pub enum Owner {
     Unseen(i32),
 }
 
-pub fn pid_namespace() -> Option<String> {
-    fs::read_link("/proc/self/ns/pid").ok().map(|ns| ns.to_string_lossy().into_owned())
+// A host without procfs (macOS) still names its namespace, so a Linux client in a container
+// sees a foreign pid rather than probing it; metasmith/coms/via_file_watcher.py writes the same token.
+pub fn pid_namespace() -> String {
+    fs::read_link("/proc/self/ns/pid")
+        .map(|ns| ns.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "pid:none".to_string())
 }
 
 pub fn owner_record() -> String {
-    match pid_namespace() {
-        Some(ns) => format!("{} {}\n", std::process::id(), ns),
-        None => format!("{}\n", std::process::id()),
-    }
+    format!("{} {}\n", std::process::id(), pid_namespace())
 }
 
 pub fn read_owner(workspace: &Path) -> Owner {
@@ -200,7 +201,7 @@ pub fn read_owner(workspace: &Path) -> Owner {
         _ => return Owner::Legacy,
     };
     match fields.next() {
-        Some(ns) if pid_namespace().as_deref() != Some(ns) => Owner::Unseen(pid),
+        Some(ns) if ns != pid_namespace() => Owner::Unseen(pid),
         _ => Owner::Pid(pid),
     }
 }
@@ -291,12 +292,6 @@ fn wipe(workspace: &PathBuf) {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-const TARGET_SHELL_EXE: &str = "zsh";
-
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
-const TARGET_SHELL_EXE: &str = "bash";
-
 pub fn setup_launcher_script(workspace: &Path, cwd: &Path, active_path: &Path, launcher_path: &Path) -> io::Result<()> {
     Logger::info(&format!(
         "Setting up launcher script at: {}",
@@ -312,14 +307,14 @@ pub fn setup_launcher_script(workspace: &Path, cwd: &Path, active_path: &Path, l
         "SCRIPT=$1",
         "PIDF=$2",
         "DONEF=$3",
-        &format!("cd {}", cwd.display()),
+        &format!("cd \"{}\"", cwd.display()),
         // `set -m` gives the job its own process group, so the $PID recorded
         // below is a pgid and a stop reaches the tool the job started, not
         // just the shell that started it.
         "set -m",
-        &format!("{} {}/$SCRIPT &", TARGET_SHELL_EXE, workspace.display()),
+        &format!("bash \"{}/$SCRIPT\" &", workspace.display()),
         "set +m",
-        &format!("cd {}", workspace.display()),
+        &format!("cd \"{}\"", workspace.display()),
         "PID=$!",
         "echo $PID > $PIDF",
         "wait $PID",
@@ -382,8 +377,7 @@ pub fn dispatch(start_file: &Path, workspace: &Path, launcher: &Path) -> io::Res
     fs::rename(start_file, &live_path)?;
 
     let shell_command = format!(
-        "nohup {} {} {} {} {} >{} 2>{} &",
-        TARGET_SHELL_EXE,
+        "nohup bash \"{}\" {} {} {} >{} 2>{} &",
         launcher.to_string_lossy(),
         live_name,
         pid_file,
@@ -627,11 +621,15 @@ mod tests {
     #[test]
     fn a_pid_from_another_namespace_is_unseen() {
         assert!(matches!(owner_of("4242 pid:[1]\n"), Owner::Unseen(4242)));
+        #[cfg(target_os = "linux")]
+        assert!(matches!(owner_of("4242 pid:none\n"), Owner::Unseen(4242)));
+        #[cfg(target_os = "macos")]
+        assert!(matches!(owner_of("4242 pid:none\n"), Owner::Pid(4242)));
     }
 
     #[test]
     fn a_pid_from_this_namespace_is_probed() {
-        let record = format!("4242 {}\n", pid_namespace().unwrap());
+        let record = format!("4242 {}\n", pid_namespace());
         assert!(matches!(owner_of(&record), Owner::Pid(4242)));
         assert!(matches!(owner_of("4242\n"), Owner::Pid(4242)));
         assert!(matches!(owner_of("\n"), Owner::Legacy));

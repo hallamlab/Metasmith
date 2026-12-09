@@ -74,9 +74,9 @@ class TransformInstance:
     bare: "TransformInstance|None" = None
     remap: dict[Dependency, Dependency] = field(default_factory=dict)
 
-    def Specialized(self, members: list[Endpoint], token: str) -> "TransformInstance":
+    def Specialized(self, sets: list[list[Endpoint]], token: str) -> "TransformInstance":
         from ..variadic import Specialize
-        sp, remap = Specialize(self.model, members, token)
+        sp, remap = Specialize(self.model, sets, token)
         out = copy.copy(self)
         out.model, out.group_by, out.bare, out.remap = sp, remap[self.group_by], self, remap
         out._key, out._hash = sp.key, sp.hash
@@ -94,7 +94,7 @@ class TransformInstance:
     def __post_init__(self):
         assert self.batch_size>0, self.model
         assert self.group_by in self.model.requires, self.model
-        assert self.group_by is not self.model.variadic, f"a variadic requirement cannot be group_by: {self.model}"
+        assert not self.model.IsVariadic(self.group_by), f"a variadic requirement cannot be group_by: {self.model}"
         groups = [frozenset(g) for g in self.model.produces]
         assert all(any(d in g for g in groups) for d in self.may_be_empty), f"may_be_empty names a non-product: {self.model}"
         assert len(set(groups)) == len(groups), f"two product groups declare the same outputs: {self.model}"

@@ -263,7 +263,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
             "rm -rf metasmith.prev",
             "{ [ -e metasmith ] || [ -L metasmith ]; } && mv metasmith metasmith.prev",
             "mv metasmith.next/metasmith metasmith && rmdir metasmith.next && mv -f metasmith.tar.part metasmith.tar",
-            'echo "MSM_OVERLAY|OK|$(stat -c %Y-%s metasmith.tar 2>/dev/null)"',
+            'echo "MSM_OVERLAY|OK|$(stat -c %Y-%s metasmith.tar 2>/dev/null || stat -f %m-%z metasmith.tar 2>/dev/null)"',
         ]), timeout=300)
         status = [ln.strip().split("|") for ln in res.out if ln.startswith("MSM_OVERLAY|")]
         if not status or status[-1][1] != "OK":

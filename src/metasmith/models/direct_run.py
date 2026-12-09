@@ -153,16 +153,20 @@ def _bind_inputs(
         raise ValueError(
             f"[{inst.name}] requires inputs that were not given: {unbound}"
         )
-    if inst.model.variadic is None:
+    if not inst.model.variadics:
         return inst, dep_map
-    # The items given to the variadic name are its member set, one member per type.
-    by_type: dict[str, list[DataInstance]] = {}
-    for x in dep_map.pop(inst.model.variadic):
-        by_type.setdefault(x.dtype_name, []).append(x)
-    inst = inst.Specialized([xs[0].dtype for xs in by_type.values()], SetToken(by_type))
+    # The items given to each variadic name are its member set, one member per type.
+    sets: list[dict[frozenset[str], list[DataInstance]]] = []
+    for v in inst.model.variadics:
+        by_type: dict[frozenset[str], list[DataInstance]] = {}
+        for x in dep_map.pop(v):
+            by_type.setdefault(frozenset(x.dtype.properties), []).append(x)
+        sets.append(by_type)
+    inst = inst.Specialized([[xs[0].dtype for xs in s.values()] for s in sets], SetToken([xs[0].dtype_name for xs in s.values()] for s in sets))
     dep_map = {inst.remap[d]: xs for d, xs in dep_map.items()}
-    for slot in inst.model.members:
-        dep_map[slot] = next(xs for xs in by_type.values() if set(xs[0].dtype.properties) == set(slot.properties))
+    for by_type, slots in zip(sets, inst.model.members):
+        for slot in slots:
+            dep_map[slot] = by_type[frozenset(slot.properties)]
     return inst, dep_map
 
 

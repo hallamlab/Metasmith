@@ -17,12 +17,12 @@ from ..libraries import (
     DataInstance, DataInstanceLibrary, TransformInstance, TransformInstanceLibrary,
 )
 from ..solver import Dependency, Endpoint
-from ..variadic import TokenOf
+from ..variadic import MemberNames, TokenOf
 
 # The standard library's image fetch. A setup run gets one step of it per tool image.
 PULL_TRANSFORM = "pullContainer"
 
-STEP_SCHEMAS = ("v1", "v2", "v3")
+STEP_SCHEMAS = ("v1", "v2", "v3", "v4")
 
 
 @dataclass
@@ -91,9 +91,12 @@ class WorkflowStep:
             transform=f"{self.transform_library.GetKey()}::{self.transform._path}",
         )
         if self.transform.bare is not None:
-            # The file names the bare transform; v3 adds the member set that specializes it.
-            packed["schema"] = "v3"
-            packed["members"] = [sorted(m.properties) for m in self.transform.model.members]
+            # The file names the bare transform; v3 adds the member set that specializes it, v4 one per variadic requirement.
+            sets = [MemberNames(ms) for ms in self.transform.model.members]
+            if len(sets) == 1:
+                packed["schema"], packed["members"] = "v3", sets[0]
+            else:
+                packed["schema"], packed["sets"] = "v4", sets
             packed["token"] = TokenOf(self.transform.model.produces[0][0])
         if self.cases:
             packed["cases"] = list(self.cases)
@@ -111,8 +114,9 @@ class WorkflowStep:
         schema = raw.get("schema", "v1")
         if schema not in STEP_SCHEMAS:
             raise ValueError(f"workflow step [{raw['order']}] has schema [{schema}]; this version reads {STEP_SCHEMAS}")
-        if "members" in raw:
-            tr = tr.Specialized([Endpoint(set(m)) for m in raw["members"]], raw["token"])
+        sets = [raw["members"]] if "members" in raw else raw.get("sets")
+        if sets:
+            tr = tr.Specialized([[Endpoint(set(m)) for m in ms] for ms in sets], raw["token"])
         raw_instances: dict[str, DataInstance]|None = None
         uses: list[DataInstance] = []
         produces: list[list[DataInstance]] = []

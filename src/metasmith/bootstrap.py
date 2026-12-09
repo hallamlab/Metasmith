@@ -316,7 +316,7 @@ def ExecuteStep(
         _ambiguous_slots=ambiguous_slots,
         _get_staging_dir=_get_staging_dir,
         _alias=step.transform.remap,
-        _members={step.transform.bare.model.variadic: step.transform.model.members} if step.transform.bare else {},
+        _members=dict(zip(step.transform.bare.model.variadics, step.transform.model.members)) if step.transform.bare else {},
     )
     BREAK_LENGTH = 60
     Log.Info(f">>> executing")

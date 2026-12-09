@@ -230,7 +230,7 @@ class _RunControl:
                 f'echo "DRIVER $(msm_group_state ./{AgentPaths.RUN_PGID_FILE})"',
                 f'[ -s ./{AgentPaths.RUN_SLURM_JOB_FILE} ] && echo "SLURM $(msm_slurm_state) $(head -n1 ./{AgentPaths.RUN_SLURM_JOB_FILE})"',
                 f"if [ -e {agent_log} ]; then "
-                f"echo \"MTIME $(stat -c %Y {agent_log})\"; "
+                f"echo \"MTIME $(stat -c %Y {agent_log} 2>/dev/null || stat -f %m {agent_log})\"; "
                 f"echo \"COUNT $(grep -c '{sentinel}' {agent_log} 2>/dev/null)\"; "
                 f"echo \"FAILED $(grep -c '{AgentPaths.RUN_FAILED_SENTINEL}' {agent_log} 2>/dev/null)\"; "
                 f"else echo 'MTIME MISSING'; echo 'COUNT 0'; echo 'FAILED 0'; fi",

@@ -28,10 +28,10 @@ use crate::remote_shell::RemoteShell;
 
 /// The engine version this relay ships with, baked in by `dev.sh -b`. A watcher reports it in
 /// its status, so a `start` from a newer binary can replace an idle older watcher.
-pub const VERSION: &str = match option_env!("MSM_ENGINE_VERSION") {
-    Some(v) => v,
-    None => env!("CARGO_PKG_VERSION"),
-};
+pub const VERSION: &str = env!("MSM_ENGINE_VERSION");
+// `dev/metasmith.sh -bd` greps each staged binary for this, so an image cannot bake relays
+// built for another version.
+static VERSION_STAMP: &str = concat!("MSM_RELAY_VERSION=", env!("MSM_ENGINE_VERSION"), ";");
 
 // A start that cannot get its watcher answering by then has failed, and says why.
 const START_DEADLINE: Duration = Duration::from_secs(30);
@@ -431,6 +431,7 @@ fn print_logs(logs_path: &Path) -> io::Result<()> {
 }
 
 fn main() {
+    std::hint::black_box(VERSION_STAMP);
     let cli = Cli::parse();
 
     let current_working_directory: PathBuf = env::current_dir()

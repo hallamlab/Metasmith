@@ -107,9 +107,14 @@ def RenderLauncher(
     # run's whole duration, which is exactly the file the recovery path reads.
     if background:
         tail = [
-            f'msm_write ./{AgentPaths.RUN_HOST_FILE} "$(hostname)"',
+            # Looked up here, not on the nohup line: bash 3.2 (macOS /bin/bash)
+            # expands an async command's words in the forked child, and the
+            # shell that runs this script closes as soon as it returns, which
+            # cut `$(hostname)` off and launched the run with an empty host.
+            f'RUN_HOST=$(hostname)',
+            f'msm_write ./{AgentPaths.RUN_HOST_FILE} "$RUN_HOST"',
             f'msm_write ./{AgentPaths.RUN_PGID_FILE} ""',
-            f'nohup ../../msm api run_workflow -a key={task_key} host=$(hostname) log_dir=$LOG_DIR stub_delay=${{1:-0}} </dev/null >$LOG_DIR/agent.log 2>&1 &',
+            f'nohup ../../msm api run_workflow -a key={task_key} host=$RUN_HOST log_dir=$LOG_DIR stub_delay=${{1:-0}} </dev/null >$LOG_DIR/agent.log 2>&1 &',
             f'RUN_PGID=$!',
             f'set +m',
             f'echo "$RUN_PGID" > ./{AgentPaths.RUN_PGID_FILE}',

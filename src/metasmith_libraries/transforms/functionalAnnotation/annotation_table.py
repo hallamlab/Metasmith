@@ -8,9 +8,11 @@ asm     = model.AddRequirement(lib.GetType("sequences::assembly"))
 ev_lib  = model.AddRequirement(lib.GetType("lib::fabfos_evidence.py"))
 gpr_lib = model.AddRequirement(lib.GetType("lib::fabfos_gpr"))
 
-# The lanes are a set the template names; a lane any other tool reads still runs for it.
+# The lanes are a set the template names, lite_4's lanes when it names none; a lane any
+# other tool reads still runs for it.
 # Parented to the assembly: the contig lanes descend from it and not from the ORF set.
-tables  = model.AddRequirement(lib.GetType("annotation::annotation_lane_table"), parents={asm}, variadic=True)
+tables  = model.AddRequirement(lib.GetType("annotation::annotation_lane_table"), parents={asm}, variadic=True,
+                               default=[lib.GetType(f"annotation::{l}_lane_table") for l in ("kofam", "deepec", "uniref50", "pbert")])
 out = model.AddProduct(lib.GetType("annotation::annotation_table"))
 
 

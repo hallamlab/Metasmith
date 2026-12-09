@@ -19,12 +19,8 @@ class TargetSpec:
     parents: tuple["TargetSpec|TargetSet", ...] = ()
 
     @property
-    def set(self) -> TargetSet|None:
-        return next((p for p in self.parents if isinstance(p, TargetSet)), None)
-
-    @property
-    def members(self) -> tuple[str, ...]:
-        return self.set.members if self.set else ()
+    def sets(self) -> tuple[TargetSet, ...]:
+        return tuple(p for p in self.parents if isinstance(p, TargetSet))
 
 class TargetBuilder:
     def __init__(self) -> None:
@@ -40,7 +36,8 @@ class TargetBuilder:
                 ' values Add returns; pass the handle you got back from the'
                 " parent's own Add."
             )
-        assert sum(isinstance(p, TargetSet) for p in parents) <= 1, f"target [{target_type}] names more than one member set"
+        set_types = [p.dtype_name for p in parents if isinstance(p, TargetSet)]
+        assert len(set(set_types)) == len(set_types), f"target [{target_type}] names two member sets of one type: {set_types}"
         spec = TargetSpec(target_type, parents)
         for existing in self._items:
             assert existing != spec, f'target [{target_type}] with identical parents already added'
@@ -74,8 +71,10 @@ class TargetBuilder:
                     f"which is not one of the {len(specs)} target(s) declared before it"
                 )
                 handles.append(specs[p])
-            if not isinstance(target, str) and "set" in target:
-                handles.append(self._set_from_wire(i, name, target["set"]))
+            if not isinstance(target, str):
+                assert not ("set" in target and "sets" in target), f"target #{i + 1} [{name}] gives both [set] and [sets]; give one"
+                raw_sets = [target["set"]] if "set" in target else target.get("sets") or []
+                handles += [self._set_from_wire(i, name, raw) for raw in raw_sets]
             specs.append(self.Add(name, parents=handles or None))
         return specs
 
@@ -92,12 +91,14 @@ class TargetBuilder:
         out: list[str|dict] = []
         for s in self._items:
             parents = [index[p] for p in s.parents if isinstance(p, TargetSpec)]
-            if not parents and not s.members:
+            if not parents and not s.sets:
                 out.append(s.dtype_name)
                 continue
             d: dict = {"type": s.dtype_name}
             if parents: d["parents"] = parents
-            if s.set: d["set"] = {"type": s.set.dtype_name, "members": list(s.set.members)}
+            sets = [{"type": t.dtype_name, "members": list(t.members)} for t in s.sets]
+            if len(sets) == 1: d["set"] = sets[0]
+            elif sets: d["sets"] = sets
             out.append(d)
         return out
 

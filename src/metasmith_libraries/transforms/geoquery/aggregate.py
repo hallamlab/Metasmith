@@ -1,11 +1,13 @@
-"""Gather the source tables the target names as its set into the integrated long, wide, coverage and gaps tables."""
+"""Gather the source tables the target names as its set, every source when it names none, into the integrated long, wide, coverage and gaps tables."""
 from metasmith.python_api import *
 
 lib      = TransformInstanceLibrary.ResolveParentLibrary(__file__)
 model    = Transform()
 image    = model.AddRequirement(lib.GetType("env::geoquery.env"))
 aois     = model.AddRequirement(lib.GetType("geoquery::aois"))
-tables   = model.AddRequirement(lib.GetType("geoquery::source_table"), parents={aois}, variadic=True)
+source   = lib.GetType("geoquery::source_table")
+sources  = [t for _, t in lib.types["geoquery"] if t.IsA(source) and t.properties != source.properties]
+tables   = model.AddRequirement(source, parents={aois}, variadic=True, default=sources)
 long_    = model.AddProduct(lib.GetType("geoquery::observations_long"))
 wide     = model.AddProduct(lib.GetType("geoquery::features_wide"))
 coverage = model.AddProduct(lib.GetType("geoquery::coverage"))

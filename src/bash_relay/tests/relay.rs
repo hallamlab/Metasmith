@@ -43,10 +43,8 @@ impl Sandbox {
 
     fn watchers(&self) -> usize {
         let needle = self.io.to_string_lossy().into_owned();
-        fs::read_dir("/proc").unwrap().flatten()
-            .filter(|e| e.file_name().to_string_lossy().chars().all(|c| c.is_ascii_digit()))
-            .filter_map(|e| fs::read(e.path().join("cmdline")).ok())
-            .map(|raw| String::from_utf8_lossy(&raw).replace('\0', " "))
+        let ps = Command::new("ps").args(["-A", "-ww", "-o", "args="]).output().unwrap();
+        String::from_utf8_lossy(&ps.stdout).lines()
             .filter(|cmd| cmd.contains(&needle) && cmd.contains(" start"))
             .count()
     }

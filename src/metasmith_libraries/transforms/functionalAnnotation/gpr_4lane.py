@@ -5,9 +5,11 @@ model = Transform()
 
 image   = model.AddRequirement(lib.GetType("env::python_for_data_science.env"))
 orfs    = model.AddRequirement(lib.GetType("sequences::orfs"))
-# The target names the lanes as a set, which must be one of fe.LANE_SETS (full runs
-# chosen_4, lite lite_4). The lanes alone, so a fosmid pool reaches this from bare ORFs.
-lanes   = model.AddRequirement(lib.GetType("annotation::metabolic_lane_table"), parents={orfs}, variadic=True)
+# A target names the lanes as a set, which must be one of fe.LANE_SETS (full runs
+# chosen_4, lite lite_4); with none named it runs lite_4. The lanes alone, so a fosmid
+# pool reaches this from bare ORFs.
+lanes   = model.AddRequirement(lib.GetType("annotation::metabolic_lane_table"), parents={orfs}, variadic=True,
+                               default=[lib.GetType(f"annotation::{l}_lane_table") for l in ("kofam", "deepec", "uniref50", "pbert")])
 bridge  = model.AddRequirement(lib.GetType("ref::mnxr_lookup"))
 calib   = model.AddRequirement(lib.GetType("ref::lane_calibration"))
 ev_lib  = model.AddRequirement(lib.GetType("lib::fabfos_evidence.py"))

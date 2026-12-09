@@ -634,8 +634,18 @@ TransformInstance(protocol=protocol, model=model, group_by={group_by}{", may_be_
     }
 
 
-def variadic_aggregator(name: str, member: str, product: str, anchor: str) -> dict[str, str]:
-    # Takes one or more `member` inputs anchored to `anchor`; writes one line per member it read.
+def variadic_aggregator(
+    name: str, members: dict[str, str], product: str, anchor: str, default: dict[str, list[str]] | None = None,
+) -> dict[str, str]:
+    # One variadic input per entry of `members` (input name -> member type), each anchored to `anchor`, with the
+    # default member types `default` gives it; writes one line per member it read, input by input.
+    default = default or {}
+    inputs = "\n".join(
+        f'{n} = model.AddRequirement(lib.GetType("{t}"), parents={{anchor}}, variadic=True'
+        + f', default=[{", ".join(f"lib.GetType({m!r})" for m in default.get(n, []))}]'
+        + ")"
+        for n, t in members.items()
+    )
     return {
         name: f'''
 from pathlib import Path
@@ -650,12 +660,12 @@ from metasmith.models.solver import Transform
 lib = TransformInstanceLibrary.ResolveParentLibrary(__file__)
 model = Transform()
 anchor = model.AddRequirement(lib.GetType("{anchor}"))
-members = model.AddRequirement(lib.GetType("{member}"), parents={{anchor}}, variadic=True)
+{inputs}
 out = model.AddProduct(lib.GetType("{product}"))
 
 def protocol(context: ExecutionContext):
     out_path = context.Output(out).local
-    out_path.write_text("".join(f"{{m.type_name}}\\n" for m in context.Inputs(members)))
+    out_path.write_text("".join(f"{{m.type_name}}\\n" for v in [{", ".join(members)}] for m in context.Inputs(v)))
     return ExecutionResult(manifest=[{{out: out_path}}], success=True)
 
 TransformInstance(protocol=protocol, model=model, group_by=anchor)

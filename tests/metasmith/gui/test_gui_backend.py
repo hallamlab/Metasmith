@@ -311,7 +311,7 @@ def set_client(_app, tmp_path):
         types[name] = Endpoint(properties=props)
     types_path = mlib / "data_types" / "mock.yml"
     types.Save(types_path)
-    transforms = variadic_aggregator("das", "mock::bins", "mock::merged", "mock::assembly")
+    transforms = variadic_aggregator("das", {"members": "mock::bins"}, "mock::merged", "mock::assembly")
     for b in ("metabat2", "maxbin2"):
         transforms |= step_transform(b, {"asm": ("mock::assembly", [])}, f"mock::{b}_bins", "asm")
     create_transform_library(mlib / "transforms", types_path, transforms)

@@ -1,6 +1,6 @@
 # DAS Tool consolidates the contig2bin tables of whichever binners a target names
 # as its member set -- engcyc full takes MetaBAT2, SemiBin2 and COMEBin, engcyc lite
-# MetaDecoder in place of COMEBin. It needs none of the binners' own bin FASTAs --
+# MetaDecoder in place of COMEBin. A target that names no set gets the lite binners. It needs none of the binners' own bin FASTAs --
 # `-i` takes each binner's contig2bin TABLE and `-c` the whole assembly, and
 # DAS_Tool cuts its own winning bins out of that assembly itself. Its
 # `Fasta_to_Contig2Bin` helper (bin fastas -> table) is therefore not wired
@@ -26,7 +26,8 @@ model = Transform()
 image    = model.AddRequirement(lib.GetType("env::das_tool.env"))
 asm      = model.AddRequirement(lib.GetType("sequences::assembly"))
 orfs     = model.AddRequirement(lib.GetType("sequences::assembly_orfs"), parents={asm})
-tables   = model.AddRequirement(lib.GetType("binning::raw_contig_to_bin_table"), parents={asm}, variadic=True)
+tables   = model.AddRequirement(lib.GetType("binning::raw_contig_to_bin_table"), parents={asm}, variadic=True,
+                                default=[lib.GetType(f"binning::{b}_contig_to_bin_table") for b in ("metabat2", "semibin2", "metadecoder")])
 
 bin_fasta = model.AddProduct(lib.GetType("sequences::das_tool_bin_fasta"))
 table     = model.AddProduct(lib.GetType("binning::das_tool_contig_to_bin_table"))

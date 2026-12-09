@@ -189,20 +189,19 @@ def _target_model(targets: TargetBuilder | list, transforms: list) -> tuple[Tran
     for spec in targets.resolve():
         target = _get_endpoint(spec.dtype_name)
         props = set(target.properties)
-        if spec.set:
+        if spec.sets:
             if not models:
                 models.extend(tr.model for trlib in transforms for _, tr in trlib.IterateTransforms())
-            members = [_get_endpoint(n) for n in spec.members]
-            types = dict(zip(spec.members, members)) | {spec.dtype_name: target, spec.set.dtype_name: _get_endpoint(spec.set.dtype_name)}
-            CheckSet(spec.dtype_name, spec.set.dtype_name, spec.members, types, models)
-            props.add(SetToken(spec.members))
+            types = {n: _get_endpoint(n) for s in spec.sets for n in (s.dtype_name, *s.members)} | {spec.dtype_name: target}
+            CheckSet(spec.dtype_name, [(s.dtype_name, s.members) for s in spec.sets], types, models)
+            props.add(SetToken(s.members for s in spec.sets))
         dep = model.AddRequirement(
             properties=props,
             parents={deps[p] for p in spec.parents if isinstance(p, TargetSpec)},
         )
         deps[spec] = dep
-        if spec.set:
-            sets[dep] = members
+        if spec.sets:
+            sets[dep] = [[types[n] for n in s.members] for s in spec.sets]
         names.append(spec.dtype_name)
     return model, names, sets
 

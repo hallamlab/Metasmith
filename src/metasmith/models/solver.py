@@ -161,16 +161,21 @@ class Transform:
         super().__init__()
         self.requires: list[Dependency] = list()
         self.produces: list[list[Dependency]] = [[]]
-        self.variadic: Dependency|None = None
-        # The slots a variadic specialization fills from its member set.
-        self.members: list[Dependency] = []
+        self.variadics: list[Dependency] = []
+        # The member set each variadic requirement takes when no target names one, in step with `variadics`; empty for none.
+        self.defaults: list[list[Node]] = []
+        # The slots a specialization fills from its member sets, one list per bare variadic requirement.
+        self.members: list[list[Dependency]] = []
         self._group: int = 0
         self._update_hash()
 
     def __str__(self) -> str:
         def _props(d: Dependency):
-            star = "*" if d is self.variadic else ""
-            return star+"{"+"-".join(sorted(d.properties))+"}"
+            props = "{"+"-".join(sorted(d.properties))+"}"
+            k = next((k for k, v in enumerate(self.variadics) if d is v), None)
+            if k is None: return props
+            default = self.defaults[k]
+            return "*"+props+("=["+"+".join(sorted(_props(m) for m in default))+"]" if default else "")
         return f"{','.join(_props(r) for r in self.requires)}->{'|'.join(','.join(_props(p) for p in g) for g in self.produces)}"
 
     def __repr__(self) -> str:
@@ -179,14 +184,22 @@ class Transform:
     def __hash__(self) -> int:
         return self.hash
 
+    def IsVariadic(self, d: Dependency) -> bool:
+        return any(d is v for v in self.variadics)
+
     def _update_hash(self):
         self.hash, self.key = KeyGenerator.FromStr(str(self))
 
-    def AddRequirement(self, example: Node|None=None, properties: Iterable[str]|None=None, parents: set[Dependency]|None=None, variadic: bool=False):
-        assert not (variadic and self.variadic), f"a transform takes one variadic requirement: {self}"
+    def AddRequirement(self, example: Node|None=None, properties: Iterable[str]|None=None, parents: set[Dependency]|None=None, variadic: bool=False, default: Iterable[Node]|None=None):
+        assert variadic or default is None, f"only a variadic requirement takes a default member set: {self}"
         dep = self._add_dependency(destination=self.requires, example=example, properties=properties, parents=parents)
         if variadic:
-            self.variadic = dep
+            members = list(default or [])
+            bad = [sorted(m.properties) for m in members if not m.IsA(dep)]
+            assert not bad, f"default members {bad} are not a {sorted(dep.properties)}: {self}"
+            assert len({frozenset(m.properties) for m in members}) == len(members), f"a default names one member type twice: {self}"
+            self.variadics.append(dep)
+            self.defaults.append(members)
             self._update_hash()
         return dep
 
@@ -223,7 +236,7 @@ class Transform:
             i = len(self.requires)-1
             for p in _parents:
                 assert p in self.requires, f"{p} not added as a requirement"
-                assert p is not self.variadic, f"a variadic requirement cannot anchor another requirement: {self}"
+                assert not self.IsVariadic(p), f"a variadic requirement cannot anchor another requirement: {self}"
         self._update_hash()
         return _dep
 

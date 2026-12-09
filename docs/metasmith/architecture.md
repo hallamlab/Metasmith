@@ -188,6 +188,29 @@ onto the other reading it did not fail — it silently handed a collecting trans
 and ppanggolin clustered a single genome. Both axes reach the protocol through
 `context.AsBatch()`.
 
+**A variadic requirement is expanded before the solver sees it, one ordinary slot per member,
+and a contract may declare several.** A target names one member set per variadic requirement,
+by type. Each set fills the one requirement that all its members are, and a set that fits none
+or two is refused. A target names types and the planner picks the contract, so a protocol's
+input name is not something a target could name.
+
+**Every product of a specialization carries one combined token, never one token per set.** The
+token is `members:` plus the sorted member list of each set, joined by `|`. With one token per
+set, a product of sets A and B is a subtype of a target that names A alone, and a case that
+asks for both is satisfied by the wrong step without an error. The specialized `members`
+follow the bare contract's `variadics` order, and three readers rely on it: the bootstrap's
+member map, a `v4` step's `sets` and a direct run's input binding. A one-set contract keeps the
+`v3` step and the `set` target key, so an older reader still reads it.
+
+**A contract whose every variadic requirement declares a default is specialized once, and a set
+named for its product withholds that default from the whole case.** The default specialization
+carries the token a target naming the same sets would carry, so such a target reuses it as one
+step. It fills any target or intermediate that names no set, which is what lets a variadic
+contract run mid-plan. Within a case that names a set for a product, every default that makes
+that product is dropped. Otherwise an unnamed consumer of the same product, such as a summary
+beside named bins, can bind the default instead and pull its members into the plan unasked. A
+named set for one requirement takes the defaults for the others.
+
 **The Dependency is the stable key, and every lookup that spans a stage uses it.** An Endpoint
 mutates while the solver merges timelines and a DataInstance's hash changes when its dtype is
 remapped, so either one keys a map that is correct when written and wrong when read; a

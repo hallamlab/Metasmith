@@ -42,6 +42,13 @@ class TestLauncherRootsTheRun:
         assert lines[run].rstrip().endswith("&")
         assert lines[run + 1].strip() == "RUN_PGID=$!"
 
+    def test_the_host_is_looked_up_before_the_driver_is_backgrounded(self, launcher):
+        lines = launcher.splitlines()
+        lookup = lines.index("RUN_HOST=$(hostname)")
+        run = next(i for i, l in enumerate(lines) if "api run_workflow" in l)
+        assert "$(hostname)" not in lines[run] and "host=$RUN_HOST" in lines[run]
+        assert f'msm_write ./{AgentPaths.RUN_HOST_FILE} "$RUN_HOST"' in lines[lookup:run]
+
     def test_the_run_token_is_exported_before_the_driver_starts(self, launcher):
         lines = launcher.splitlines()
         export = next(

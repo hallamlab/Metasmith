@@ -109,7 +109,7 @@ def _missing_on_agent(sh_remote, paths: list[Path]) -> list[Path]:
 
 
 def _remote_stats(sh_remote, paths: list[Path]) -> dict[Path, str]:
-    check = "\n".join(f'echo "STAT::{p}::$(stat -c "%s %Y" "{p}" 2>/dev/null)"' for p in paths)
+    check = "\n".join(f'echo "STAT::{p}::$(stat -c "%s %Y" "{p}" 2>/dev/null || stat -f "%z %m" "{p}" 2>/dev/null)"' for p in paths)
     out: dict[Path, str] = {}
     for ln in _probe(sh_remote, check, "checking the copied inputs"):
         if ln.startswith("STAT::"):

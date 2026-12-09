@@ -60,7 +60,7 @@ def test_member_set_is_a_parent_and_takes_part_in_equality():
     asm = tb.Add("ns::asm")
     a = tb.Add("ns::refined", parents=[asm, tb.Set("ns::b", members=["ns::b2", "ns::b1"])])
     b = tb.Add("ns::refined", parents=[asm, tb.Set("ns::b", members=["ns::b1", "ns::b2", "ns::b3"])])
-    assert a.members == ("ns::b1", "ns::b2") and a.set.dtype_name == "ns::b"
+    assert [(s.dtype_name, s.members) for s in a.sets] == [("ns::b", ("ns::b1", "ns::b2"))]
     assert a != b
     with pytest.raises(AssertionError, match="identical parents"):
         tb.Add("ns::refined", parents=[asm, tb.Set("ns::b", members=["ns::b1", "ns::b2"])])
@@ -72,9 +72,9 @@ def test_member_set_refuses_empty_and_repeats(members, match):
         TargetBuilder().Set("ns::b", members=members)
 
 
-def test_one_member_set_per_target():
+def test_one_member_set_per_set_type():
     tb = TargetBuilder()
-    with pytest.raises(AssertionError, match="more than one member set"):
+    with pytest.raises(AssertionError, match="two member sets of one type"):
         tb.Add("ns::refined", parents=[tb.Set("ns::b", members=["ns::b1"]), tb.Set("ns::b", members=["ns::b2"])])
 
 
@@ -83,11 +83,13 @@ def test_pack_round_trips_through_add_all():
     asm = tb.Add("ns::asm")
     tb.Add("ns::refined", parents=[asm, tb.Set("ns::b", members=["ns::b1", "ns::b2"])])
     tb.Add("ns::plain", parents=[asm])
+    tb.Add("ns::joined", parents=[tb.Set("ns::b", members=["ns::b1"]), tb.Set("ns::c", members=["ns::c1"])])
     wire = tb.Pack()
     assert wire == [
         "ns::asm",
         {"type": "ns::refined", "parents": [0], "set": {"type": "ns::b", "members": ["ns::b1", "ns::b2"]}},
         {"type": "ns::plain", "parents": [0]},
+        {"type": "ns::joined", "sets": [{"type": "ns::b", "members": ["ns::b1"]}, {"type": "ns::c", "members": ["ns::c1"]}]},
     ]
     again = TargetBuilder()
     again.AddAll(wire)
@@ -102,6 +104,11 @@ def test_pack_round_trips_through_add_all():
 def test_the_untyped_set_form_is_refused_with_the_typed_one(call):
     with pytest.raises(AssertionError, match=r"names its type, then its members"):
         call(TargetBuilder())
+
+
+def test_add_all_refuses_both_set_keys():
+    with pytest.raises(AssertionError, match="both"):
+        TargetBuilder().AddAll([{"type": "ns::t", "set": {"type": "ns::b", "members": ["ns::b1"]}, "sets": []}])
 
 
 def test_add_all_refuses_an_emptied_set():
