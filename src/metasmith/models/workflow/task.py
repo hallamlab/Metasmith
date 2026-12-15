@@ -91,22 +91,15 @@ class WorkflowTask:
             update(str(path))
         return [Path(p) for p in roots]
 
-    def GetCommonInputFolders(self, method="external", relocated: dict[Path, Path]|None=None):
-        assert method in {"external", "internal", "all"}
+    def GetOutsideInputFolders(self, home: Path, relocated: dict[Path, Path]|None=None):
+        # An input under the agent home is reached through the home's own mount. A
+        # read-only one over it could cover the folder this run writes into.
         relocated = relocated or {}
-        def should_keep(inst: DataInstance):
-            match(method):
-                case "external":
-                    return inst.path.is_absolute()
-                case "internal":
-                    return not inst.path.is_absolute()
-                case "all":
-                    return True
         given = {
             relocated.get(inst.ResolvePath(), inst.ResolvePath()).parent
-            for inst in self.plan.given if should_keep(inst)
+            for inst in self.plan.given if inst.path.is_absolute()
         }
-        return self._get_common_folders(given)
+        return self._get_common_folders(p for p in given if not p.is_relative_to(home))
 
     def DeferredInputs(self) -> list[DataInstance]:
         return [inst for inst in self.plan.given if is_deferred(inst.path)]

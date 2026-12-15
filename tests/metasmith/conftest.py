@@ -82,6 +82,17 @@ def pytest_collection_modifyitems(config, items):
         )
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _real_ssh_config_out_of_reach(tmp_path_factory):
+    """A bug in the code under test once wrote a stray Host block into the developer's ~/.ssh/config."""
+    from metasmith.gui import sshconfig
+
+    path = tmp_path_factory.mktemp("default_ssh") / "config"
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sshconfig, "default_config_path", lambda: path)
+        yield
+
+
 def _configure_agent_paths(monkeypatch, home: Path) -> None:
     monkeypatch.setattr(AgentPaths, "HOME_ROOT", home)
     monkeypatch.setattr(AgentPaths, "WORK_ROOT", home / "_ws")

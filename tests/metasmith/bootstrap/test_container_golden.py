@@ -43,13 +43,30 @@ class TestBindsGolden:
     def test_docker(self):
         binds = _container(Runtime.DOCKER).MakeBindsParam()
         assert binds == (
-            '--mount type=bind,source="/host/data",target="/data" '
-            '--mount type=bind,source="/host/db",target="/db"'
+            '--mount type=bind,source="/host/data",target="/data",readonly '
+            '--mount type=bind,source="/host/db",target="/db",readonly'
         )
 
     def test_apptainer(self):
         binds = _container(Runtime.APPTAINER).MakeBindsParam()
-        assert binds == "--bind /host/data:/data,/host/db:/db"
+        assert binds == "--bind /host/data:/data:ro,/host/db:/db:ro"
+
+    @pytest.mark.parametrize("runtime,expected", [
+        (Runtime.DOCKER, (
+            '--mount type=bind,source="/in",target="/in",readonly '
+            '--mount type=bind,source="/scratch",target="/tie" '
+            '--mount type=bind,source="/in/tmp",target="/in/tmp"'
+        )),
+        (Runtime.APPTAINER, "--bind /in:/in:ro,/scratch:/tie,/in/tmp:/in/tmp"),
+    ])
+    def test_parents_mount_first_and_a_writable_mount_wins_a_tie(self, runtime, expected):
+        env = _container(runtime, binds=[("/in", "/in"), ("/ref", "/tie")])
+        env.container.writable_binds = [("/in/tmp", "/in/tmp"), ("/scratch", "/tie")]
+        assert env.MakeBindsParam() == expected
+
+    def test_a_destination_with_its_own_options_is_left_alone(self):
+        env = _container(Runtime.APPTAINER, binds=[("/db.sqfs", "/ref:image-src=/GCF")])
+        assert env.MakeBindsParam() == "--bind /db.sqfs:/ref:image-src=/GCF"
 
     @pytest.mark.parametrize("runtime", [Runtime.DOCKER, Runtime.APPTAINER])
     def test_empty_binds_is_empty_string(self, runtime):
@@ -64,8 +81,8 @@ class TestRunCommandGolden:
             '--network=host -e TMPDIR=${TMPDIR-"/tmp"} '
             '--label msm.run=${METASMITH_RUN:-} --entrypoint="" '
             '--workdir="/ws" '
-            '--mount type=bind,source="/host/data",target="/data" '
-            '--mount type=bind,source="/host/db",target="/db" '
+            '--mount type=bind,source="/host/data",target="/data",readonly '
+            '--mount type=bind,source="/host/db",target="/db",readonly '
             'quay.io/example/tool:1.0'
         )
 
@@ -85,7 +102,7 @@ class TestRunCommandGolden:
             '--env OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} --env OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} '
             '--env METASMITH_RUN=${METASMITH_RUN:-} '
             '--pwd "/ws" '
-            '--bind /host/data:/data,/host/db:/db '
+            '--bind /host/data:/data:ro,/host/db:/db:ro '
             'docker://quay.io/example/tool:1.0'
         )
 
@@ -105,7 +122,7 @@ class TestRunCommandGolden:
             '--env OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} --env OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} '
             '--env METASMITH_RUN=${METASMITH_RUN:-} '
             '--pwd "/ws" '
-            '--bind /host/data:/data,/host/db:/db '
+            '--bind /host/data:/data:ro,/host/db:/db:ro '
             f'"$(if [ -d "{SANDBOX}" ]; then echo "{SANDBOX}"; else echo "{SIF}"; fi)"'
         )
 

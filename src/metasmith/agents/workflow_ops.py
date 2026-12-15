@@ -445,7 +445,7 @@ class _WorkflowOps:
         )
 
     def _get_mock_container(self, task: WorkflowTask, relocated: dict[Path, Path]|None=None):
-        binds = task.GetCommonInputFolders(method="external", relocated=relocated)
+        binds = task.GetOutsideInputFolders(Path(str(self.real_path or self.home.GetPath())), relocated)
         mock = Environment(
             image=self.container,
             runtime=self.runtime,

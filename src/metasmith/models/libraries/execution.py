@@ -133,6 +133,8 @@ class ExecutionContext:
     _ambiguous_slots: set[str] = field(default_factory=set)
     _exit_codes: list[int] = field(default_factory=list)
     _get_staging_dir: Callable[[int], ContextPath]|None = None
+    _staging_dirs: list[ContextPath] = field(default_factory=list)
+    _tmpdir: Path|None = None
     # A specialized step's own dependencies, keyed by the bare handles its protocol module holds.
     _alias: dict[Dependency, Dependency] = field(default_factory=dict)
     _members: dict[Dependency, list[Dependency]] = field(default_factory=dict)
@@ -159,7 +161,29 @@ class ExecutionContext:
         assert self._get_staging_dir is not None, "only a context ExecuteStep builds has staging dirs"
         d = self._get_staging_dir(self._batch_index)
         d.local.mkdir(parents=True, exist_ok=True)
+        if d not in self._staging_dirs: self._staging_dirs.append(d)
         return d
+
+    def _is_task_owned(self, src: Path|str) -> bool:
+        # A source spelled as a shell expression names the work dir or node scratch:
+        # an input's path is known by the time a protocol runs.
+        if "$" in str(src) or not Path(src).is_absolute(): return True
+        own = [self.external_cwd, *(d.external for d in self._staging_dirs)]
+        return any(Path(src).is_relative_to(p) for p in own)
+
+    def _external_tmpdir(self) -> Path:
+        # Asked of the shell that starts the container, because an agent's setup
+        # commands may have moved it.
+        if self._tmpdir is None:
+            FLAG = "msm_tmpdir"
+            found = self._flagged_output(f'echo "{FLAG} ${{TMPDIR-/tmp}}"', FLAG)
+            self._tmpdir = Path(found[-1] if found else "/tmp")
+        return self._tmpdir
+
+    def _flagged_output(self, cmd: str, flag: str) -> list[str]:
+        res = self.external_shell.Exec(cmd, history=True)
+        lines = [line.strip() for line in res.out]
+        return [x[len(flag):].strip() for x in lines if x.startswith(flag)]
 
     def _tool_environment(self, image: str, **kw) -> Environment:
         container = replace(self._environment.container, **kw) if kw else self._environment.container
@@ -300,16 +324,13 @@ class ExecutionContext:
             f' | sed "s/^/{FLAG} /" || true'
         )
         try:
-            res = self.external_shell.Exec(probe, history=True)
+            lines = self._flagged_output(probe, FLAG)
         except Exception as e:
             Log.Warn(f"gpu detection failed: {e}")
             self._detected_gpus = []
             return []
         found: list[Size] = []
-        for line in res.out:
-            line = line.strip()
-            if not line.startswith(FLAG): continue
-            val = line[len(FLAG):].strip()
+        for val in lines:
             try:
                 found.append(Size.MB(float(val)))
             except ValueError:
@@ -358,14 +379,22 @@ class ExecutionContext:
             for b in (binds or [])
             if _probe.needs_relay or not isinstance(b, Mount)
         ]
+        writable_binds: list[tuple[Path|str, Path|str]] = []
         if _probe.needs_relay:
             container_ws = AgentPaths.WORK_ROOT
-            binds += [
-                ('${TMPDIR-"/tmp"}', '${TMPDIR-"/tmp"}'),
+            tmpdir = self._external_tmpdir()
+            own = [b for b in binds if self._is_task_owned(b[0])]
+            binds = [
+                *sorted(_binds),
                 (self.external_agent_home, AgentPaths.HOME_ROOT),
+                *(b for b in binds if b not in own),
+            ]
+            writable_binds = [
+                *own,
+                *((d.external, d.container) for d in self._staging_dirs),
+                (tmpdir, tmpdir),
                 (self.external_cwd, container_ws),
             ]
-            binds += sorted([(s, d) for s, d in _binds])
         else:
             assert not binds, (
                 f"a raw bind has no meaning without a container boundary, so name the "
@@ -385,6 +414,7 @@ class ExecutionContext:
             str(image_path),
             workdir = container_ws,
             binds = binds,
+            writable_binds = writable_binds,
             cache = self.external_agent_home/AgentPaths.CONTAINER_CACHE,
         )
         env.extra_args = extra_args
@@ -523,6 +553,8 @@ class ExecutionContext:
         Log.Info(f"binds:")
         for s, d in env.container.binds:
             Log.Info(f"    {s} -> {d}")
+        for s, d in env.container.writable_binds:
+            Log.Info(f"    {s} -> {d} (writable)")
         _container_start = f"{env.MakeRunCommand(local=use_cache)} {shell}"
         Log.Info(f"-> container start: [{_container_start}]")
         BREAK_LENGTH = 60

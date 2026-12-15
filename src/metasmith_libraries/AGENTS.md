@@ -130,7 +130,8 @@ represented by one fixed file. A tool that fetches by its own means goes in `EXE
 
 A task that runs in node-local scratch reads a private copy of every input, which the engine
 makes before the protocol starts. `context.Input(...)` returns the copy. Do not copy an input
-inside a protocol.
+inside a protocol, with one exception. A tool container sees its inputs read-only, so for a tool
+that must write into or beside its input, copy that input into the work folder first.
 
 Set `stage: link` on a data type that is too big to copy for every task. Its inputs are read in
 place at their source path, and a child type inherits the flag through `extends`. The flag does

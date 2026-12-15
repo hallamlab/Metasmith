@@ -901,10 +901,18 @@ Promotion and the twin therefore link through the spelling of the path that shar
 bind. A device comparison alone would call the link possible and then copy.
 
 **CAUTION** A linked product shares its inodes with the cache. A step that edited its input in
-place would corrupt the cached member for every later run. A container step binds its
-references read-only. A step under the mamba runtime has no such guard, so a transform must
-never write into an input. The probe's size check turns a truncated member into a miss, but an
-edit that keeps the size is still served.
+place would corrupt the cached member for every later run. Every mount is therefore read-only
+unless `ContainerDef.writable_binds` names it. A tool container may write to the work folder,
+`TMPDIR`, a staging folder the step asked for, and a mount whose source lies in one of the task's
+own folders or is spelled as a shell expression. The probe's size check turns a truncated member
+into a miss, but an edit that keeps the size is still served.
+
+The guard has three gaps, so a transform must still never write into an input:
+
+- A step under the mamba runtime or a native agent has no mounts.
+- The container that runs the protocol mounts the agent home writable, because promotion writes
+  through it.
+- An input that lies directly in `TMPDIR` shares its mount, and the writable one wins.
 
 **A product is whatever carries the canonical `<pos>-<item>-<branch>.<token>-<dtype><ext>` name**
 — a directory as readily as a file. `<token>` is the tail of the member key, or a lineage hash for

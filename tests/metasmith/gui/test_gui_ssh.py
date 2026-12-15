@@ -29,6 +29,10 @@ def _write(path, text):
     path.write_text(text)
 
 
+def test_no_test_reaches_the_real_config():
+    assert SshConfig().path != Path.home() / ".ssh" / "config"
+
+
 class TestParsing:
     def test_reads_hosts_and_keywords(self, cfg, cfg_path):
         _write(cfg_path, """

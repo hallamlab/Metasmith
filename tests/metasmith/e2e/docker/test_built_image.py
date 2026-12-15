@@ -8,7 +8,6 @@ recipe so it runs in seconds.
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 import tarfile
 import time as _real_time
@@ -65,21 +64,16 @@ def _cp(p):
     return ContextPath(local=p, external=p, container=p)
 
 
-@pytest.fixture(params=[Runtime.DOCKER, Runtime.APPTAINER], ids=lambda r: r.value)
-def runtime(request):
-    rt = request.param
-    if rt == Runtime.DOCKER:
-        request.getfixturevalue("docker_available")
-        if subprocess.run(["docker", "image", "inspect", BASE], capture_output=True).returncode != 0:
-            if subprocess.run(["docker", "pull", BASE], capture_output=True, timeout=600).returncode != 0:
-                pytest.skip(f"cannot obtain {BASE}")
-    elif shutil.which("apptainer") is None:
-        pytest.skip("apptainer not installed")
-    return rt
+@pytest.fixture
+def base_image(runtime):
+    if runtime != Runtime.DOCKER: return
+    if subprocess.run(["docker", "image", "inspect", BASE], capture_output=True).returncode != 0:
+        if subprocess.run(["docker", "pull", BASE], capture_output=True, timeout=600).returncode != 0:
+            pytest.skip(f"cannot obtain {BASE}")
 
 
 @pytest.fixture
-def case(tmp_path, monkeypatch, runtime):
+def case(tmp_path, monkeypatch, runtime, base_image):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(execution_mod, "time", _NoSleepTime())
     (tmp_path / "_metasmith").mkdir()

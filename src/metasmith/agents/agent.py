@@ -358,7 +358,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
                 runtime=self.runtime,
                 native=self.native,
                 rootfs=self.rootfs,
-                container=ContainerDef(binds=[
+                container=ContainerDef(writable_binds=[
                     (dev_src, Path(dev_target)),
                 ]),
             )
@@ -369,7 +369,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
                 rootfs=self.rootfs,
                 container=ContainerDef(
                     cache=Path("$AGENT_HOME")/AgentPaths.CONTAINER_CACHE,
-                    binds=[
+                    writable_binds=[
                         ("$(pwd -P)", Path("/ws")),
                         ("$AGENT_HOME", Path("/msm_home")),
                         ("$AGENT_HOME", Path(str(resolved_agent_home))),
@@ -382,7 +382,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
             _cmds = [
                 f"AGENT_HOME={resolved_agent_home}"
             ] + [
-                f"mkdir -p {p}" for p, _ in container.container.binds
+                f"mkdir -p {p}" for p, _ in container.container.writable_binds
             ]
             do_step("\n".join(_cmds))
             _phase("provisioning")
@@ -422,7 +422,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
                 container=ContainerDef(
                     cache=Path("$AGENT_HOME")/AgentPaths.CONTAINER_CACHE,
                     workdir=Path("/ws"),
-                    binds=[
+                    writable_binds=[
                         ("$(pwd -P)", Path("/ws")),
                         ("$AGENT_HOME", Path("/msm_home")),
                     ],

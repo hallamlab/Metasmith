@@ -18,7 +18,7 @@ def _dev_binds(env: Environment, src: str) -> str:
         image=env.image,
         runtime=env.runtime,
         native=env.native,
-        container=ContainerDef(binds=[(src, Path(DEV_TARGET))]),
+        container=ContainerDef(writable_binds=[(src, Path(DEV_TARGET))]),
     ).MakeBindsParam()
 
 

@@ -102,8 +102,7 @@ def test_container_runtime_issues_a_run_command(tmp_path, _bounce_ready):
 
     ctx.ExecWithEnv(env=image_dep, cmd="echo hello")
 
-    assert len(shell.calls) == 1
-    run_cmd = shell.calls[0]
+    _tmpdir_lookup, run_cmd = shell.calls
 
     expected_container = ctx.GetContainerModel(image_dep)
     expected_run = expected_container.MakeRunCommand(local=False)
@@ -195,9 +194,10 @@ def test_apptainer_runs_an_image_file_in_place(tmp_path, _bounce_ready):
 
     ctx.ExecWithEnv(env=image_dep, cmd="echo hello")
 
-    assert len(shell.calls) == 1, "an image file is neither probed in the store nor materialised"
-    assert shell.calls[0].startswith("apptainer exec ")
-    assert '"/hpc/home/containers/tool.sif" bash ' in shell.calls[0]
+    # An image file is neither probed in the store nor materialised.
+    _tmpdir_lookup, run = shell.calls
+    assert run.startswith("apptainer exec ")
+    assert '"/hpc/home/containers/tool.sif" bash ' in run
 
 
 def test_docker_loads_an_image_archive_before_running_it(tmp_path, _bounce_ready):
@@ -207,7 +207,7 @@ def test_docker_loads_an_image_archive_before_running_it(tmp_path, _bounce_ready
 
     ctx.ExecWithEnv(env=image_dep, cmd="echo hello")
 
-    assert 'docker load -q -i "/hpc/home/containers/tool.sif"' in shell.calls[0]
+    assert 'docker load -q -i "/hpc/home/containers/tool.sif"' in shell.calls[-1]
 
 
 class SucceedingShell(RecordingShell):

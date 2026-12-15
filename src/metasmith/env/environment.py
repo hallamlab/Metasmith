@@ -37,7 +37,9 @@ _CONTAINER_RUNTIMES = (Runtime.DOCKER, Runtime.APPTAINER)
 class ContainerDef:
     cache: Path = Path("./")
     workdir: Path|str|None = None
+    # Mounted read-only. What a container may write to is named in `writable_binds`.
     binds: list[tuple[Path|str, Path|str]] = field(default_factory=list)
+    writable_binds: list[tuple[Path|str, Path|str]] = field(default_factory=list)
 
 
 @dataclass
@@ -164,15 +166,26 @@ class Environment:
     def MakeBindsParam(self):
         if self.runtime == Runtime.MAMBA or self.native:
             return ""
-        binds = {str(d):str(s) for s, d in self.container.binds}
-        binds = [(s, d) for d, s in binds.items()]
+        # One mount per destination, and a writable one wins it.
+        read_only = {str(d): str(s) for s, d in self.container.binds}
+        writable = {str(d): str(s) for s, d in self.container.writable_binds}
+        # Apptainer mounts in the order given, so a parent has to precede what lies inside it.
+        depth = lambda x: len(Path(x[0].split(":")[0]).parts)
+        binds = sorted((read_only | writable).items(), key=depth)
         if len(binds)==0: return ""
         match self.runtime:
             case Runtime.DOCKER:
-                binds = [f'--mount type=bind,source="{src}",target="{dst}"' for src, dst in binds]
+                binds = [
+                    f'--mount type=bind,source="{src}",target="{dst}"' + ("" if dst in writable else ",readonly")
+                    for dst, src in binds
+                ]
                 binds = " ".join(binds)
             case Runtime.APPTAINER:
-                binds = [f'{src}:{dst}' for src, dst in binds]
+                # A destination that carries its own options (`dst:image-src=/`) takes no second set.
+                binds = [
+                    f'{src}:{dst}' + ("" if dst in writable or ":" in dst else ":ro")
+                    for dst, src in binds
+                ]
                 binds = f'--bind {",".join(binds)}'
             case _:
                 raise TypeError(f"unsupported runtime [{self.runtime}]")
@@ -372,7 +385,7 @@ class Environment:
                 image=self.image,
                 runtime=self.runtime,
                 native=self.native,
-                container=ContainerDef(binds=[
+                container=ContainerDef(writable_binds=[
                     ("$DEV_BIND_SRC", Path(dev_target)),
                 ]),
             ).MakeBindsParam()

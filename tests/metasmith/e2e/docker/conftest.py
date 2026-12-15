@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from metasmith.env import Runtime
+
 
 @pytest.fixture(scope="session")
 def docker_available():
@@ -16,6 +18,15 @@ def docker_available():
         pytest.fail("docker info did not answer within 60s")
     if result.returncode != 0:
         pytest.skip(f"Docker daemon not available: {result.stderr.strip()[:200]}")
+
+
+@pytest.fixture(params=[Runtime.DOCKER, Runtime.APPTAINER], ids=lambda r: r.value)
+def runtime(request):
+    if request.param == Runtime.DOCKER:
+        request.getfixturevalue("docker_available")
+    elif shutil.which("apptainer") is None:
+        pytest.skip("apptainer is not on PATH")
+    return request.param
 
 
 @pytest.fixture(scope="session")
