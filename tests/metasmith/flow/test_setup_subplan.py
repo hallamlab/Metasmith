@@ -16,7 +16,7 @@ from metasmith.models.workflow.setup import (
 from metasmith.testing import mock_transforms as mt
 from metasmith.testing.pool_fixtures import pool_backed
 
-from .conftest import _build_samples_lib, _build_transform_lib, _build_type_lib
+from .conftest import _build_samples_lib, _build_transform_lib, _build_type_lib, _resources
 
 _HEADER = """
 from pathlib import Path
@@ -253,10 +253,6 @@ def _processes(nf: str) -> dict[str, str]:
             if line == "}":
                 name = None
     return found
-
-
-def _resources(text: str) -> dict[str, str]:
-    return {b.split("'")[0]: b for b in text.split("withName: '")[1:]}
 
 
 def _compiled(task: WorkflowTask, home: Path, monkeypatch, run_pulls: bool) -> tuple[WorkflowTask, dict]:

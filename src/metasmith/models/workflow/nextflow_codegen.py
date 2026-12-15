@@ -195,13 +195,11 @@ def DownloadSteps(plan) -> list:
 # a preset retries a failed step once and then ignores it. A pull that fails must stop
 # the run instead: every step that reads its env waits on it (`Orchestrator.after`),
 # and an ignored pull would end the run with those steps never started. `finish` lets
-# the downloads already running complete. A pull is never resumed, because only the
-# store can say an image is still there: the launch checks the store and names the
+# the downloads already running complete. The launch checks the store and names the
 # pulls to run in PULLS_FILE. How many fetch at once is pullContainer's to cap, since
 # each pull is a process of its own.
 PULL_RESOURCES = [
     "errorStrategy = { task.attempt < 2 ? 'retry' : 'finish' }",
-    "cache = false",
 ]
 
 # Written by each launch: the orders of the pull steps whose image is missing from the
@@ -785,6 +783,9 @@ def prepare_nextflow(task, context: NextflowGenContext):
         if step.order in pull_orders:
             src_res += PULL_RESOURCES
             pulled_images[str(step.order)] = _pulled_images(step)
+        # The launch passes -resume, which would replay a step our own cache refuses.
+        if not step.transform.cacheable:
+            src_res.append("cache = false")
         resources[process_name] = src_res
         src_process.append(src)
         if len(used_archetypes)>0:

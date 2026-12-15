@@ -21,6 +21,8 @@ from shapely.geometry.polygon import orient
 from shapely.ops import transform as shp_transform
 from pyproj import Transformer
 from .moment import parse, window, pick_edition, iso_range, covers, years, NoDataAtTime
+from .keep import keep
+from .stack import s2_boa_offsets
 
 warnings.filterwarnings("ignore")
 
@@ -201,9 +203,7 @@ def s2_offsets(item):
         return {}
     if item.id not in _s2off:
         x = S.get(pc_sign(item.assets["product-metadata"].href), timeout=60).text
-        band = {i: "B%02d" % int(b[1:]) if b[1:].isdigit() else b
-                for i, b in re.findall(r'bandId="(\d+)" physicalBand="(B\w+)"', x)}
-        off = {band[i]: int(v) for i, v in re.findall(r'<BOA_ADD_OFFSET band_id="(\d+)">(-?\d+)<', x)}
+        off = s2_boa_offsets(x)
         if not off:
             raise ValueError(f"baseline >= 04.00 but no BOA_ADD_OFFSET in {item.id} product metadata")
         _s2off[item.id] = off
@@ -326,6 +326,7 @@ def _a_s2(aoi):
     f = stats(ndvi, "s2_ndvi"); f.update(stats(ndwi, "s2_ndwi"))
     f.update({"s2_red_reflect_mean": round(float(red.mean()), 4),
               "s2_eo_cloud_cover_pct": i.properties.get("eo:cloud_cover")})
+    keep("sentinel2_l2a", i, aoi)
     return f, pc_meta(i, 10)
 
 def _a_landsat_st(aoi):
@@ -334,12 +335,14 @@ def _a_landsat_st(aoi):
     a = i.assets["lwir11"]
     rb = a.extra_fields["raster:bands"][0]
     arr = read_window(a.href, aoi["bbox"], aoi["geom"])
+    keep("landsat_c2l2_st", i, aoi)
     return stats(arr, "lst_k", scale=rb["scale"], offset=rb["offset"], nd=2), pc_meta(i, 30)
 
 def _a_dem(aoi):
     it = pc_item("cop-dem-glo-30", aoi["bbox"], limit=4)
     if not it: raise LookupError("no scene in the catalogue covers this AOI in the search window")
     i, arr = read_best(it, "data", aoi)
+    keep("cop_dem_glo30", i, aoi)
     f = stats(arr, "elev_m", nd=1)
     v = arr.astype("f8").filled(np.nan)
     if v.shape[0] > 2 and v.shape[1] > 2:
@@ -459,6 +462,7 @@ def _a_s1rtc(aoi):
     a = read_window(i.assets["vv"].href, aoi["bbox"], aoi["geom"]).astype("f8")
     v = a.compressed(); v = v[v > 0]
     if not v.size: raise LookupError("no valid pixels")
+    keep("sentinel1_rtc", i, aoi)
     # backscatter is averaged as linear power, then converted; a mean of dB is a geometric mean
     db = 10 * np.log10(v)
     return {"s1_vv_db_mean": round(float(10 * np.log10(v.mean())), 2),
@@ -494,6 +498,7 @@ def _a_nrcan_dem(aoi):
     if not it: raise LookupError("no scene in the catalogue covers this AOI in the search window")
     i = it[0]
     arr = read_window(i.assets["dtm"].href, aoi["bbox"], aoi["geom"], sign=False)
+    keep("mrdem_30", i, aoi)
     return stats(arr, "mrdem_dtm_elev_m", nd=1), {"obs_date": "n/a", "res_m": 30, "item": f"{i.id}/dtm",
                                                   "release": "mrdem-30", "url": NRCAN + "/search"}
 

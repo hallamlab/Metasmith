@@ -386,6 +386,7 @@ TransformInstance(
     protocol=protocol,
     model=model,
     group_by=image,
+    cacheable=False,
 )
 '''
     }

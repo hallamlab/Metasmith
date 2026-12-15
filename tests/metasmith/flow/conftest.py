@@ -78,6 +78,10 @@ _MOCK_TYPE_PROPERTIES: dict[str, set[str]] = {
 }
 
 
+def _resources(text: str) -> dict[str, str]:
+    return {b.split("'")[0]: b for b in text.split("withName: '")[1:]}
+
+
 def _build_type_lib(out_path: Path, names: Iterable[str] | None = None, extra: dict[str, set[str]] | None = None) -> Path:
     types = DataTypeLibrary()
     selected = list(names) if names is not None else list(_MOCK_TYPE_PROPERTIES)

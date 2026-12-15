@@ -6,16 +6,17 @@ model = Transform()
 image = model.AddRequirement(lib.GetType("env::geoquery.env"))
 aois  = model.AddRequirement(lib.GetType("geoquery::aois"))
 table = model.AddProduct(lib.GetType("geoquery::mrdem_30_table"))
+images = model.AddProduct(lib.GetType("geoquery::mrdem_30_images"))
 SOURCE = '{"adapter": "mrdem_30"}'
 
 
 def protocol(context: ExecutionContext):
     a, o = context.Input(aois), context.Output(table)
-    context.ExecWithEnv(env=image, cmd=f"python -m geoquery.fetch --aois {a.container} --source '{SOURCE}' --out {o.container}")
-    return ExecutionResult(manifest=[{table: o.local}], success=o.local.exists())
+    context.ExecWithEnv(env=image, cmd=f"python -m geoquery.fetch --aois {a.container} --source '{SOURCE}' --out {o.container} --images {context.Output(images).container}")
+    return ExecutionResult(manifest=[{table: o.local, images: context.Output(images).local}], success=o.local.exists() and context.Output(images).local.is_dir())
 
 
 TransformInstance(
     protocol=protocol, model=model, group_by=aois,
-    resources=Resources(cpus=1, memory=Size.GB(2), duration=Duration(minutes=30)),
+    resources=Resources(cpus=1, memory=Size.GB(2), duration=Duration(minutes=60)),
 )

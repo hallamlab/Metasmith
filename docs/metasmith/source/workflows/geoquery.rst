@@ -33,6 +33,102 @@ The steps run in the ``quay.io/hallamlab/geoquery`` image, so the worker needs t
 Apptainer runtime. The ``local`` Nextflow preset runs 4 steps at once. Wall time depends mostly on
 how fast the host starts containers, because each fetch lane starts about three.
 
+Load the results into PostGIS
+============================================================
+
+The ``geoquery_to_postgis`` template makes the same dataset, adds the images behind five of the
+sources, and loads everything into a PostGIS database that already runs. It has 78 steps. Give
+three files, the last two with the AOI table as their parent:
+
+- ``geoquery::aoi_table``: the AOI table, as above.
+- ``geoquery::postgis_connection``: where to load, one ``KEY=VALUE`` per line.
+- ``geoquery::run_label``: one line that names this run in the database. Use letters, digits, dots,
+  dashes and underscores.
+
+Prepare the database once. It needs PostgreSQL 15 or later and PostGIS 3.
+
+1. Create the tables in an empty database, as its owner. The file is
+   ``research/geospatial_query/geoquery/postgis_tables.sql`` in the Metasmith repository.
+
+   .. code-block:: console
+
+       $ psql -v ON_ERROR_STOP=1 -d <database> -f postgis_tables.sql
+
+2. Make a login for the load. It needs only these rights.
+
+   .. code-block:: sql
+
+       GRANT SELECT, INSERT ON site, area, dataset, metric, metric_value, file_asset,
+         raster_tile, spatial_ref_sys TO <login>;
+
+3. Write the password to a PostgreSQL password file on the machine that runs the worker. Run
+   ``chmod 600`` on it. The line is ``<host>:<port>:<database>:<login>:<password>``.
+
+4. Write the connection file. It names the password file and never holds the password.
+
+   .. code-block:: text
+
+       PGHOST=db.example.org
+       PGPORT=5432
+       PGDATABASE=geo
+       PGUSER=<login>
+       PGPASSFILE=/home/me/.pgpass
+       SITE_CODE=my_site
+       ARCHIVE=/data/geoquery_archive
+
+``SITE_CODE`` groups the AOIs in the database. ``ARCHIVE`` is a folder on the worker's machine. The load
+copies the dataset to ``<ARCHIVE>/<run label>/``, and the database stores the address of each image file
+there, so keep that folder. Both paths are absolute. ``PGPORT`` and ``PGSSLMODE`` are optional. On
+macOS, ``localhost`` in a step is Docker's virtual machine and not your Mac. Give the Mac's network
+address for a database on the same machine.
+
+Build the inputs as in the `tutorial <../tutorials/geoquery.html>`_, with the two extra files:
+
+.. code-block:: python
+
+    table = givens.Add(aois, case.sample_type, name=f"{aois.stem}/aoi_table")
+    givens.Add(Path("connection.txt").resolve(), "geoquery::postgis_connection",
+               name=f"{aois.stem}/connection.txt", parents=[table])
+    givens.Add(Path("run_label.txt").resolve(), "geoquery::run_label",
+               name=f"{aois.stem}/run_label.txt", parents=[table])
+
+What the load stores:
+
+- Every AOI shape and every metric value.
+- The images the metrics of ``sentinel2_l2a``, ``landsat_c2l2_st``, ``sentinel1_rtc``, ``cop_dem_glo30`` and
+  ``mrdem_30`` come from, cut to the AOI's bounding box. Each is linked to the dataset that holds its
+  metrics. The files are also in the published dataset, under ``rasters/``.
+- A receipt of the row counts, under ``results/geoquery-load_receipt/``.
+
+The load is one transaction. It saves everything or nothing.
+
+- The load runs on every launch. The same dataset under the same label adds no rows.
+- A new label adds a second complete copy. With the same AOIs and sources, a new label loads the
+  dataset Metasmith already cached. It does not fetch the sources again.
+
+A load that cannot finish marks the run failed and leaves the database as it was. The step's log
+gives the reason:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Message
+     - What to do
+   * - ``PGPASSFILE is not a file on this host``
+     - Correct the path in the connection file.
+   * - ``password authentication failed`` or ``connection refused``
+     - Correct the password file or the address, then launch again.
+   * - ``the archive already holds a different dataset under this run label``, or ``this run code is
+       already stored with other values`` or ``other files``
+     - The label belongs to an earlier run with different results. Use a new label.
+   * - ``already stored with another shape``
+     - An AOI of this name has another outline in the database. Rename the AOI or use another
+       ``SITE_CODE``. The load never redraws a stored AOI.
+   * - ``a file address of this run already belongs to run``
+     - Another label stored files at this address. Use a new label.
+
+An image that a source does not deliver is missing from the dataset and does not fail the run.
+
 Tutorials
 ============================================================
 

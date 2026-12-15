@@ -22,11 +22,6 @@ FULL_VER="$(_compute_full_ver)"
 DOCKER_TAG="${FULL_VER//+/-}"
 DOCKER_IMAGE=quay.io/$DEV_USER/$NAME
 
-# Refuse to publish or convert an image whose bundled relay binaries are
-# stubs. Bug shipped in 0.18.4 where the Dockerfile happily COPYed 28-byte
-# "#!/bin/sh\necho 'stub relay'" placeholders left over in main/relay_agent/
-# target/ because the --update_container chain skips -br. Set
-# MSM_SKIP_RELAY_CHECK=1 to override (e.g. emergency linux-only patch).
 _assert_relay_versions() {
     local want bad="" tgt
     want="MSM_RELAY_VERSION=$(cat "$HERE/src/metasmith/version.txt");"
@@ -39,6 +34,11 @@ _assert_relay_versions() {
     return 1
 }
 
+# Refuse to publish or convert an image whose bundled relay binaries are
+# stubs. Bug shipped in 0.18.4 where the Dockerfile happily COPYed 28-byte
+# "#!/bin/sh\necho 'stub relay'" placeholders left over in main/relay_agent/
+# target/ because the --update_container chain skips -br. Set
+# MSM_SKIP_RELAY_CHECK=1 to override (e.g. emergency linux-only patch).
 _assert_real_relays() {
     [ -n "$MSM_SKIP_RELAY_CHECK" ] && {
         echo "MSM_SKIP_RELAY_CHECK set — skipping relay binary check"
@@ -829,7 +829,8 @@ case $1 in
         # The relay's race tests (concurrent starts, a dying or stalled watcher) live with the crate.
         CARGO=$(command -v cargo || echo $HOME/.cargo/bin/cargo)
         if [ -x "$CARGO" ]; then
-            (cd $HERE/src/bash_relay && $CARGO test --release -q) || exit $?
+            # -br builds as root and owns the crate's own target folder.
+            (cd $HERE/src/bash_relay && MSM_ENGINE_VERSION=$VER CARGO_TARGET_DIR=$HOME/.cache/metasmith/relay-test-target $CARGO test --release -q) || exit $?
         else
             echo "WARNING: cargo not found, so src/bash_relay/tests did not run"
         fi

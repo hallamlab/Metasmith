@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from metasmith.constants import AgentPaths
+from metasmith.models.workflow.nextflow_codegen import NextflowProcessName
 from metasmith.testing.contract_runtime import ContractRuntime
 
 from tests.metasmith.flow.conftest import (
+    _resources,
     BuiltPlan,
     build_batched_plan,
     build_mixed_cacheability_plan,
@@ -35,6 +39,14 @@ def test_c1_non_cacheable_in_middle_chain(tmp_path, monkeypatch):
     assert flags == [True, False, True], (
         f"mixed_cacheability builder did not yield T-F-T cacheable flags: {flags}"
     )
+
+    blocks = _resources((compiled.workspace / AgentPaths.NXF_RES).read_text())
+    replayed = ["cache = false" not in blocks[NextflowProcessName(s.order, s.transform.name)]
+                for s in compiled.task.plan.steps]
+    assert replayed == flags, "-resume must not replay a step the cache refuses"
+
+    manifest = json.loads((compiled.workspace / AgentPaths.ENV_MANIFEST).read_text())
+    assert "pulls" not in manifest, "an uncacheable step is not an image pull"
 
 
 def test_c2_re_run_only_cacheable_hits(tmp_path, virtual_runtime):

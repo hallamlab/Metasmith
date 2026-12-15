@@ -2,8 +2,9 @@
 """Write one fetch lane per row of the geoquery adapter package's sources.tsv, and its type.
 
 Each lane runs once per AOI table and fetches every AOI from its one source in a batch. It makes
-`geoquery::<source>_table`, which extends `geoquery::source_table`. The `source` property keeps
-the 74 types distinct. The `family` property is for labelling only: nothing in planning reads it.
+`geoquery::<source>_table`, which extends `geoquery::source_table`. A row with `images` set to yes
+also makes `geoquery::<source>_images`, which extends `geoquery::source_images`: the folder of images
+its metrics come from. The `source` property keeps the types distinct. The `family` property is for labelling only: nothing in planning reads it.
 
 Run it after a row joins, leaves or changes, then `dev/libraries.sh -bm`:
 
@@ -33,18 +34,18 @@ model = Transform()
 image = model.AddRequirement(lib.GetType("env::geoquery.env"))
 aois  = model.AddRequirement(lib.GetType("geoquery::aois"))
 table = model.AddProduct(lib.GetType("geoquery::{source}_table"))
-SOURCE = '{{"adapter": "{source}"}}'
+{images_product}SOURCE = '{{"adapter": "{source}"}}'
 
 
 def protocol(context: ExecutionContext):
     a, o = context.Input(aois), context.Output(table)
-    context.ExecWithEnv(env=image, cmd=f"python -m geoquery.fetch --aois {{a.container}} --source '{{SOURCE}}' --out {{o.container}}")
-    return ExecutionResult(manifest=[{{table: o.local}}], success=o.local.exists())
+    context.ExecWithEnv(env=image, cmd=f"python -m geoquery.fetch --aois {{a.container}} --source '{{SOURCE}}' --out {{o.container}}{images_flag}")
+    return ExecutionResult(manifest=[{{table: o.local{images_entry}}}], success=o.local.exists(){images_check})
 
 
 TransformInstance(
     protocol=protocol, model=model, group_by=aois,
-    resources=Resources(cpus=1, memory=Size.GB({memory_gb}), duration=Duration(minutes=30)),
+    resources=Resources(cpus=1, memory=Size.GB({memory_gb}), duration=Duration(minutes={minutes})),
 )
 '''
 
@@ -54,6 +55,21 @@ TYPE = '''  {source}_table:
     properties:
       source: {source}
       family: "{family}"
+'''
+
+
+IMAGES = {
+    "images_product": 'images = model.AddProduct(lib.GetType("geoquery::{source}_images"))\n',
+    "images_flag": " --images {context.Output(images).container}",
+    "images_entry": ", images: context.Output(images).local",
+    "images_check": " and context.Output(images).local.is_dir()",
+}
+
+IMAGES_TYPE = '''  {source}_images:
+    extends:
+    - source_images
+    properties:
+      source: {source}
 '''
 
 
@@ -68,14 +84,16 @@ def main():
     keep = set()
     for r in sources:
         path = LANES / f"fetch_{r['source']}.py"
-        path.write_text(LANE.format(source=r["source"], memory_gb=r["memory_gb"]))
+        images = {k: v.replace("{source}", r["source"]) if r["images"] == "yes" else "" for k, v in IMAGES.items()}
+        path.write_text(LANE.format(source=r["source"], memory_gb=r["memory_gb"], minutes=60 if r["images"] == "yes" else 30, **images))
         keep.add(path)
     for path in LANES.glob("fetch_*.py"):
         if path not in keep and path.read_text().startswith(BANNER):
             path.unlink()
     text = TYPES_YML.read_text()
     head = text.split(MARKER)[0].rstrip("\n") + "\n"
-    TYPES_YML.write_text(head + MARKER + "".join(TYPE.format(**r) for r in sources))
+    types = "".join(TYPE.format(**r) + (IMAGES_TYPE.format(**r) if r["images"] == "yes" else "") for r in sources)
+    TYPES_YML.write_text(head + MARKER + types)
     print(f"{len(sources)} lanes in {LANES}")
 
 

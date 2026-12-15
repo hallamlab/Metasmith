@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Iterable, Sequence
@@ -225,7 +226,8 @@ def _search(info, payload: dict) -> dict:
     """
     from .solver_engine import CallEngine
 
-    key = hashlib.sha256(f"{info.path}\0{json.dumps(payload, sort_keys=True)}".encode()).hexdigest()
+    settings = {k: v for k, v in os.environ.items() if k.startswith("MSM_SOLVER_")}
+    key = hashlib.sha256(json.dumps([str(info.path), settings, payload], sort_keys=True).encode()).hexdigest()
     hit = _REPLIES.get(key)
     if hit is None:
         hit = _REPLIES[key] = CallEngine(info, "solve", payload)

@@ -1,7 +1,7 @@
 """Every adapter spec, deduplicated, joined to its family and observation type."""
 import csv, importlib
 from pathlib import Path
-from . import pipeline as P
+from . import keep, pipeline as P
 
 LANES = ["adapters_health_env", "adapters_census", "adapters_physical",
          "adapters_infrastructure", "adapters_s2signature", "adapters_embeddings"]
@@ -15,6 +15,9 @@ def _tsv(name, key):
 
 SOURCES = _tsv("sources.tsv", "source")
 UNITS = {k: r["SI_unit"] for k, r in _tsv("feature_units.tsv", "feature").items()}
+
+
+assert keep.ASSETS.keys() == {s for s, r in SOURCES.items() if r["images"] == "yes"}, "sources.tsv and keep.ASSETS name different image sources"
 
 
 def specs():

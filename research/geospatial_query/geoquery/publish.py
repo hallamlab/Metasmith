@@ -45,16 +45,19 @@ def _sha256(p: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def ledger_row(out: Path, rel: str, stem: str, product: str, source: str) -> dict:
+    dst = out / rel
+    return dict(path=rel, stem=stem, product=product, source=source, bytes=dst.stat().st_size, sha256=_sha256(dst))
+
+
 def publish(aoi_table: Path, aois: Path, tables: list[Path], integrated: dict[str, Path], gaps_csv: Path,
             out: Path, name: str, image: str, produced: date):
     out.mkdir(parents=True, exist_ok=True)
     ledger = []
 
     def record(rel: str, stem: str, product: str, source: str):
-        dst = out / rel
-        assert dst.stat().st_size > 0, f"zero-byte output {rel}"
-        ledger.append(dict(path=rel, stem=stem, product=product, source=source,
-                           bytes=dst.stat().st_size, sha256=_sha256(dst)))
+        assert (out / rel).stat().st_size > 0, f"zero-byte output {rel}"
+        ledger.append(ledger_row(out, rel, stem, product, source))
 
     def put(src: Path, rel: str, stem: str, product: str):
         (out / rel).parent.mkdir(parents=True, exist_ok=True)

@@ -42,6 +42,7 @@ AUTHORS = (
     "gpr_table_from_assembly",
     "annotation_table_from_assembly",
     "geoquery_from_aoi_table",
+    "geoquery_to_postgis",
 )
 
 BLOCKED = {

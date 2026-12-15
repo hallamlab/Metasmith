@@ -1,7 +1,7 @@
 """One source over every AOI, one table out: a row per AOI x feature found, a status row per AOI without."""
 import argparse, json, os, re, time, concurrent.futures as cf
 import pandas as pd
-from . import pipeline as P
+from . import keep, pipeline as P
 from .registry import SOURCES, UNITS, specs
 
 COLUMNS = ["aoi", "query_time", "source", "observation_type", "time", "feature", "class", "family", "value",
@@ -13,6 +13,8 @@ TRANSIENT = re.compile(r"429|Too Many Requests|[Tt]imeout|timed out|HTTP 5\d\d|5
 BACKOFF_S = (15, 60, 180)
 # inside fetch_source's 30-minute limit: a stalled API (Overpass) must cost its AOIs, not the run
 DEADLINE_S = 20 * 60
+# then the images, inside the 60-minute limit of a lane that keeps them
+IMAGES_S = 30 * 60
 
 
 def records(v):
@@ -81,11 +83,15 @@ def main():
     ap.add_argument("--aois", required=True)
     ap.add_argument("--source", required=True, help="JSON file or string: {\"adapter\": name}")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--images", help="folder for the images the metrics come from; not kept without it")
     a = ap.parse_args()
     spec = json.load(open(a.source)) if os.path.exists(a.source) else json.loads(a.source)
-    t = fetch(P.load_aois(a.aois), spec["adapter"], int(os.environ.get("NWORK", 4)))
+    nwork = int(os.environ.get("NWORK", 4))
+    t = fetch(P.load_aois(a.aois), spec["adapter"], nwork)
     t.to_csv(a.out, index=False)
     print(f"{spec['adapter']}: {t.status.value_counts().to_dict()} -> {a.out}", flush=True)
+    if a.images:
+        keep.save(a.images, nwork, IMAGES_S)
     os._exit(0)  # do not wait on threads still stuck in a stalled request
 
 
