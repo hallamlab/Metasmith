@@ -18,7 +18,7 @@ RUN old_umask=`umask` \
 
 # Singularity uses tini, but raises warnings
 # we set it up here correctly for singularity
-ADD ./lib/tini /tini
+RUN ln -s /usr/bin/tini /tini
 
 # singularity doesn't use the -s flag, and that causes warnings.
 # -g kills process group on ctrl+C
@@ -34,10 +34,13 @@ RUN apt-get update \
 # create conda env from yaml config
 COPY ./envs/metasmith/base.yml /opt/base.yml
 # use an external cache for solved environments and install packages
-RUN --mount=type=cache,target=/opt/conda/pkgs \
-    mamba env create -n ${CONDA_ENV} -f /opt/base.yml
+# one cache per architecture, since the package names do not carry it
+# one thread each, because mamba hangs under the emulation that builds arm64
+ARG TARGETARCH
+RUN --mount=type=cache,id=conda-pkgs-${TARGETARCH},target=/opt/conda/pkgs \
+    MAMBA_EXTRACT_THREADS=1 MAMBA_DOWNLOAD_THREADS=1 mamba env create -n ${CONDA_ENV} -f /opt/base.yml
 # add bins to PATH so that the env appears "active"
-ENV PATH=/opt/conda/envs/${CONDA_ENV}/bin:/app:/opt/globusconnectpersonal-latest:$PATH
+ENV PATH=/opt/conda/envs/${CONDA_ENV}/bin:/app:$PATH
 
 # install src
 # .whl instead of the sdist: the sdist needs pip build-isolation to fetch
@@ -46,7 +49,6 @@ ENV PATH=/opt/conda/envs/${CONDA_ENV}/bin:/app:/opt/globusconnectpersonal-latest
 COPY ./dist/*.whl /opt/
 RUN pip install /opt/*.whl
 
-COPY ./lib/globusconnectpersonal-latest /opt/globusconnectpersonal-latest
 COPY ./src/bash_relay/target/x86_64-unknown-linux-musl/release/msm_relay /app/msm_relay.x86_64-linux
 COPY ./src/bash_relay/target/aarch64-unknown-linux-musl/release/msm_relay /app/msm_relay.arm64-linux
 COPY ./src/bash_relay/target/x86_64-apple-darwin/release/msm_relay /app/msm_relay.x86_64-darwin

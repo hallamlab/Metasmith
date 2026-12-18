@@ -52,6 +52,8 @@ def test_geoquery_runs_on_a_docker_agent_without_docker(tmp_path, request, metas
     )
     request.addfinalizer(lambda: subprocess.run("./relay/msm_relay stop", shell=True, cwd=worker.home.GetPath()))
     worker.Deploy()
+    mark = Path(worker.home.GetPath()) / "task_cache/journal_mode"
+    assert mark.exists() == (sys.platform == "darwin")
 
     givens = worker.PoolGivens()
     givens.Add(aoi, case.sample_type, name="site/aoi_table")
@@ -78,7 +80,11 @@ def test_geoquery_runs_on_a_docker_agent_without_docker(tmp_path, request, metas
         ["normalise_aois", "aggregate", "publish"] + [f"fetch_{s}" for s in SOURCES]
     )
 
-    (row,) = csv.DictReader((Path(result["run_dir"]) / "lineage.csv").open())
+    rows = list(csv.DictReader((Path(result["run_dir"]) / "lineage.csv").open()))
+    # A source that keeps its images ends a second row there, since this template publishes none.
+    finished = [r for r in rows if r["geoquery::dataset"]]
+    assert len(finished) == 1, rows
+    (row,) = finished
     assert row["geoquery::aoi_table"] == str(aoi)
     # The mock publish copies each table it was handed into the dataset.
     dataset = Path(row["geoquery::dataset"])

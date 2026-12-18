@@ -51,27 +51,11 @@ def image_exists(tag: str, relay: str) -> bool:
     return result.returncode == 0 and result.stdout.strip() == relay
 
 
-def _ensure_lib() -> None:
-    tini = LIB / "tini"
-    if not tini.exists():
-        Log.Info("downloading tini v0.19.0")
-        subprocess.run(
-            ["wget", "-q", "https://github.com/krallin/tini/releases/download/v0.19.0/tini", "-O", str(tini)],
-            check=True,
-        )
-        os.chmod(tini, 0o755)
-    globus = LIB / "globusconnectpersonal-latest"
-    if not globus.exists():
-        globus.mkdir()
-        (globus / "README").write_text("stub for testing")
-
-
 def stage_build_context(dest: Path) -> None:
     shutil.copytree(PACKAGE, dest / "src/metasmith", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for name in ["setup.py", "pyproject.toml", "README.md", "LICENSE", ".dockerignore"]:
         shutil.copy2(REPO_ROOT / name, dest / name)
     shutil.copytree(REPO_ROOT / "envs/metasmith", dest / "envs/metasmith")
-    shutil.copytree(LIB, dest / "lib", ignore=shutil.ignore_patterns(".*.lock"))
     for target in RELAY_TARGETS:
         staged = _relay_path(dest, target)
         staged.parent.mkdir(parents=True)
@@ -94,7 +78,6 @@ def build_docker_image() -> str:
             return tag
 
         Log.Info(f"building Docker image [{tag}] with {relay} relays")
-        _ensure_lib()
         with tempfile.TemporaryDirectory(prefix="msm_image_") as tmp:
             stage = Path(tmp)
             stage_build_context(stage)

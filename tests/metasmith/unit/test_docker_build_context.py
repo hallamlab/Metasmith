@@ -11,11 +11,7 @@ def _tree_status():
     ).stdout
 
 
-def test_the_staged_context_hashes_like_the_checkout_and_leaves_it_untouched(tmp_path, monkeypatch):
-    lib = tmp_path / "lib"
-    lib.mkdir()
-    (lib / "tini").write_text("")
-    monkeypatch.setattr(docker_builder, "LIB", lib)
+def test_the_staged_context_hashes_like_the_checkout_and_leaves_it_untouched(tmp_path):
     before = _tree_status()
 
     docker_builder.stage_build_context(tmp_path / "stage")

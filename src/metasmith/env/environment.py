@@ -54,6 +54,9 @@ class Environment:
     native: bool = False
     container: ContainerDef = field(default_factory=ContainerDef)
     rootfs: Rootfs = Rootfs.AUTO
+    # Tool images are published for amd64 only. None leaves the choice to docker, which takes
+    # the host's own architecture: the agent image, whose JVM deadlocks under Rosetta.
+    platform: str|None = "linux/amd64"
     # Site override for the GPU flags below. Some hosts need more than the
     # runtime's own switch to actually expose a device -- WSL2 is the live
     # example: apptainer's `--nv` library discovery misses the driver stack
@@ -151,13 +154,16 @@ class Environment:
         args = ' --mksquashfs-args "-no-fragments"' if no_fragments else ""
         return f"apptainer build --force{args} {sif} {self._get_image()}"
 
+    def _platform_arg(self) -> str:
+        return f"--platform={self.platform}" if self.platform else ""
+
     def MakePullCommand(self):
         image = self._get_image()
         match self.runtime:
             case Runtime.APPTAINER:
                 return f"{self.runtime.value} pull {self.GetLocalPath()} {image}"
             case Runtime.DOCKER:
-                return f"{self.runtime.value} pull --platform=linux/amd64 {image}"
+                return " ".join(x for x in (self.runtime.value, "pull", self._platform_arg(), image) if x)
             case Runtime.MAMBA:
                 return ""
             case _:
@@ -216,7 +222,7 @@ class Environment:
                 # leaves nothing to find it by. The label is that handle:
                 # `docker ps --filter label=msm.run=<token>`. Not `--name` --
                 # a retry would collide with a predecessor still dying.
-                others = ['--platform=linux/amd64', '--rm', '-u $(id -u):$(id -g)', '--network=host', '-e TMPDIR=${TMPDIR-"/tmp"}', f'--label {AgentPaths.RUN_LABEL}=${{{AgentPaths.RUN_TOKEN_ENV}:-}}', '--entrypoint=""']
+                others = [self._platform_arg(), '--rm', '-u $(id -u):$(id -g)', '--network=host', '-e TMPDIR=${TMPDIR-"/tmp"}', f'--label {AgentPaths.RUN_LABEL}=${{{AgentPaths.RUN_TOKEN_ENV}:-}}', '--entrypoint=""']
                 workdir = f'--workdir="{self.container.workdir}"' if self.container.workdir is not None else ''
                 run = 'run'
                 if self.is_artifact:
@@ -402,7 +408,7 @@ class Environment:
                     echo "bootstrap called from container, bouncing to external [$@]"
                     REL_CWD=$(realpath --relative-to="{AgentPaths.CONTAINER_HOME_ROOT}" $CWD)
                     CMD="{AgentPaths.to_bootstrap(Path('$AGENT_HOME'))} $@ $AGENT_HOME/$REL_CWD"
-                    /app/msm_relay.x86_64-linux --io {AgentPaths.to_relay(AgentPaths.CONTAINER_HOME_ROOT).parent}/$HOST_NAME bounce "$CMD"
+                    /app/msm_relay.$(uname -m | sed s/aarch64/arm64/)-linux --io {AgentPaths.to_relay(AgentPaths.CONTAINER_HOME_ROOT).parent}/$HOST_NAME bounce "$CMD"
                     exit
                 fi
 

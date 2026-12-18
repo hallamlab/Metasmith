@@ -53,12 +53,14 @@ def test_every_shipping_build_checks_the_engine_stage(verb):
     )
 
 
-@pytest.mark.parametrize("verb", ["-ud", "-bs"])
+@pytest.mark.parametrize("verb", ["-ud", "-udc", "-bs"])
 def test_every_publishing_step_checks_the_engine_inside_the_image(verb):
     text = DEV_SH.read_text(encoding="utf-8")
     arm = re.search(rf"^    \{verb}\).*?(?=^    -|\A\Z)", text, re.S | re.M)
     assert arm is not None, f"dev.sh has no [{verb}] arm any more"
-    assert "_assert_engine_in_image" in arm.group(0), (
+    guard = re.search(r"^_assert_images\(\).*?^\}", text, re.S | re.M)
+    assert guard is not None, "dev.sh has no _assert_images any more"
+    assert "_assert_images" in arm.group(0) and "_assert_engine_in_image" in guard.group(0), (
         f"dev.sh {verb} no longer runs _assert_engine_in_image; a published"
         " image whose engine cannot execute is indistinguishable from a good"
         " one until someone times a plan"

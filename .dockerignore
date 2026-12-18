@@ -4,7 +4,6 @@
 # build from their own directory and are unaffected.
 **
 !/envs
-!/lib
 !/src/metasmith
 !/src/bash_relay
 !/dist

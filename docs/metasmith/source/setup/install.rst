@@ -84,7 +84,6 @@ along with nearly all of their dependencies. Containers are "pulled" as "images"
     :caption: Terminal
 
     $ docker run \
-        --platform=linux/amd64 \
         -it --rm \
         -u $(id -u):$(id -g) \
         --mount type=bind,source="${TMPDIR-/tmp}",target="/tmp" \

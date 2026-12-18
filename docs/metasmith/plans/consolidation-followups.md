@@ -210,6 +210,27 @@ limit the host size does not set, so a wide fan-out of light steps, such as geoq
 fetches, runs 4 at a time from the GUI. The driver passes `queueSize: 16`. The first move is to
 size `queueSize` from the host like `cpus`.
 
+**The first step on a docker agent counts the image pull against its time limit.** On Docker
+Desktop for Mac, the first run pulled `quay.io/hallamlab/geoquery:0.26.6` (2.3 GB) inside the
+first step, ran past its 10-minute limit and exited 143 with `process hasn't exited`. The run
+passed once the image was pulled by hand. The first move is to pull each step image the plan
+names at Deploy or staging, outside any step's clock.
+
+**A step container outlives the kill of its time limit.** After that exit 143, the step's
+`execute_transform` container kept running under Docker Desktop and had to be stopped by hand.
+The kill reaches the host-side process, not the container it started. The first move is to tie
+the container to the step, by name or by label, so the step's teardown can remove it.
+
+**The cache leases in `caching/leases.py` fail on a Docker Desktop bind mount.** SQLite reports
+`locking protocol` or `cannot rollback - no transaction is active` on the Mac's shared folder, so
+the step cache turns itself off on macOS. Runs still complete. The first move is to reproduce it
+with two concurrent steps on a Mac agent.
+
+**`HOST_SIZE_PROBE` in `agents/workflow_ops.py` reads only Linux tools.** `nproc` and `free` are
+absent on a macOS host, so the local preset keeps its static 8 cpus and 8 GB and the run warns
+`could not detect the local host's real cpus/memory`. The first move is a `sysctl -n hw.ncpu` and
+`hw.memsize` fallback in the probe, with a row for it in the probe's parse test.
+
 ## Accepted risks
 
 **An external mtime-touching event makes the next run cold, and one file is enough.** Stat

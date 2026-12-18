@@ -39,6 +39,14 @@ class TestPullGolden:
         )
 
 
+class TestPlatform:
+    def test_no_platform_leaves_the_choice_to_docker(self):
+        env = _container(Runtime.DOCKER, workdir=None, binds=[])
+        env.platform = None
+        assert env.MakePullCommand() == "docker pull quay.io/example/tool:1.0"
+        assert env.MakeRunCommand().startswith("docker run --rm -u ")
+
+
 class TestBindsGolden:
     def test_docker(self):
         binds = _container(Runtime.DOCKER).MakeBindsParam()

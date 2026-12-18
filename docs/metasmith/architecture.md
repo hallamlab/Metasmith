@@ -651,6 +651,10 @@ registry is unreachable, so a never-pushed dev image still works. This is not ga
 verifies the extracted relay binary's magic bytes and size, so a stub or corrupted relay fails
 precisely instead of as a bare missing-file assertion later.
 
+**CAUTION** The agent image runs on the host's own architecture, and tool images run as
+`linux/amd64`. The agent's JVM can freeze under Rosetta when it starts many tasks at once, so a
+Mac needs the arm64 agent image. Most tool images exist only for amd64.
+
 **Preparing a host is a run, never part of a launch.** Tool images materialise inside the first
 task that needs one. That is right on a connected cluster and impossible on a compute node with no
 route to a registry. A launch therefore only reports what the image store lacks, and a setup run
@@ -955,6 +959,12 @@ It indexes each record and each hit on its own, because this pass is the sole wr
 member events and runs after Nextflow has exited: one unreadable record must cost one record, not
 the run's whole bookkeeping behind a single warning. Every on-disk name here is defined once, in
 `caching/layout.py` and `caching/invocation.py`.
+
+**CAUTION** On a macOS agent home the cache database must not use WAL. Docker Desktop shares the
+folder between the host and the container without working shared memory, and SQLite then reports
+`locking protocol` or a malformed database. `Agent.Deploy` writes `DELETE` to
+`task_cache/journal_mode` there, and both sides read the mode from that file, because code inside
+the container sees a Linux host.
 
 **A pool entry is a data instance, so the store is also the index.** It has a path, a type name,
 an identity and the identities it descends from, which is the whole of what a

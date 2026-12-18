@@ -28,7 +28,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from .layout import GHOSTS_MARK, shard_dir
+from .layout import GHOSTS_MARK, journal_mode, shard_dir
 
 TTL_S = 600
 BEAT_S = 60
@@ -45,9 +45,7 @@ def _connect(cache_root: Path) -> sqlite3.Connection:
     cache_root = Path(cache_root)
     cache_root.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(cache_root / "cache.sqlite", timeout=300, isolation_level=None)
-    # Mirrors CacheStore.open: the journal_mode marker is how an NFS store opts out of WAL.
-    marker = cache_root / "journal_mode"
-    conn.execute(f"PRAGMA journal_mode = {marker.read_text().strip() if marker.exists() else 'WAL'}")
+    conn.execute(f"PRAGMA journal_mode = {journal_mode(cache_root)}")
     # A lease lost to a power cut is a lease nobody holds any more anyway; skipping
     # the per-commit fsync keeps every decision of every run off the disk's latency.
     conn.execute("PRAGMA synchronous = NORMAL")
@@ -65,7 +63,8 @@ def _locked(cache_root: Path):
             yield conn
             conn.execute("COMMIT")
         except BaseException:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
     finally:
         conn.close()

@@ -21,6 +21,7 @@ _compute_full_ver() {
 FULL_VER="$(_compute_full_ver)"
 DOCKER_TAG="${FULL_VER//+/-}"
 DOCKER_IMAGE=quay.io/$DEV_USER/$NAME
+DOCKER_ARCHS="amd64 arm64"
 
 _assert_relay_versions() {
     local want bad="" tgt
@@ -44,7 +45,7 @@ _assert_real_relays() {
         echo "MSM_SKIP_RELAY_CHECK set — skipping relay binary check"
         return 0
     }
-    local img="$DOCKER_IMAGE:$DOCKER_TAG"
+    local img="$1"
     echo "checking relay binaries in $img"
     local out rc
     out=$(docker run --rm --entrypoint sh "$img" -c '
@@ -106,7 +107,7 @@ _assert_engine_in_image() {
         echo "MSM_SKIP_SOLVER_CHECK set — skipping in-image solver engine check"
         return 0
     }
-    local img="$DOCKER_IMAGE:$DOCKER_TAG"
+    local img="$1"
     echo "checking solver engine in $img"
     local out rc
     out=$(docker run --rm --entrypoint sh "$img" -c '
@@ -153,7 +154,7 @@ _assert_library_in_image() {
         echo "MSM_SKIP_LIBRARY_CHECK set -- skipping in-image library check"
         return 0
     }
-    local img="$DOCKER_IMAGE:$DOCKER_TAG"
+    local img="$1"
     echo "checking standard library in $img"
     local out rc
     out=$(docker run --rm --entrypoint sh "$img" -c '
@@ -191,6 +192,27 @@ PY
         return 1
     fi
     return 0
+}
+
+# An emulated or a native run of each image, so a build for the other architecture is proved
+# to start and not only to exist.
+_assert_images() {
+    local arch img
+    for arch in $DOCKER_ARCHS; do
+        img="$DOCKER_IMAGE:$DOCKER_TAG-$arch"
+        _assert_real_relays "$img" && _assert_engine_in_image "$img" && _assert_library_in_image "$img" || return 1
+    done
+}
+
+# One tag for every architecture: each image goes up under its own tag, and $1.. name the list of them.
+_push_images() {
+    local arch refs="" tags="" t
+    for arch in $DOCKER_ARCHS; do
+        docker push "$DOCKER_IMAGE:$DOCKER_TAG-$arch" || return 1
+        refs="$refs $DOCKER_IMAGE:$DOCKER_TAG-$arch"
+    done
+    for t in "$@"; do tags="$tags -t $DOCKER_IMAGE:$t"; done
+    docker buildx imagetools create $tags $refs
 }
 
 # The conda half of the check above. conda-build is where the damage happens:
@@ -472,6 +494,7 @@ echo ""
 # dev.sh --build-gui # build the frontend bundle (needs node; not committed)
 # dev.sh -bd # build docker image
 # dev.sh -ud # publish to quay.io
+# dev.sh -udc # publish only the hashed tag, for a release candidate
 # dev.sh -bs # build apptainer image from local docker image
 #
 # tests:
@@ -598,22 +621,6 @@ case $1 in
         # reports a hash mismatch rather than naming the cause.
         _assert_solver_engine || exit 1
         _assert_relay_versions || exit 1
-        # pre-download requirements
-        mkdir -p $HERE/lib
-        cd $HERE/lib
-        TINI_VERSION=v0.19.0
-        ! [ -f tini ] && wget https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini && chmod +x ./tini
-        if ! [ -d globusconnectpersonal-latest ]; then
-            wget -continue https://downloads.globus.org/globus-connect-personal/linux/stable/globusconnectpersonal-latest.tgz
-            tar -xvf globusconnectpersonal-latest.tgz
-            rm globusconnectpersonal-latest.tgz
-            mv globusconnectpersonal-* globusconnectpersonal-latest
-        fi
-        NEXTFLOW_VERSION=$(cat ../envs/metasmith/base.yml | grep nextflow | cut -c14- | xargs)
-        echo "nextflow version: $NEXTFLOW_VERSION"
-        ! [ -f nextflow ] && wget https://github.com/nextflow-io/nextflow/releases/download/v${NEXTFLOW_VERSION}/nextflow && chmod +x ./nextflow
-        cd $HERE
-
         # Stamp build_hash.txt so the image we tag matches FULL_VERSION exactly.
         PYTHONPATH="$HERE/src" python -m metasmith._build_hash --write >/dev/null
         FULL_VER="$(_compute_full_ver)"
@@ -624,22 +631,25 @@ case $1 in
         # else the image's contents and its tag (and the conda build) disagree
         _assert_dist_matches_source || exit 1
 
-        # build the docker container locally
+        # The arm64 half runs under emulation on an amd64 host. It needs a qemu binfmt handler.
         export DOCKER_BUILDKIT=1
-        # --network=host because I ran into a network error
-        docker build \
-            -f $HERE/docker/metasmith/Dockerfile \
-            --build-arg="CONDA_ENV=${NAME}_env" \
-            --build-arg="PACKAGE=${NAME}" \
-            --build-arg="VERSION=${FULL_VER}" \
-            --network=host \
-            -t $DOCKER_IMAGE:$DOCKER_TAG $HERE \
-        && docker inspect --format='{{.Size}}' $DOCKER_IMAGE:$DOCKER_TAG | numfmt --to=si
+        for arch in $DOCKER_ARCHS; do
+            # --network=host because I ran into a network error
+            docker build \
+                -f $HERE/docker/metasmith/Dockerfile \
+                --platform=linux/$arch \
+                --build-arg="CONDA_ENV=${NAME}_env" \
+                --build-arg="PACKAGE=${NAME}" \
+                --build-arg="VERSION=${FULL_VER}" \
+                --network=host \
+                -t $DOCKER_IMAGE:$DOCKER_TAG-$arch $HERE || exit 1
+            docker inspect --format='{{.Architecture}} {{.Size}}' $DOCKER_IMAGE:$DOCKER_TAG-$arch
+        done
+        # A local run, the SIF and the tests take the plain tag.
+        docker tag $DOCKER_IMAGE:$DOCKER_TAG-amd64 $DOCKER_IMAGE:$DOCKER_TAG
     ;;
     -bs) # apptainer image *from docker*
-        _assert_real_relays || exit 1
-        _assert_engine_in_image || exit 1
-        _assert_library_in_image || exit 1
+        _assert_images || exit 1
         apptainer build --force $NAME.sif docker-daemon://$DOCKER_IMAGE:$DOCKER_TAG
     ;;
     --update_container)
@@ -677,19 +687,17 @@ case $1 in
             "$HERE/conda_recipe/bioconda/meta.yaml"
         echo "conda_recipe/bioconda/meta.yaml now names $VER, sha256 $_sha"
     ;;
+    -udc) # docker, a release candidate: only the hashed tag, no alias moves
+        _assert_images || exit 1
+        _push_images "$DOCKER_TAG" || exit 1
+    ;;
     -ud) # docker
         # login and push image to quay.io
         # sudo docker login quay.io
-        _assert_real_relays || exit 1
-        _assert_engine_in_image || exit 1
-        _assert_library_in_image || exit 1
-	    docker push $DOCKER_IMAGE:$DOCKER_TAG
+        _assert_images || exit 1
         # `latest` and the bare version are what a user without a pinned tag
         # gets, so they move with the push rather than in a later web-UI visit.
-        for alias in latest "$VER"; do
-            docker tag $DOCKER_IMAGE:$DOCKER_TAG $DOCKER_IMAGE:$alias
-            docker push $DOCKER_IMAGE:$alias
-        done
+        _push_images "$DOCKER_TAG" latest "$VER" || exit 1
         echo "https://$DOCKER_IMAGE?tab=tags"
     ;;
 

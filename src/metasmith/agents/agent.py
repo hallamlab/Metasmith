@@ -22,6 +22,7 @@ DEPLOY_STEP_IDLE_TIMEOUT = 1800
 from ..env import ContainerDef, Environment, Rootfs, Runtime
 from ..hashing import KeyGenerator
 from ..logging import Log
+from ..caching.layout import JOURNAL_MODE_MARK, default_cache_root
 from ..models.libraries import DataTypeLibrary, TransformInstanceLibrary
 from ..models.remote import GlobusSource, Logistics, Source, SourceType, SshSource
 from ..models.solver import Endpoint, Solution
@@ -364,6 +365,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
             )
             container = Environment(
                 image=self.container,
+                platform=None,
                 runtime=self.runtime,
                 native=self.native,
                 rootfs=self.rootfs,
@@ -385,6 +387,14 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
                 f"mkdir -p {p}" for p, _ in container.container.writable_binds
             ]
             do_step("\n".join(_cmds))
+            if container.needs_relay:
+                # WAL corrupts the store on Docker Desktop's shared folders.
+                _store = default_cache_root(resolved_agent_home)
+                shell.Exec(
+                    f'[ "$(uname -s)" != Darwin ] || [ -e {_store/JOURNAL_MODE_MARK} ] || '
+                    f'{{ mkdir -p {_store} && echo DELETE > {_store/JOURNAL_MODE_MARK}; }}',
+                    idle_timeout=PROBE_TIMEOUT, what="setting the cache's journal mode",
+                )
             _phase("provisioning")
             _steps = list(container.ProvisionSteps(agent_home=resolved_agent_home, assertive=assertive))
             for _i, (_cmd, _display_cmd) in enumerate(_steps):
@@ -416,6 +426,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
 
             bootstrap_container = Environment(
                 image=self.container,
+                platform=None,
                 runtime=self.runtime,
                 native=self.native,
                 rootfs=self.rootfs,

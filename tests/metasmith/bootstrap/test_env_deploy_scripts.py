@@ -63,7 +63,7 @@ class TestContainerScripts:
     def test_bootstrap_has_relay_bounce_and_daemon(self, runtime):
         script = _render_bootstrap(_container(runtime, workdir=Path("/ws")))
         assert "bouncing to external" in script
-        assert "msm_relay.x86_64-linux --io" in script
+        assert "/app/msm_relay.$(uname -m | sed s/aarch64/arm64/)-linux --io" in script
         assert "function run_container" in script
         assert "msm_relay start --local" in script
         assert "msm_relay stop" in script
