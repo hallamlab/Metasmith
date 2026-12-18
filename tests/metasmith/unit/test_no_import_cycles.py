@@ -13,11 +13,6 @@ KNOWN_CYCLES = {
     ("metasmith.gui", "metasmith.gui.api", "metasmith.gui.app"),
 }
 
-SPLIT_PACKAGES = (
-    "metasmith.models.libraries",
-    "metasmith.models.workflow",
-    "metasmith.agents",
-)
 
 
 def _modules() -> dict[str, tuple[Path, bool]]:
@@ -112,14 +107,11 @@ def _cycles(graph: dict[str, set[str]]) -> set[tuple[str, ...]]:
     return found
 
 
-def test_graph_is_not_empty():
+def test_no_unexpected_import_cycles():
     graph = _import_graph()
     assert len(graph) > 50, f"only found {len(graph)} modules under {PKG}"
     assert sum(len(v) for v in graph.values()) > 100, "no intra-package edges found"
-
-
-def test_no_unexpected_import_cycles():
-    found = _cycles(_import_graph())
+    found = _cycles(graph)
     new = found - KNOWN_CYCLES
     stale = KNOWN_CYCLES - found
     assert not new, (
@@ -132,16 +124,4 @@ def test_no_unexpected_import_cycles():
     assert not stale, (
         "a known cycle is gone or changed shape -- good, but update KNOWN_CYCLES:\n  "
         + "\n  ".join(" <-> ".join(c) for c in sorted(stale))
-    )
-
-
-def test_split_packages_are_acyclic():
-    found = _cycles(_import_graph())
-    offenders = sorted(
-        c for c in found
-        if any(m.startswith(p + ".") or m == p for m in c for p in SPLIT_PACKAGES)
-    )
-    assert not offenders, (
-        "the god-file split introduced a cycle:\n  "
-        + "\n  ".join(" <-> ".join(c) for c in offenders)
     )

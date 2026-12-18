@@ -30,6 +30,7 @@ def test_no_scheme_is_the_default_and_leaves_the_styles_alone():
     r.add_node(T, "step")
     r.add_edge("thing", "step")
     assert not r.colouring()
+    assert Colouring(nodes={"a": "#000000"})
     svg = r.to_svg()
     assert f'stroke="{STYLES[NodeKind.DATA].stroke}"' in svg
     assert not any(hue in svg for hue in PALETTE)
@@ -159,17 +160,6 @@ def test_text_only_colours_when_asked_and_stays_plain_otherwise():
 def test_a_scheme_does_not_move_anything():
     plain, painted = load_dag(), load_dag(colour="repeat")
     assert plain.layout() == painted.layout()
-
-
-def test_the_colouring_is_deterministic():
-    lay = load_dag().layout()
-    for scheme in SCHEMES:
-        assert colour_layout(lay, scheme) == colour_layout(lay, scheme)
-
-
-def test_an_empty_colouring_is_falsey():
-    assert not Colouring()
-    assert Colouring(nodes={"a": "#000000"})
 
 
 def _luminance(hexcolour: str) -> float:

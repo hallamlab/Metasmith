@@ -25,14 +25,15 @@ def test_as_samples_root_index_splits_per_item(tmp_path: Path):
     _types(lib)
     for i in range(3):
         idx = lib.AddItem(Path(f"s{i}/id.txt"), "t::idx")
-        lib.AddItem(Path(f"s{i}/reads.fq"), "t::rd", parents={idx})
+        rd = lib.AddItem(Path(f"s{i}/reads.fq"), "t::rd", parents={idx})
+        lib.AddItem(Path(f"s{i}/trimmed.fq"), "t::rd", parents={rd})
 
     masks = _masks(lib, "t::idx")
     assert len(masks) == 3
     # the defect this pins returned three views of the right count whose
     # contents were the *first* item's descendants, silently
     assert sorted(masks, key=sorted) == [
-        {f"s{i}/id.txt", f"s{i}/reads.fq"} for i in range(3)
+        {f"s{i}/id.txt", f"s{i}/reads.fq", f"s{i}/trimmed.fq"} for i in range(3)
     ]
 
 
@@ -63,17 +64,3 @@ def test_as_samples_among_picks_index_items(tmp_path: Path):
     assert picked == [{"meta.json", "shared.fq", "s1/id.txt", "s1/reads.fq"}]
     with pytest.raises(AssertionError, match="s1/reads.fq"):
         list(lib.AsSamples("t::idx", among=["s1/reads.fq"]))
-
-
-def test_as_samples_root_index_deep_subtree(tmp_path: Path):
-    lib = DataInstanceLibrary(tmp_path / "deep.xgdb")
-    _types(lib)
-    for i in range(2):
-        idx = lib.AddItem(Path(f"s{i}/id.txt"), "t::idx")
-        rd = lib.AddItem(Path(f"s{i}/reads.fq"), "t::rd", parents={idx})
-        lib.AddItem(Path(f"s{i}/trimmed.fq"), "t::rd", parents={rd})
-
-    masks = _masks(lib, "t::idx")
-    assert sorted(masks, key=sorted) == [
-        {f"s{i}/id.txt", f"s{i}/reads.fq", f"s{i}/trimmed.fq"} for i in range(2)
-    ]

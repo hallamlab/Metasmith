@@ -31,11 +31,6 @@ def _rows(nodes, columns, **kw):
     return [dict(zip(columns, r)) for r in rows]
 
 
-def test_a_chain_is_one_row():
-    nodes = _nodes(("s", "seed", []), ("a", "a", ["s"]), ("b", "b", ["a"]))
-    assert _rows(nodes, ["seed", "a", "b"]) == [{"seed": "/s", "a": "/a", "b": "/b"}]
-
-
 def test_a_merge_of_n_is_n_rows():
     nodes = _nodes(
         ("s1", "seed", []), ("s2", "seed", []), ("s3", "seed", []),

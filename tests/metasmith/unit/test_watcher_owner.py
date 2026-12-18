@@ -15,14 +15,11 @@ def test_a_watcher_in_this_namespace_is_probed(tmp_path):
     assert not _watcher_alive(tmp_path)
 
 
-def test_a_host_watcher_seen_from_a_container_counts_as_alive(tmp_path):
+def test_a_host_watcher_seen_from_a_container_counts_as_alive(tmp_path, monkeypatch):
     # Inside a docker container the host watcher's pid names nothing, so probing it would
     # strand every job the step hands the relay.
     (tmp_path/"active").write_text(f"{_dead_pid()} pid:[1]\n")
     assert _watcher_alive(tmp_path)
-
-
-def test_a_macos_watcher_seen_from_a_linux_container_counts_as_alive(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "readlink", lambda _: "pid:[4026531836]")
     (tmp_path/"active").write_text(f"{_dead_pid()} pid:none\n")
     assert _watcher_alive(tmp_path)

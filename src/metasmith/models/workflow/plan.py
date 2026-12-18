@@ -15,6 +15,7 @@ from ..libraries import (
     DataInstance, DataInstanceLibrary, DataInstanceLibraryView,
     TransformInstance, TransformInstanceLibrary, TransformInstanceLibraryView,
 )
+from ..solve_cache import SolveCache
 from ..solver_backend import SEARCH_BUDGET
 from ..variadic import SpecializeCases
 from ..solver import (
@@ -506,12 +507,13 @@ class WorkflowPlan:
         cases: list[Case],
         transforms: list[TransformInstanceLibrary|TransformInstanceLibraryView],
         max_iter: int=SEARCH_BUDGET, max_refine: int|None=None, seed: int=42,
+        cache: SolveCache|None=None,
     ):
         _check_cases(cases)
         if len(cases) > 1:
             from .case_merge import PlanCases
             return PlanCases(
-                cls, cases, transforms, max_iter=max_iter, max_refine=max_refine, seed=seed,
+                cls, cases, transforms, max_iter=max_iter, max_refine=max_refine, seed=seed, cache=cache,
             )
 
         (case,) = cases
@@ -527,6 +529,8 @@ class WorkflowPlan:
                 "split them with Case.ByShape"
             )
         (models,) = SpecializeCases([case.sets], [target_model], transform2inst, inst2trlib)
+        if cache is not None:
+            cache.Name(transform2inst, inst2trlib)
 
         _pl1 = "" if len(given)==1 else "s"
         Log.Info(f"solving plan for [{len(given)}] sample{_pl1} as [1] unique case")
@@ -538,11 +542,12 @@ class WorkflowPlan:
             max_iter=max_iter,
             max_refine=max_refine,
             seed=seed,
+            cache=cache,
         )
         if any(a.used and len(a.transform.produces) > 1 for a in result.dependency_plan):
             from .case_merge import PlanCases
             return PlanCases(
-                cls, cases, transforms, max_iter=max_iter, max_refine=max_refine, seed=seed,
+                cls, cases, transforms, max_iter=max_iter, max_refine=max_refine, seed=seed, cache=cache,
             )
         plan = cls._Assemble(
             result=result, inst2trlib=inst2trlib,

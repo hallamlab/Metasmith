@@ -90,9 +90,8 @@ class TestLadder:
 class TestLocalExecutorSizing:
     def test_the_cgroup_bounds_the_host_memory(self):
         assert ParseHostSize(["64", str(512 * 1024**3), str(16 * 1024**3)]) == (64, 16 * 1024**3)
-
-    def test_an_unbounded_cgroup_leaves_the_host_memory(self):
         assert ParseHostSize(["4", "1000", "max"]) == (4, 1000)
+
 
     def test_an_unreadable_probe_is_no_size(self):
         assert ParseHostSize(["oops"]) is None

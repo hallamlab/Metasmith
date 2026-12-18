@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -16,7 +17,7 @@ if "PYTEST_XDIST_WORKER" not in os.environ:
     write_build_hash()
 
 from metasmith.constants import AgentPaths
-from metasmith.models.solver import Transform, Endpoint
+from metasmith.models.solver import Transform
 from metasmith.testing.virtual_runtime import VirtualE2ERuntime
 
 from ._groups import group_of
@@ -37,8 +38,7 @@ _DIR_MARKERS: list[tuple[str, list[str]]] = [
     ("e2e/virtual", ["e2e_virtual"]),
     ("e2e/docker", ["e2e_docker", "slow", "requires_docker"]),
     ("e2e/nextflow", ["e2e_nextflow", "requires_nextflow"]),
-    ("e2e/agentic/_harness", ["fast"]),
-    ("e2e/agentic", ["e2e_agentic", "slow"]),
+    ("e2e/agentic", ["fast"]),
     ("audit", ["fast"]),
     ("lifecycle", ["lifecycle", "slow"]),
 ]
@@ -80,6 +80,38 @@ def pytest_collection_modifyitems(config, items):
             f"merge check selects them:\n  {listing}\n"
             "Add each to OVERRIDES under the feature it pins."
         )
+
+
+# `dev/metasmith.sh -tr` sets MSM_TEST_STRICT: a skip whose reason matches nothing here fails,
+# so a release run cannot pass by leaving out what this host has no tool for.
+_ALLOWED_SKIPS = [
+    r"MSM_MOCK_RELAY",
+    r"nvidia-smi",
+    r"search gave up|no complete plan|incomplete plan",
+]
+
+
+def _fail_unexpected_skip(report) -> None:
+    if not os.environ.get("MSM_TEST_STRICT") or not report.skipped or hasattr(report, "wasxfail"):
+        return
+    reason = report.longrepr[2] if isinstance(report.longrepr, tuple) else str(report.longrepr)
+    if not any(re.search(p, reason) for p in _ALLOWED_SKIPS):
+        report.outcome = "failed"
+        report.longrepr = f"skipped under MSM_TEST_STRICT -- {reason}"
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport():
+    report = yield
+    _fail_unexpected_skip(report)
+    return report
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_make_collect_report():
+    report = yield
+    _fail_unexpected_skip(report)
+    return report
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -172,17 +204,3 @@ def metasmith_libraries_root() -> Path:
             f"the standard library at {root} is not compiled — run `dev/libraries.sh -bm`"
         )
     return root
-
-
-@pytest.fixture
-def make_transform():
-    def _make_transform():
-        return Transform()
-    return _make_transform
-
-
-@pytest.fixture
-def make_endpoint():
-    def _make_endpoint(properties):
-        return Endpoint(properties=properties)
-    return _make_endpoint

@@ -57,9 +57,6 @@ def _render_bootstrap(env: Environment) -> str:
 
 @pytest.mark.parametrize("runtime", [Runtime.DOCKER, Runtime.APPTAINER])
 class TestContainerScripts:
-    def test_container_needs_relay(self, runtime):
-        assert _container(runtime).needs_relay is True
-
     def test_bootstrap_has_relay_bounce_and_daemon(self, runtime):
         script = _render_bootstrap(_container(runtime, workdir=Path("/ws")))
         assert "bouncing to external" in script

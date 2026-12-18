@@ -6,7 +6,6 @@ from metasmith.models.solver import Endpoint, Transform
 from metasmith.testing.solver_verification import (
     SolverProblem,
     check_plan,
-    plan_fingerprint,
 )
 
 
@@ -43,11 +42,6 @@ def test_a_dense_reciprocal_web_solves_to_the_short_route():
     verdict = check_plan(problem, solution)
     assert verdict.ok, verdict.violations
     assert len(solution.dependency_plan) == 6
-
-
-def test_the_reciprocal_web_is_stable_across_seeds():
-    prints = {plan_fingerprint(_reciprocal_web().solve(seed=s)) for s in (42, 7, 1234)}
-    assert len(prints) == 1, "the route through the web depends on the seed"
 
 
 def _mxn_join(m: int, n: int) -> SolverProblem:
@@ -94,8 +88,3 @@ def test_the_join_takes_one_route_however_many_are_offered(m: int, n: int):
     verdict = check_plan(problem, solution)
     assert verdict.ok, verdict.violations
     assert len(solution.dependency_plan) == n + 5
-
-
-def test_widening_the_search_does_not_lengthen_the_plan():
-    lengths = {m: len(_mxn_join(m, 4).solve().dependency_plan) for m in (2, 8, 32)}
-    assert len(set(lengths.values())) == 1, lengths

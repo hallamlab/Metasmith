@@ -61,9 +61,8 @@ class Orchestrator {
     // error in nextflow, and the DAG simply ends early with every submitted
     // task at exit 0. Two production runs lost days to exactly that -- one
     // truncated a nine-step workflow after seven steps, one lost 2 of 34 group
-    // members -- and in both the only trace was a `_dispatchLog` row nothing
-    // reads. A task that is never created cannot fail, so no error strategy
-    // can see it.
+    // members -- and in both nothing was reported. A task that is never
+    // created cannot fail, so no error strategy can see it.
     static class LineageViolation extends RuntimeException {
         LineageViolation(String message) { super(message) }
     }
@@ -92,7 +91,6 @@ class Orchestrator {
     private Map index_history
     private Map child2parent
     private def one_null
-    private List _dispatchLog
     private Map cases_of = [:]
     private List all_cases = []
     // The cases each item hash serves, written as items are posted, so early
@@ -155,7 +153,6 @@ class Orchestrator {
         this.index_history = new java.util.concurrent.ConcurrentHashMap()
         this.child2parent = new java.util.concurrent.ConcurrentHashMap()
         this.one_null = one_null
-        this._dispatchLog = Collections.synchronizedList(new ArrayList())
         this.group_by_of = new java.util.concurrent.ConcurrentHashMap()
         this.pending_by = new java.util.concurrent.ConcurrentHashMap()
         this.posts_of = new java.util.concurrent.ConcurrentHashMap()
@@ -434,14 +431,6 @@ class Orchestrator {
         def tag = (index[CASES_KEY] instanceof List) ? index[CASES_KEY] : cases
         this.zero_posts.computeIfAbsent(post, (x) -> Collections.synchronizedList(new ArrayList()))
             .add([chain, stripReserved(index), tag])
-    }
-
-    public List getDispatchLog() {
-        return new ArrayList(this._dispatchLog)
-    }
-
-    private void _logDispatch(name, relation, by_hash, item_hash) {
-        this._dispatchLog.add([name, relation, by_hash, item_hash])
     }
 
     // The lineage keys of an index, without the reserved entries. FILES holds
@@ -845,7 +834,6 @@ class Orchestrator {
         .collect((stream) -> {
             def (name, _stream) = stream
             def relation = stream_relations[name]
-            this._logDispatch(name, relation, null, null)
 
             if (relation == "PARENT_OF_BY") {
                 // PARENT branch: a by-item names in idx[name] every parent
@@ -894,7 +882,6 @@ class Orchestrator {
                     def (_index, _value) = item
                     def hashes = _index[_name]
                     if (hashes == null || hashes.size() == 0) {
-                        this._logDispatch(_name, "LINEAGE_VIOLATION", null, null)
                         def from = (side == "B") ? by_name : _name
                         throw new LineageViolation(
                             "stream [${from}] delivered [${_value}] with "
@@ -962,7 +949,6 @@ class Orchestrator {
                     // the run that hit it reported no violations logged while
                     // items were disappearing.
                     if (by_hashes == null || by_hashes.size() == 0) {
-                        this._logDispatch(_name, "LINEAGE_VIOLATION", null, null)
                         throw new LineageViolation(
                             "stream [${_name}] is a declared descendant of "
                             + "[${by_name}], so every item must carry "
@@ -1067,7 +1053,6 @@ class Orchestrator {
                     // every item is the same truncated DAG wearing a weaker
                     // relation.
                     if (anc_hashes == null || anc_hashes.size() == 0) {
-                        this._logDispatch(_name, "LINEAGE_VIOLATION", null, null)
                         return []
                     }
                     def item_hash = "$_value".md5()
@@ -1228,7 +1213,11 @@ class Orchestrator {
         HELPER_SLOTS.acquire()
         try {
             def proc = new ProcessBuilder(helper as List<String>).start()
-            proc.outputStream.withWriter("UTF-8") { w -> w << JsonOutput.toJson(spec) }
+            try {
+                proc.outputStream.withWriter("UTF-8") { w -> w << JsonOutput.toJson(spec) }
+            } catch (IOException e) {
+                // The helper died before reading this. Its exit code and stderr, below, say why.
+            }
             def out = new StringBuilder()
             def err = new StringBuilder()
             proc.waitForProcessOutput(out, err)

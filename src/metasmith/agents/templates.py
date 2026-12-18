@@ -7,12 +7,14 @@ import yaml
 
 from ..constants import MODULE_PATH
 from ..models.libraries import DataInstanceLibrary
+from ..models.solve_cache import SolveCache
 from ..models.workflow import WorkflowTask
 from .spec import DataLibRef, Plan, Spec, TransformLibRef, _location, case_records
 
 TEMPLATES_DIR = "templates"
 VENDOR_DIRNAME = "vendor"
 TEMPLATE_FILE = "spec.yml"
+CACHE_FILE = "cached_solve.yml"
 
 DATA_TYPES_DIRNAME = "data_types"
 TRANSFORMS_DIRNAME = "transforms"
@@ -130,7 +132,7 @@ class Template:
     description: str = ""
     root: Path | None = None
     unresolved: list[str] = field(default_factory=list)
-
+    folder: Path | None = None
 
     @property
     def input_library(self) -> DataLibRef:
@@ -141,13 +143,54 @@ class Template:
         )
         return next(iter(libs.values()))
 
-    def Plan(self, transform_libraries=None, resource_libraries=None, **budget) -> WorkflowTask:
-        return Plan(
+    def Plan(self, transform_libraries=None, resource_libraries=None, fresh: bool = False, **budget) -> WorkflowTask:
+        cache = SolveCache(self.folder / CACHE_FILE, fresh=fresh) if self.folder is not None else None
+        task = Plan(
             self.cases,
             transform_libraries=self.transform_libraries if transform_libraries is None else transform_libraries,
             resource_libraries=self.resource_libraries if resource_libraries is None else resource_libraries,
+            cache=cache,
             **budget,
         )
+        own = transform_libraries is None and resource_libraries is None
+        if cache is not None and cache.missed and own and task.ok:
+            cache.Save()
+        return task
+
+    def Solve(self, fresh: bool = False) -> WorkflowTask:
+        task = self.Plan(fresh=fresh)
+        if not task.ok:
+            why = [h.message for h in task.plan.hints] or [f"no step makes {sorted(task.plan.dropped_targets)}"]
+            raise ValueError(f"template [{self.name}] has no plan: " + "; ".join(why))
+        return task
+
+    def Fill(
+        self, agent, files: dict[str, str | Path] | None = None, values: dict[str, str] | None = None,
+        library: DataInstanceLibrary | Path | str | None = None,
+    ) -> "Template":
+        from .template_inputs import FillTemplate
+        return FillTemplate(self, agent, files, values, library)
+
+    def Run(
+        self, agent, files: dict[str, str | Path] | None = None, values: dict[str, str] | None = None,
+        library: DataInstanceLibrary | Path | str | None = None, *,
+        preset: str | None = None, params: dict | None = None, fresh: bool = False,
+        timeout_s: float = float("inf"), poll_s: float = 5.0,
+    ) -> dict:
+        config = None
+        if preset is not None:
+            presets = agent.GetNxfConfigPresets()
+            if preset not in presets:
+                raise ValueError(f"preset [{preset}] is not one of {sorted(presets)}")
+            config = presets[preset]
+        task = self.Fill(agent, files, values, library).Solve(fresh=fresh)
+        agent.StageWorkflow(task, on_exist="update")
+        agent.RunWorkflow(
+            task, config_file=config, params=params, is_local_preset=None if preset is None else preset == "local",
+        )
+        ended = agent.WaitForWorkflow(task, timeout_s=timeout_s, poll_s=poll_s)
+        results = agent.GetResultSource(task, allow_globus=False)
+        return ended | {"steps": len(task.plan.steps), "results": str(results.GetPath())}
 
     @staticmethod
     def PathIn(root: Path | str, name: str, dirname: str = TEMPLATES_DIR) -> Path:
@@ -174,6 +217,7 @@ class Template:
         out = self.PathIn(root, self.name, dirname=dirname)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(yaml.safe_dump(packed, sort_keys=False), encoding="utf-8")
+        self.folder = out.parent
         return out
 
     @classmethod
@@ -206,6 +250,7 @@ class Template:
             resource_libraries=[resolve(x) for x in raw.get("resource_libraries") or []],
             root=root,
             unresolved=unresolved,
+            folder=path.parent,
         )
 
     @classmethod

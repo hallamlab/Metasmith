@@ -55,6 +55,8 @@ def test_a_library_is_not_pinned_by_default(tmp_path):
 
 @pytest.mark.parametrize("verb", ["AddItem", "AddValue", "Save", "Purge", "Remove",
                                   "RegisterItem", "PruneTypes"])
+
+
 def test_a_pinned_library_refuses_every_mutation(tmp_path, verb):
     lib = _library(tmp_path)
     lib.Pin()

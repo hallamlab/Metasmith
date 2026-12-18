@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 # The directories a merge check may run: no container, no host Nextflow, no wall-clock budget.
-CHEAP_DIRS = ["unit", "flow", "solver", "cache", "gui", "bootstrap", "audit", "e2e/virtual"]
+CHEAP_DIRS = ["unit", "flow", "solver", "cache", "gui", "bootstrap", "audit", "e2e/virtual", "e2e/agentic"]
 
 # An axis directory not named here is its own group.
 AXIS_DIRS = ["solver", "flow", "cache", "gui", "bootstrap", "audit", "perf"]
@@ -37,9 +37,9 @@ def _files(dir_: str, *names: str) -> list[str]:
 OVERRIDES: dict[str, list[str]] = {
     "host": _files(
         "unit", "agent_yml_legacy", "deploy_probe", "dev_overlay_deploy", "live_shell",
-        "local_transfer", "parse_path_apptainer_relative", "parse_path_symlinks", "paths",
+        "local_transfer", "paths",
         "replace_path_overlap", "sbatch_array_phantom_guard", "sbatch_dir_named_ws",
-        "sbatch_home_root_cwd", "source_parse", "str_replace_path_overlap", "watcher_owner",
+        "sbatch_home_root_cwd", "source_parse", "watcher_owner",
     ) + _files("e2e/nextflow", "geoquery_mock_docker"),
     "flow": _files(
         "unit", "api_exit_codes", "bind_path_validation", "emitted_address_contract",
@@ -52,8 +52,8 @@ OVERRIDES: dict[str, list[str]] = {
     ),
     "pkg": _files(
         "unit", "container_tag", "dev_sh_dist_guard", "dev_sh_tag", "docker_build_context",
-        "marker_taxonomy", "module_surface", "no_import_cycles", "package_data_covers_shipped_files",
-        "renamed_symbols_are_gone", "repo_root_anchors", "solver_engine_packaging",
+        "marker_taxonomy", "no_import_cycles", "package_data_covers_shipped_files",
+        "solver_engine_packaging",
         "vendor_library_metadata",
     ),
     "api": _files("unit", "cli", "input_rows", "ops", "sample_tables", "tutorial_replay"),
@@ -65,13 +65,12 @@ OVERRIDES: dict[str, list[str]] = {
     ),
     "run": _files(
         "unit", "failed_steps", "launch_headroom", "nxf_task_metadata", "resource_ceiling_preflight",
-        "retry_ladder", "run_heartbeat", "run_host_hop", "run_workflow_gpu_preflight",
+        "retry_ladder", "run_heartbeat", "run_host_hop",
         "slurm_account_guard", "stage_engine_check", "unlimited_duration", "unread_params",
         "wait_for_workflow",
     ) + _files("e2e/virtual", "ignored_step_is_surfaced"),
     "cache": _files("unit", "lineage_report", "log_capture", "remote_pool_read")
-    + _files("e2e/virtual", "cache_baseline", "cache_e2e"),
-    "agentic": _files("unit", "agentic_runs_dir_is_ignored") + _files("deploy", "sandbox_unit"),
+    + _files("e2e/virtual", "cache_e2e"),
 }
 
 _FILE_GROUP = {f: g for g, files in OVERRIDES.items() for f in files}
@@ -80,7 +79,7 @@ _DIRS_LONGEST_FIRST = sorted(DIR_GROUPS.items(), key=lambda kv: -len(kv[0]))
 # One to three cheap tests per group, plus one run through every layer.
 SMOKE = [
     "e2e/virtual/test_cache_e2e.py::test_full_caching_flow_end_to_end",
-    "solver/test_solver.py::TestBasicSolver::test_simple_chain",
+    "solver/test_scratch_scenarios.py::test_a_dense_reciprocal_web_solves_to_the_short_route",
     "solver/test_engine_solve.py::test_a_problem_with_no_route_is_refused_rather_than_answered",
     "solver/test_rng_contract.py::TestChaChaCore::test_rfc8439_block_vector",
     "flow/test_spec.py::test_both_doors_reach_the_same_plan",
@@ -89,7 +88,7 @@ SMOKE = [
     "flow/test_linear.py::test_l1_single_step_round_trip",
     "e2e/virtual/test_contract_smoke.py::test_contract_runtime_two_step_linear_identity",
     "cache/test_wire_version_sync.py::test_groovy_reserved_keys_match_the_parser",
-    "bootstrap/test_libraries.py::TestDataInstanceLibrarySaveLoad::test_save_load_preserves_grandparent_lineage",
+    "bootstrap/test_libraries.py::TestDataInstanceLibrarySaveLoad::test_save_load_multiple_samples_preserve_lineage",
     "unit/test_pinned_library.py::test_a_pinned_library_refuses_every_mutation",
     "unit/test_prune_types.py::test_pruning_types_does_not_move_the_library_key",
     "cache/test_member_key.py::test_two_members_with_the_same_consumed_ids_share_a_key",
@@ -99,20 +98,20 @@ SMOKE = [
     "bootstrap/test_exec_with_env_contract.py::test_container_runtime_issues_a_run_command",
     "bootstrap/test_image_preflight.py::TestWhichImages::test_distinct_images_across_steps",
     "unit/test_paths.py::TestPathMapConversionMatrix::test_local_home_root_to_external",
-    "unit/test_live_shell.py::test_g1_exit_code_nonzero",
-    "unit/test_source_parse.py::TestSshRoundTrip::test_colon_form_parses",
+    "unit/test_live_shell.py::test_g1_exit_code_arbitrary",
+    "unit/test_source_parse.py::TestSshRoundTrip::test_repeated_parse_is_a_fixed_point",
     "unit/test_wait_for_workflow.py::test_a_live_driver_after_nextflow_exits_is_not_an_error",
     "unit/test_retry_ladder.py::TestLadder::test_memory_doubles_only_on_an_oom",
     "bootstrap/test_run_lifecycle_contract.py::TestDriverStopsNextflowByGroup::test_the_lock_file_is_the_cancel_handle",
     "unit/test_ops.py::TestWorkflowOps::test_plan_success_persists_task",
     "unit/test_cli.py::TestCLISmoke::test_help_lists_subcommands",
     "unit/test_dag_renderer.py::test_to_dot_is_insertion_ordered_and_deterministic",
-    "unit/test_dag_layout.py::test_a_small_graph_is_proven_shortest",
+    "unit/test_dag_layout.py::test_the_row_order_is_the_shortest_that_keeps_every_block_whole",
     "unit/test_dag_rails.py::test_a_named_shape_is_unambiguous",
     "gui/test_gui_backend.py::TestProject::test_types_are_listed",
     "gui/test_gui_backend.py::TestWorkflowGenerateMore::test_a_result_echoes_what_it_planned_from",
     "gui/test_gui_cli.py::TestCommandSurface::test_gui_is_registered",
-    "unit/test_marker_taxonomy.py::test_every_axis_directory_is_mapped",
+    "unit/test_marker_taxonomy.py::test_every_declared_marker_is_reachable",
     "unit/test_no_import_cycles.py::test_no_unexpected_import_cycles",
 ]
 

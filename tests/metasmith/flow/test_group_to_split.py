@@ -7,13 +7,6 @@ from .conftest import (
 )
 
 
-def _step_events_by_transform(lib) -> dict[str, list]:
-    out: dict[str, list] = {}
-    for ev in lib.find_invocations():
-        out.setdefault(ev.transform_key, []).append(ev)
-    return out
-
-
 def _events_by_step_order(lib) -> dict[int, list]:
     out: dict[int, list] = {}
     for ev in lib.find_invocations():
@@ -83,5 +76,3 @@ def test_gs1_group_then_unfold_resolves_through_the_trace(tmp_path, virtual_runt
         f"<GS3> expected >=2 events in summary, got {summary['counts']}"
     )
     assert set(summary["by_status"]).issubset({"hit", "miss", "promoted", "fail"})
-
-

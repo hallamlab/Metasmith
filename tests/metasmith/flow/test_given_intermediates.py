@@ -117,15 +117,7 @@ def test_cases_that_do_not_nest_each_take_their_own_route(tmp_path):
     _assert_each_sample_takes_its_own_route(bp.plan, case_of, assemble, {"s0"})
 
 
-def test_a_sample_with_no_route_fails_the_plan_by_name(tmp_path):
-    plan = _built(tmp_path, {"s0"}, mt.alignment_transform())[0].plan
-    assert plan.steps == []
-    assert plan.dropped_targets == ["bam"]
-    assert {sid for sid in SAMPLES if any(f"{sid}/" in x for x in plan.dropped_samples)} == {"s1", "s2"}
-    assert "dropped_samples" in [h.kind for h in plan.hints]
-
-
-# The shape tests/metasmith/e2e/nextflow/test_given_intermediates.py runs.
+# The shape tests/metasmith/e2e/nextflow/test_release_spec.py runs as GIVEN_MIX_SCRIPT.
 def test_a_step_for_some_cases_reads_its_inputs_through_a_case_filter(tmp_path):
     assemble = mt.identity_transform("mock::reads", "mock::assembly")
     bp, _ = _built(tmp_path, {"s0"}, {**assemble, **mt.alignment_transform()})

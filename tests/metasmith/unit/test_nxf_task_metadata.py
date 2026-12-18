@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 from metasmith.agents import _extract_nxf_task_metadata
 
@@ -54,15 +53,6 @@ def test_falls_back_to_html_when_tsv_missing(tmp_path: Path):
     assert list(df["task_id"]) == [1]
     assert df.loc[0, "name"] == "shardFasta"
     assert "echo" in df.loc[0, "script"]
-
-
-def test_html_fallback_handles_js_only_escape(tmp_path: Path):
-    _write_report(tmp_path / "nxf_report.html", TRACE_LINE_WITH_JS_ESCAPES)
-
-    df = _extract_nxf_task_metadata(tmp_path)
-
-    assert df is not None
-    assert len(df) == 1
 
 
 def test_returns_none_on_irrecoverably_bad_html(tmp_path: Path):

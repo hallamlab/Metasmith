@@ -81,16 +81,10 @@ def plan_without_databases(metasmith_libraries_root, tmp_path_factory):
     return _solve(metasmith_libraries_root, _inputs(metasmith_libraries_root, root, False)), root
 
 
-def test_a_missing_database_becomes_a_download_step(plan_without_databases):
-    # The setup, and the thing the reporter never saw: an input set without the
-    # databases silently grows the steps that fetch them.
+def test_staging_names_the_download_steps_it_planned(plan_without_databases, tmp_path):
     task, _ = plan_without_databases
     planned = {s.transform.name for s in task.plan.steps}
     assert DOWNLOADERS <= planned, sorted(planned)
-
-
-def test_staging_names_the_download_steps_it_planned(plan_without_databases, tmp_path):
-    task, _ = plan_without_databases
     log = _stage(task, tmp_path / "ws")
     unreported = sorted(n for n in DOWNLOADERS if n not in log)
     assert not unreported, (

@@ -89,16 +89,6 @@ Match host beta
 
 
 class TestDuplicateAliases:
-    def test_repeated_alias_is_one_host(self, cfg, cfg_path):
-        _write(cfg_path, """
-Host alpha
-    HostName alpha.example.org
-
-Host alpha
-    HostName other.example.org
-""")
-        assert [h["alias"] for h in cfg.hosts()] == ["alpha"]
-
     def test_repeated_alias_merges_first_wins(self, cfg, cfg_path):
         _write(cfg_path, """
 Host alpha
@@ -120,6 +110,13 @@ Host alpha
         assert set(hosts) == {"a", "b", "c"}
         assert hosts["b"]["user"] == "one"
 
+        _write(cfg_path, "Host alpha beta\nHost beta gamma\nHost alpha\nInclude missing-on-purpose\n")
+        aliases = [h["alias"] for h in cfg.hosts()]
+        assert len(aliases) == len(set(aliases))
+
+        _write(cfg_path, "Host *\n    User one\n\nHost *\n    Port 22\n")
+        assert [p["alias"] for p in cfg.shadowing_patterns("anything")] == ["*"]
+
     def test_duplicate_across_an_include_collapses(self, cfg, cfg_path):
         _write(cfg_path.parent / "extra", "Host alpha\n    User from-include\n")
         _write(cfg_path, "Include extra\n\nHost alpha\n    HostName a\n")
@@ -128,32 +125,12 @@ Host alpha
         assert hosts[0]["user"] == "from-include"
         assert hosts[0]["hostname"] == "a"
 
-    def test_aliases_are_unique(self, cfg, cfg_path):
-        _write(cfg_path, """
-Host alpha beta
-Host beta gamma
-Host alpha
-Include missing-on-purpose
-""")
-        aliases = [h["alias"] for h in cfg.hosts()]
-        assert len(aliases) == len(set(aliases))
-
-    def test_repeated_pattern_collapses_in_shadowing(self, cfg, cfg_path):
-        _write(cfg_path, "Host *\n    User one\n\nHost *\n    Port 22\n")
-        patterns = cfg.shadowing_patterns("anything")
-        assert [p["alias"] for p in patterns] == ["*"]
-
     def test_definition_site_is_the_first_occurrence(self, cfg, cfg_path):
         _write(cfg_path, "Host alpha\n    HostName first\n\nHost alpha\n    User u\n")
         assert cfg.find("alpha").line == 1
 
 
 class TestIncludes:
-    def test_follows_include(self, cfg, cfg_path):
-        _write(cfg_path.parent / "extra", "Host gamma\n    HostName gamma.example.org\n")
-        _write(cfg_path, "Include extra\n\nHost alpha\n    HostName a\n")
-        assert {h["alias"] for h in cfg.hosts()} == {"alpha", "gamma"}
-
     def test_include_is_relative_to_the_config_directory(self, cfg, cfg_path):
         (cfg_path.parent / "conf.d").mkdir(parents=True)
         _write(cfg_path.parent / "conf.d" / "work", "Host work\n    HostName w\n")
@@ -215,10 +192,6 @@ class TestManagedBlock:
         assert "Host old" in text
         assert "User someone" in text
         assert {h["alias"] for h in cfg.hosts()} == {"old", "fresh"}
-
-    def test_managed_hosts_are_marked(self, cfg, cfg_path):
-        _write(cfg_path, "Host old\n    HostName o\n")
-        cfg.add_host("fresh", "f")
         by_alias = {h["alias"]: h for h in cfg.hosts()}
         assert by_alias["fresh"]["managed"] is True
         assert by_alias["old"]["managed"] is False
@@ -239,19 +212,6 @@ class TestManagedBlock:
         assert before.strip() == ""
         assert "Host fresh" in managed
         assert "Host old" in after
-
-    def test_round_tripping_the_editor_does_not_stack_preambles(self, cfg):
-        cfg.add_host("one", "one.example.org")
-        for _ in range(3):
-            _before, body, _after = cfg.split()
-            cfg.write_managed_block(body)
-        assert cfg.read().count("# Managed by metasmith.") == 1
-        assert [h["alias"] for h in cfg.hosts()] == ["one"]
-
-    def test_editing_the_block_directly(self, cfg):
-        cfg.add_host("one", "one.example.org")
-        cfg.write_managed_block("Host hand-written\n    HostName manual.example.org\n")
-        assert [h["alias"] for h in cfg.hosts()] == ["hand-written"]
 
     def test_file_is_private(self, cfg, cfg_path):
         cfg.add_host("one", "one.example.org")
@@ -276,9 +236,6 @@ class TestOwnership:
         assert updated["user"] == "b"
         assert updated["port"] == "2222"
         assert updated["hostname"] == "one.example.org"
-
-    def test_clearing_a_field(self, cfg):
-        cfg.add_host("one", "one.example.org", user="a")
         assert cfg.update_host("one", user="")["user"] is None
 
     def test_remove_a_managed_host(self, cfg):
@@ -295,27 +252,20 @@ class TestOwnership:
 class TestRenamingAHost:
     def test_rename_keeps_the_keywords(self, cfg):
         cfg.add_host("one", "one.example.org", user="a", port="2222")
-        renamed = cfg.update_host("one", alias="uno")
+        renamed = cfg.update_host("one", alias="uno", hostname="uno.example.org")
         assert renamed["alias"] == "uno"
+        assert renamed["hostname"] == "uno.example.org"
         assert renamed["user"] == "a"
         assert renamed["port"] == "2222"
         assert [h["alias"] for h in cfg.hosts()] == ["uno"]
 
-    def test_rename_and_edit_in_one_write(self, cfg):
-        cfg.add_host("one", "one.example.org")
-        out = cfg.update_host("one", alias="uno", hostname="uno.example.org")
-        assert (out["alias"], out["hostname"]) == ("uno", "uno.example.org")
-
-    def test_rename_onto_a_taken_alias_is_refused(self, cfg):
+    def test_rename_onto_a_taken_alias_is_refused(self, cfg, cfg_path):
         cfg.add_host("one", "one.example.org")
         cfg.add_host("two", "two.example.org")
         with pytest.raises(SshConfigError, match="already defined"):
             cfg.update_host("one", alias="two")
         assert [h["alias"] for h in cfg.hosts()] == ["one", "two"]
-
-    def test_rename_onto_a_native_alias_is_refused(self, cfg, cfg_path):
-        _write(cfg_path, "Host theirs\n    HostName t\n")
-        cfg.add_host("one", "one.example.org")
+        _write(cfg_path, cfg.read() + "\nHost theirs\n    HostName t\n")
         with pytest.raises(SshConfigError, match="already defined"):
             cfg.update_host("one", alias="theirs")
 
@@ -335,22 +285,16 @@ class TestShadowing:
         cfg.add_host("box.example.org", "10.0.0.9")
         shadows = cfg.shadowing_patterns("box.example.org")
         assert [s["alias"] for s in shadows] == ["*.example.org"]
-
-    def test_nothing_to_report_when_nothing_matches(self, cfg, cfg_path):
         _write(cfg_path, "Host *.internal\n    User svc\n")
-        cfg.add_host("box.example.org", "10.0.0.9")
         assert cfg.shadowing_patterns("box.example.org") == []
 
 
 class TestIdentityKeys:
-    def test_identity_is_a_form_field(self, cfg):
+    def test_identity_is_a_form_field_that_can_be_updated_and_cleared(self, cfg):
         cfg.add_host("one", "one.example.org", identity_file="~/.ssh/metasmith/one")
         host = cfg.hosts()[0]
         assert host["identity_file"] == "~/.ssh/metasmith/one"
         assert "IdentityFile ~/.ssh/metasmith/one" in cfg.read()
-
-    def test_identity_can_be_updated_and_cleared(self, cfg):
-        cfg.add_host("one", "one.example.org")
         assert cfg.update_host("one", identity_file="~/.ssh/k")["identity_file"] == "~/.ssh/k"
         assert cfg.update_host("one", identity_file="")["identity_file"] is None
 
@@ -361,9 +305,6 @@ class TestIdentityKeys:
         assert Path(out["path"]).parent == cfg.key_dir
         assert Path(out["path"] + ".pub").is_file()
         assert out["public_key"].startswith("ssh-ed25519 ")
-
-    def test_generated_key_is_private(self, cfg):
-        out = cfg.generate_identity("one")
         assert stat.S_IMODE(Path(out["path"]).stat().st_mode) == 0o600
 
     def test_generate_never_overwrites(self, cfg):
@@ -384,8 +325,6 @@ class TestIdentityKeys:
         info = cfg.read_identity("~/.ssh/nope-not-here")
         assert info["exists"] is False
         assert info["public_key"] is None
-
-    def test_read_identity_of_nothing(self, cfg):
         assert cfg.read_identity(None) is None
         assert cfg.read_identity("") is None
 
@@ -399,12 +338,11 @@ class TestIdentityKeys:
         cfg.delete_identity("one")
         assert not priv.exists()
         assert not priv.with_name(priv.name + ".pub").exists()
-
-    def test_delete_is_repeatable_only_once(self, cfg):
-        cfg.generate_identity("one")
-        cfg.delete_identity("one")
         with pytest.raises(SshConfigError, match="no generated key"):
             cfg.delete_identity("one")
+        second = cfg.generate_identity("one")
+        assert second["created"] is True
+        assert second["public_key"] != out["public_key"]
 
     def test_delete_never_touches_a_key_we_did_not_generate(self, cfg, cfg_path):
         theirs = cfg_path.parent / "id_ed25519"
@@ -412,13 +350,6 @@ class TestIdentityKeys:
         with pytest.raises(SshConfigError, match="no generated key"):
             cfg.delete_identity("id_ed25519")
         assert theirs.read_text() == "PRIVATE KEY"
-
-    def test_generate_after_delete_makes_a_fresh_key(self, cfg):
-        first = cfg.generate_identity("one")["public_key"]
-        cfg.delete_identity("one")
-        second = cfg.generate_identity("one")
-        assert second["created"] is True
-        assert second["public_key"] != first
 
 
 class TestEditingBothHalves:
@@ -429,13 +360,9 @@ class TestEditingBothHalves:
         by_alias = {h["alias"]: h for h in cfg.hosts()}
         assert by_alias["theirs"]["hostname"] == "edited.example.org"
         assert by_alias["ours"]["hostname"] == "o"
-
-    def test_managed_block_stays_first(self, cfg, cfg_path):
-        cfg.add_host("ours", "o")
-        cfg.write_all(cfg.split()[1], "Host *\n    User wrong\n")
         lines = [ln for ln in cfg.read().splitlines() if ln.strip()]
         assert lines[0] == BEGIN_MARKER
-        assert lines.index("Host ours") < lines.index("Host *")
+        assert lines.index("Host ours") < lines.index("Host theirs")
 
     def test_markers_in_the_native_half_are_refused(self, cfg):
         cfg.add_host("ours", "o")
@@ -454,6 +381,7 @@ class TestEditingBothHalves:
         cfg.add_host("ours", "o")
         for _ in range(3):
             cfg.write_all(cfg.split()[1], cfg.native())
+            cfg.write_managed_block(cfg.split()[1])
         assert cfg.read().count(BEGIN_MARKER) == 1
         assert cfg.read().count("# Managed by metasmith.") == 1
         assert {h["alias"] for h in cfg.hosts()} == {"ours", "theirs"}
@@ -461,8 +389,9 @@ class TestEditingBothHalves:
     def test_writing_only_the_block_leaves_the_rest(self, cfg, cfg_path):
         _write(cfg_path, "Host theirs\n    HostName t\n")
         cfg.add_host("ours", "o")
-        cfg.write_managed_block("Host renamed\n    HostName r\n")
+        cfg.write_managed_block("Host renamed\n    HostName manual.example.org\n")
         assert "Host theirs" in cfg.read()
+        assert {h["alias"] for h in cfg.hosts()} == {"theirs", "renamed"}
 
 
 class TestEmptyConfig:

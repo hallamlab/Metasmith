@@ -28,10 +28,6 @@ def _library(tmp_path: Path) -> DataInstanceLibrary:
     return lib
 
 
-def test_the_constant_is_recognised_as_deferred():
-    assert is_deferred(DEFERRED)
-
-
 def test_a_minted_path_is_absolute_under_the_reserved_root():
     p = mint_deferred_path()
     assert p.is_absolute()
@@ -39,22 +35,10 @@ def test_a_minted_path_is_absolute_under_the_reserved_root():
     assert is_deferred(p)
 
 
-def test_two_minted_paths_differ():
-    assert mint_deferred_path() != mint_deferred_path()
-
-
-def test_ordinary_paths_are_not_deferred():
+def test_only_deferred_paths_are_deferred():
+    assert is_deferred(DEFERRED)
     for p in ("/data/reads.fq", "reads.fq", DEFERRED_ROOT, "", None, 7):
         assert not is_deferred(p), p
-
-
-def test_render_parse_is_a_fixed_point():
-    p = mint_deferred_path()
-    once = Path(str(p))
-    twice = Path(str(once))
-    assert once == p
-    assert twice == p
-    assert is_deferred(str(p))
 
 
 def test_add_item_takes_the_bare_constant(tmp_path: Path):

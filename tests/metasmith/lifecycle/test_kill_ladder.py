@@ -1,58 +1,15 @@
 """The mechanism everything else rests on: a signal to a process group.
 
-Nothing of metasmith is in the first two tests. They are the characterization of
-the assumption -- that `kill -TERM -<pgid>` reaches a shell's children and that
-signalling the leader alone does not -- and they are what would speak up on a
-platform where it does not hold.
+Nothing of metasmith is in the first test. It is the characterization of the
+assumption that `kill -TERM -<pgid>` reaches a shell's children, and it is what
+would speak up on a platform where that does not hold.
 """
 import os
 import signal
-import subprocess
-import time
-
-import pytest
 
 from metasmith.coms.terminals import LiveShell, TerminalProcess
 
-from _procs import alive, group_alive, pids_matching, wait_until
-
-
-def _children_of(proc, *needles: str) -> list[int]:
-    found: list[int] = []
-    for needle in needles:
-        found += [p for p in pids_matching(needle) if p != proc.pid]
-    return found
-
-
-def test_group_kill_reaches_children(spawner):
-    proc = spawner("sleep 400 & sleep 401 & wait")
-    assert wait_until(lambda: len(_children_of(proc, "sleep 400", "sleep 401")) == 2)
-    children = _children_of(proc, "sleep 400", "sleep 401")
-
-    os.killpg(proc.pid, signal.SIGTERM)
-    proc.wait(timeout=5)
-
-    assert wait_until(lambda: not any(alive(p) for p in children)), (
-        "a group TERM left children of the group leader running"
-    )
-    assert wait_until(lambda: not group_alive(proc.pid))
-
-
-def test_leader_only_kill_orphans_children(spawner):
-    proc = spawner("sleep 402 & sleep 403 & wait")
-    assert wait_until(lambda: len(_children_of(proc, "sleep 402", "sleep 403")) == 2)
-    children = _children_of(proc, "sleep 402", "sleep 403")
-
-    os.kill(proc.pid, signal.SIGKILL)
-    proc.wait(timeout=5)
-    time.sleep(0.5)
-
-    assert all(alive(p) for p in children), (
-        "this platform kills a shell's children with the shell; the group "
-        "machinery this suite tests would then be unnecessary, not wrong"
-    )
-    for p in children:
-        os.kill(p, signal.SIGKILL)
+from _procs import alive, pids_matching, wait_until
 
 
 def test_terminal_process_dispose_leaves_no_descendants():

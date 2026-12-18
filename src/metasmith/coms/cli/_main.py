@@ -18,6 +18,7 @@ from . import (
     task as _task,
     build as _build,
     run as _run,
+    template as _template,
     e2e as _e2e,
     legacy as _legacy,
     cache as _cache,
@@ -49,6 +50,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _task.register(subs)
     _build.register(subs)
     _run.register(subs)
+    _template.register(subs)
     _e2e.register(subs)
     _legacy.register(subs)
     _cache.register(subs)

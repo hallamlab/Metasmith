@@ -9,7 +9,6 @@ from metasmith.agents import (
     _check_env_portability,
     _read_env_manifest,
 )
-from metasmith.constants import AgentPaths
 from metasmith.env import Environment, Runtime
 from metasmith.env.dispatch_scan import ScanSource
 from metasmith.ops.transforms import check_env_declarations
@@ -20,15 +19,10 @@ def _src(body: str) -> str:
     return "def protocol(context):\n" + "\n".join("    " + l for l in lines) + "\n"
 
 
-def test_scan_reads_the_env_and_the_command():
-    scan = ScanSource(_src('context.ExecWithEnv(env=image, cmd="a")'))
+@pytest.mark.parametrize("args", ['env=image, cmd="a"', 'image, "a"'])
+def test_scan_reads_the_env_and_the_command(args):
+    scan = ScanSource(_src(f"context.ExecWithEnv({args})"))
     assert len(scan.runs) == 1
-    assert scan.runs[0].env == "image"
-    assert scan.runs[0].cmd == "'a'"
-
-
-def test_scan_reads_positional_args():
-    scan = ScanSource(_src('context.ExecWithEnv(image, "a")'))
     assert scan.runs[0].env == "image"
     assert scan.runs[0].cmd == "'a'"
 
@@ -49,16 +43,6 @@ def test_scan_records_an_env_that_is_not_a_plain_name_as_unknown():
     assert scan.runs[0].env is None
     assert scan.runs[0].has_env is True
     assert scan.incomplete() == []
-
-
-def test_scan_flags_a_run_that_can_never_run_anything():
-    scan = ScanSource(_src("context.ExecWithEnv(env=image)"))
-    assert len(scan.incomplete()) == 1
-
-
-def test_scan_flags_the_retired_entry_point():
-    scan = ScanSource(_src('context.ExecWithContainer(image=image, cmd="a")'))
-    assert [n for n, _ in scan.forbidden] == ["ExecWithContainer"]
 
 
 def test_scan_flags_the_retired_arms_by_name():
@@ -99,10 +83,6 @@ def test_validate_accepts_a_single_run():
     res = check_env_declarations(_src('context.ExecWithEnv(env=i, cmd="a")'))
     assert res["errors"] == []
     assert res["runs"] == [{"line": 2, "env": "i"}]
-
-
-def test_validate_says_it_is_syntactic_only():
-    assert check_env_declarations(_src("pass"))["syntactic_only"] is True
 
 
 def _step(process: str, transform: str, runs, envs) -> dict:
@@ -166,27 +146,18 @@ def test_preflight_ignores_a_step_that_launches_no_tool():
 
 
 def test_preflight_treats_an_unscannable_transform_as_unknown_not_absent():
-    m = {"P1": _step("P1", "mystery", None, {})}
-    _check_env_portability(m, _mamba())
-
-
-def test_preflight_treats_a_manifest_from_an_older_metasmith_as_unknown():
-    # No `runs` key at all: staged before the arms were collapsed. Indistinguishable
-    # from "nothing to check", and treated as such -- otherwise every already-staged
-    # workspace starts failing at run.
-    m = {"P1": {"step": 1, "transform": "old", "process": "P1",
-                "arms": ["ifContainerDo"], "envs": {"x.env": ["container"]}}}
-    _check_env_portability(m, _mamba())
+    _check_env_portability({"P1": _step("P1", "mystery", None, {})}, _mamba())
+    # Staged before the arms were collapsed: no `runs` key at all.
+    _check_env_portability({"P1": {
+        "step": 1, "transform": "old", "process": "P1",
+        "arms": ["ifContainerDo"], "envs": {"x.env": ["container"]},
+    }}, _mamba())
 
 
 def test_preflight_treats_an_unreadable_resource_as_unknown_not_absent():
     m = {"P1": _step("P1", "mystery", 1, {"x.env": None})}
     _check_env_portability(m, _mamba())
     _check_env_portability(m, _docker())
-
-
-def test_preflight_is_a_no_op_with_no_manifest():
-    _check_env_portability({}, _mamba())
 
 
 class _CatShell:
@@ -253,21 +224,16 @@ def _declarations(*paths):
     return _read_env_declarations(_Step(*paths))
 
 
-def test_declaration_records_both_resolved_values(tmp_path):
+def test_declaration_records_the_resolved_values_it_has(tmp_path):
     p = tmp_path/"kraken2.env"
     p.write_text("container: docker://quay.io/biocontainers/kraken2:2.1.3--h43eeafb_0\nconda: kraken2-2.1.3\n")
     assert _declarations(p) == {"kraken2.env": {
         "container": "docker://quay.io/biocontainers/kraken2:2.1.3--h43eeafb_0",
         "conda": "kraken2-2.1.3",
     }}
-
-
-def test_declaration_of_a_container_only_resource_records_no_conda(tmp_path):
     p = tmp_path/"ipr.env"
     p.write_text("container: docker://quay.io/biocontainers/interproscan:5.59\n")
-    assert _declarations(p) == {"ipr.env": {
-        "container": "docker://quay.io/biocontainers/interproscan:5.59",
-    }}
+    assert _declarations(p) == {"ipr.env": {"container": "docker://quay.io/biocontainers/interproscan:5.59"}}
 
 
 def test_legacy_bare_uri_resolves_as_a_container_and_nothing_else(tmp_path):
@@ -291,7 +257,3 @@ def test_preflight_reads_both_manifest_generations(tmp_path):
         with pytest.raises(EnvPortabilityError, match="conda"):
             _check_env_portability(manifest, _mamba())
         _check_env_portability(manifest, _docker())
-
-
-def test_manifest_schema_advanced_with_the_recorded_shape():
-    assert AgentPaths.ENV_MANIFEST_SCHEMA == 2

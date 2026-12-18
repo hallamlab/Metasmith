@@ -42,6 +42,7 @@ def test_a_workflow_of_deferred_inputs_solves(tmp_path: Path):
     task = _deferred_task(tmp_path)
     assert task.plan.steps, "planner produced no steps over deferred inputs"
     assert all(is_deferred(inst.path) for inst in task.plan.given)
+    assert task.plan.BuildDAG().to_svg().lstrip().startswith("<")
 
 
 def test_the_same_spec_solves_to_the_same_key(tmp_path: Path):
@@ -67,13 +68,11 @@ def test_the_same_spec_solves_to_the_same_key(tmp_path: Path):
     assert plan._key == first.plan._key
 
 
-def test_the_dag_draws(tmp_path: Path):
-    task = _deferred_task(tmp_path)
-    svg = task.plan.BuildDAG().to_svg()
-    assert svg.lstrip().startswith("<"), "deferred plan did not render"
-
-
 def test_staging_refuses_and_names_the_rows(tmp_path: Path):
+    from .conftest import build_linear_plan
+
+    build_linear_plan(tmp_path / "bound", n_steps=1).as_task().RefuseIfDeferred()
+
     task = _deferred_task(tmp_path, n_samples=2)
     with pytest.raises(DeferredPathError) as exc:
         task.RefuseIfDeferred()
@@ -81,10 +80,3 @@ def test_staging_refuses_and_names_the_rows(tmp_path: Path):
     assert "2 input(s) have no path yet" in msg
     for inst in task.DeferredInputs():
         assert str(inst.path) in msg
-
-
-def test_a_bound_workflow_is_not_refused(tmp_path: Path):
-    from .conftest import build_linear_plan
-
-    built = build_linear_plan(tmp_path, n_steps=1)
-    built.as_task().RefuseIfDeferred()

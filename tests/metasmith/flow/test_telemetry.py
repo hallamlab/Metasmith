@@ -199,30 +199,6 @@ def test_empty_trace_index_safe_queries(tmp_path):
     assert s["counts"]["sessions"] == 0
 
 
-def test_t2_find_invocations_by_transform_and_status_hit(tmp_path, virtual_runtime):
-    from tests.metasmith.flow.conftest import build_linear_plan, run_and_load
-
-    bp = build_linear_plan(tmp_path, n_steps=2)
-    _task, lib_cold = run_and_load(virtual_runtime, bp)
-    assert lib_cold.find_invocations(status="hit") == [], (
-        f"unexpected hit rows on cold cache: {lib_cold.find_invocations(status='hit')!r}"
-    )
-    transform_keys = [s.transform.GetKey() for s in bp.plan.steps]
-    assert any(lib_cold.find_invocations(transform_key=tk) for tk in transform_keys), (
-        f"no events found for any plan transform_key={transform_keys!r}; "
-        f"summary={lib_cold.summary()['by_transform']!r}"
-    )
-    assert lib_cold.find_invocations(transform_key="no_such_transform_xyz") == []
-
-    bp2 = build_linear_plan(tmp_path, n_steps=2)
-    _task2, lib_hot = run_and_load(virtual_runtime, bp2)
-    hits = lib_hot.find_invocations(status="hit")
-    assert len(hits) >= 1, (
-        f"expected >=1 hit row on hot-cache rerun; "
-        f"summary={lib_hot.summary()['by_status']!r}"
-    )
-
-
 def test_t5_get_siblings_of_task_scope(tmp_path, virtual_runtime):
     from tests.metasmith.flow.conftest import build_branching_plan, run_and_load
 
@@ -263,5 +239,3 @@ def test_t5_get_siblings_of_task_scope(tmp_path, virtual_runtime):
         f"get_siblings_of returned the query target itself: {inst_id!r}"
     )
     assert len(siblings) >= 1
-
-

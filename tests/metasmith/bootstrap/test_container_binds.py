@@ -1,6 +1,5 @@
-import pytest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from metasmith.models.libraries import (
     DataInstance,
@@ -28,45 +27,13 @@ def _make_dependency(name: str) -> Dependency:
     return Dependency(properties={name}, parents=set())
 
 
-class TestPrepareStepBindResolution:
-    def test_library_relative_path_resolves(self, tmp_path):
+class TestResolvePath:
+    def test_only_a_relative_path_resolves_against_the_library(self, tmp_path):
         lib = _make_lib(tmp_path, "mylib")
-        inst = _make_instance(Path("sample1/reads.fq"), lib)
-        resolved = inst.ResolvePath()
+        resolved = _make_instance(Path("sample1/reads.fq"), lib).ResolvePath()
         assert resolved == lib.location / "sample1/reads.fq"
         assert resolved.is_absolute()
-
-    def test_absolute_path_resolves_unchanged(self, tmp_path):
-        lib = _make_lib(tmp_path, "mylib")
-        inst = _make_instance(Path("/scratch/data/file.txt"), lib)
-        resolved = inst.ResolvePath()
-        assert resolved == Path("/scratch/data/file.txt")
-
-    def test_home_dir_remapping(self, tmp_path):
-        home_dir = tmp_path / "msm_home"
-        home_dir.mkdir()
-        lib = DataInstanceLibrary(home_dir)
-        inst = _make_instance(Path("databases/refdb.fa"), lib)
-
-        external_home = Path("/hpc/scratch/msm_home")
-
-        p = inst.ResolvePath()
-        assert p.is_absolute()
-        assert p.is_relative_to(home_dir)
-        remapped = external_home / p.relative_to(home_dir)
-        assert remapped == Path("/hpc/scratch/msm_home/databases/refdb.fa")
-        assert remapped.parent == Path("/hpc/scratch/msm_home/databases")
-
-    def test_non_home_absolute_not_remapped(self, tmp_path):
-        home_dir = tmp_path / "msm_home"
-        home_dir.mkdir()
-        lib = _make_lib(tmp_path, "shared")
-        inst = _make_instance(Path("db/ref.fa"), lib)
-
-        p = inst.ResolvePath()
-        assert p.is_absolute()
-        assert not p.is_relative_to(home_dir)
-        assert p.parent == lib.location / "db"
+        assert _make_instance(Path("/scratch/data/file.txt"), lib).ResolvePath() == Path("/scratch/data/file.txt")
 
 
 class TestGetContainerModelBatchBinds:
@@ -150,6 +117,4 @@ class TestGetContainerModelBatchBinds:
         }]
         ctx = self._make_context(batch)
         container = self._call_get_container(ctx, image_dep, tmp_path)
-        bind_dests = [str(d) for _, d in container.container.binds]
-        home_root_binds = [d for d in bind_dests if d.startswith(str(AgentPaths.HOME_ROOT) + "/config")]
-        assert len(home_root_binds) == 0, f"HOME_ROOT child paths should not appear in _binds: {home_root_binds}"
+        assert [Path(s) for s, _ in container.container.binds].count(Path("/hpc/msm_home")) == 1

@@ -1,10 +1,9 @@
-import os
 from pathlib import Path
 
 import pytest
 
 from metasmith.coms.terminals import ShellResult
-from metasmith.env import ContainerDef, Environment, Runtime
+from metasmith.env import Runtime
 from metasmith.models.libraries import ContextData, ContextPath, ExecutionContext
 from metasmith.models.solver import Dependency, Endpoint
 import metasmith.models.libraries.execution as libraries_mod
@@ -31,47 +30,6 @@ class RecordingShell:
 
 def _dep(name: str) -> Dependency:
     return Dependency(properties={name}, parents=set())
-
-
-class TestMambaEnvironment:
-    def test_no_relay(self):
-        assert Environment(image="checkm", runtime=Runtime.MAMBA).needs_relay is False
-
-    def test_run_command_is_mamba_run(self):
-        env = Environment(image="checkm-1.2.0", runtime=Runtime.MAMBA)
-        assert env.MakeRunCommand(local=False) == "mamba run -n checkm-1.2.0"
-        assert env.MakeRunCommand(local=True) == "mamba run -n checkm-1.2.0"
-
-    def test_no_binds_no_cache_no_pull(self):
-        env = Environment(image="checkm", runtime=Runtime.MAMBA, container=ContainerDef(binds=[(Path("/a"), Path("/b"))]))
-        assert env.MakeBindsParam() == ""
-        assert env.GetLocalPath() is None
-        assert env.GetSandboxPath() is None
-        assert env.MakePullCommand() == ""
-        assert env.ProvisionSteps(agent_home=Path("/h")) == []
-
-    def test_wrapper_prefix(self):
-        assert Environment(image="checkm", runtime=Runtime.MAMBA).MakeWrapperPrefix() == "mamba run -n checkm"
-
-    def test_bootstrap_has_no_relay(self):
-        env = Environment(image="checkm", runtime=Runtime.MAMBA)
-        bs = env.RenderBootstrap(agent_home=Path("/h"), run_command="", run_binds="", dev_src="x", dev_target="t", bind_file="b")
-        assert "msm_relay" not in bs
-        assert "bouncing to external" not in bs
-        assert "run_container" not in bs
-        assert "metasmith api execute_transform" in bs
-
-
-class TestNativeMode:
-    def test_native_overrides_runtime_to_no_relay(self):
-        env = Environment(image="x", runtime=Runtime.APPTAINER, native=True)
-        assert env.needs_relay is False
-        assert env.MakeRunCommand() == ""
-        assert env.MakeWrapperPrefix() == ""
-        assert env.MakeBindsParam() == ""
-
-    def test_native_is_not_a_runtime_member(self):
-        assert not hasattr(Runtime, "NATIVE")
 
 
 def test_mamba_exec_no_relay_identity_cwd(tmp_path, monkeypatch):

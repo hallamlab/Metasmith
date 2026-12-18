@@ -14,7 +14,6 @@ from tests.metasmith.e2e.agentic.drivers.claude import ClaudeDriver
 from tests.metasmith.e2e.agentic.harness import jail
 from tests.metasmith.e2e.agentic.harness.bootstrap_env import ensure_bootstrap_env
 from tests.metasmith.e2e.agentic.harness.loop import LoopBudgets, ralph_loop
-from tests.metasmith.e2e.agentic.harness.sandbox import _hardlink_channel
 from tests.metasmith.e2e.agentic.hosts import HOSTS, Host, run_tag
 
 REPO = Path(__file__).resolve().parents[4]
@@ -129,6 +128,15 @@ def ssh_config_text(sandbox: Path, host: Host) -> tuple[str, str]:
     ), opts["controlpath"]
 
 
+def hardlink_channel(src: Path, dst: Path) -> None:
+    def link(a: str, b: str) -> None:
+        try:
+            os.link(a, b)
+        except OSError:
+            shutil.copy2(a, b)
+    shutil.copytree(src, dst, copy_function=link)
+
+
 def build_sandbox(sandbox: Path, docs: Path, channel: Path | None, host: Host, subset_text: str | None = None) -> tuple[list[jail.BindSpec], dict[str, str]]:
     home = sandbox / "home"
     for d in (home, sandbox / "tmp", sandbox / "envs", sandbox / "pkgs"):
@@ -141,7 +149,7 @@ def build_sandbox(sandbox: Path, docs: Path, channel: Path | None, host: Host, s
                f"envs_dirs:\n  - {sandbox}/envs\npkgs_dirs:\n  - {sandbox}/pkgs\n")
     if channel:
         # `-c hallamlab` resolves to the local build, so the docs' install command installs the candidate.
-        _hardlink_channel(channel, sandbox / ".channels" / "hallamlab")
+        hardlink_channel(channel, sandbox / ".channels" / "hallamlab")
         condarc += f"custom_channels:\n  hallamlab: file://{sandbox}/.channels\n"
     (home / ".condarc").write_text(condarc)
     guard = sandbox / ".no-fresh-login"
@@ -272,14 +280,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.goal == "gui":
         write_browser_mcp(sandbox, sandbox / ".browser-mcp.json")
         mcp = ["--mcp-config", str(sandbox / ".browser-mcp.json"), *mcp]
-    driver = ClaudeDriver(model=args.model, bin=str(wrapper), jail=False, timeout_s=args.iter_timeout,
+    driver = ClaudeDriver(model=args.model, bin=str(wrapper), timeout_s=args.iter_timeout,
                           extra_argv=mcp)
     result = ralph_loop(
         driver=driver,
         prompt=build_prompt(args.goal, sandbox, remote, args.sample, host, args.prep, args.template, subset),
         sandbox=sandbox,
         budgets=LoopBudgets(max_iters=args.max_iters, max_tokens=args.max_tokens,
-                            max_tokens_per_iter=args.max_tokens, max_usd_per_iter=args.usd_per_iter),
+                            max_usd_per_iter=args.usd_per_iter),
         log_dir=run_dir / "logs",
     )
     summary = {

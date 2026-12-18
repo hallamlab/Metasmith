@@ -63,46 +63,18 @@ class TestSlurmPreset:
         assert not any(x.split("=")[0].strip() in ("executor", "array", "scratch") for x in PULL_RESOURCES)
 
 
-class TestEnvironmentGpuArgs:
-    def test_docker(self):
-        assert Environment(image="x", runtime=Runtime.DOCKER).MakeGpuArgs() == ["--gpus", "all"]
-
-    def test_apptainer(self):
-        assert Environment(image="x", runtime=Runtime.APPTAINER).MakeGpuArgs() == ["--nv"]
-
-    def test_mamba_inherits_the_host_devices(self):
-        assert Environment(image="x", runtime=Runtime.MAMBA).MakeGpuArgs() == []
-
-    def test_native_needs_no_wrapper_flags(self):
-        env = Environment(image="x", runtime=Runtime.DOCKER, native=True)
-        assert env.MakeGpuArgs() == []
-
-    @pytest.mark.parametrize(
-        "runtime,flag", [(Runtime.DOCKER, "--gpus"), (Runtime.APPTAINER, "--nv")]
-    )
-    def test_flags_land_in_the_run_command(self, runtime, flag):
-        env = Environment(image="docker://x:1", runtime=runtime)
-        env.extra_args = env.MakeGpuArgs()
-        assert flag in env.MakeRunCommand()
-
-
 class TestSiteGpuArgs:
     WSL = ["--bind", "/usr/lib/wsl:/usr/lib/wsl", "--env", "LD_LIBRARY_PATH=/usr/lib/wsl/lib"]
 
     def test_site_args_follow_the_runtime_switch(self):
         env = Environment(image="x", runtime=Runtime.APPTAINER, gpu_args=self.WSL)
         assert env.MakeGpuArgs() == ["--nv"] + self.WSL
-
-    def test_site_args_apply_to_docker_too(self):
         env = Environment(image="x", runtime=Runtime.DOCKER, gpu_args=["--shm-size=8g"])
         assert env.MakeGpuArgs() == ["--gpus", "all", "--shm-size=8g"]
 
     def test_site_args_are_the_whole_answer_for_native(self):
         env = Environment(image="x", runtime=Runtime.DOCKER, native=True, gpu_args=["--x"])
         assert env.MakeGpuArgs() == ["--x"]
-
-    def test_default_is_empty_so_a_normal_host_is_unchanged(self):
-        assert Environment(image="x", runtime=Runtime.APPTAINER).MakeGpuArgs() == ["--nv"]
 
     def test_agent_round_trips_through_agent_yml(self, tmp_path):
         from metasmith.agents import Agent

@@ -9,11 +9,7 @@ from metasmith.models.libraries import DataInstanceLibrary, DataTypeLibrary
 from metasmith.models.solver import Endpoint, Transform
 from metasmith.models.workflow import WorkflowPlan, WorkflowTask
 from metasmith.testing.contract_runtime import ContractRuntime
-from metasmith.testing.mock_transforms import (
-    group_then_unfold,
-    identity_transform,
-    multi_product_one_group,
-)
+from metasmith.testing.mock_transforms import identity_transform
 from metasmith.testing.plan_oracle import PlanExecutionOracle
 
 from tests.metasmith.support import create_transform_library
@@ -127,60 +123,4 @@ def test_contract_runtime_two_step_linear_identity(tmp_path, monkeypatch):
     assert split_report.address_violations == [], (
         f"emitted unmountable addresses under a split home: "
         f"{split_report.address_violations}"
-    )
-
-
-def test_multi_product_one_group_emits_three_distinct_dtypes(tmp_path):
-    types_path = _make_types_file(
-        tmp_path,
-        {
-            "sample_metadata": {"sample_metadata"},
-            "reads": {"reads"},
-            "assembly": {"assembly"},
-            "slot_0": {"slot_0"},
-            "slot_1": {"slot_1"},
-            "slot_2": {"slot_2"},
-        },
-    )
-    transforms = multi_product_one_group(products=3)
-    tr_lib = create_transform_library(tmp_path / "tr_multi", types_path, transforms)
-
-    found = list(tr_lib.IterateTransforms())
-    assert len(found) == 1, f"expected one transform, got {len(found)}"
-    _, inst = found[0]
-    produces = inst.model.produces
-    assert len(produces) == 1, f"expected 1 product group, got {len(produces)}"
-    dtype_keys = {dep.key for dep in produces[0]}
-    assert len(dtype_keys) == 3, (
-        f"expected 3 distinct dtype keys, got {dtype_keys}"
-    )
-
-
-def test_group_then_unfold_pair_composes(tmp_path):
-    types_path = _make_types_file(
-        tmp_path,
-        {
-            "sample_metadata": {"sample_metadata"},
-            "reads": {"reads"},
-            "assembly": {"assembly"},
-            "grouped": {"grouped"},
-            "unfolded": {"unfolded"},
-        },
-    )
-    transforms = group_then_unfold()
-    assert set(transforms.keys()) == {"group_aggregate", "unfold_batch"}
-    tr_lib = create_transform_library(
-        tmp_path / "tr_group", types_path, transforms
-    )
-    found = list(tr_lib.IterateTransforms())
-    assert len(found) == 2
-    by_name = {tr.name: tr for _, tr in found}
-    agg = by_name["group_aggregate"]
-    uf = by_name["unfold_batch"]
-
-    agg_outs = {dep.key for g in agg.model.produces for dep in g}
-    uf_ins = {dep.key for dep in uf.model.requires}
-    assert agg_outs & uf_ins, (
-        f"group_aggregate outputs {agg_outs} must intersect "
-        f"unfold_batch inputs {uf_ins}"
     )

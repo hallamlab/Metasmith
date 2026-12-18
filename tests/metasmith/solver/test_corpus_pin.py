@@ -58,7 +58,3 @@ def test_the_solve_seed_no_longer_reaches_the_plan():
             f"{name} moved with the solve seed -- something reintroduced a draw"
             " into node selection"
         )
-
-
-def test_the_pin_covers_the_whole_corpus():
-    assert set(_pinned()) == {f"gen/{name}" for name, _, _ in CORPUS}

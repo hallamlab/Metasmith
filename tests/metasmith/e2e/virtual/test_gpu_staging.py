@@ -112,6 +112,8 @@ def test_gpu_step_carries_its_ask_and_the_env_manifest_its_toggle(virtual_runtim
     assert re.search(r"ext.gpuMemoryGB = 40(\.0)?$", res, re.M) and "ext.gpuRequired = true" in res
     assert re.search(r"ext.gpuMemoryGB = 8(\.0)?$", res, re.M) and "ext.gpuRequired = false" in res
     assert res.count("ext.gpuMemoryGB") == 2, "only GPU steps carry an ask"
+    for forbidden in ["clusterOptions", "accelerator", "--gpus", "gres", "beforeScript"]:
+        assert forbidden not in res, f"unexpected [{forbidden}] in {AgentPaths.NXF_RES}:\n{res}"
     steps = json.loads((workspace / AgentPaths.ENV_MANIFEST).read_text())["steps"]
     by_transform = {v["transform"]: v["gpus"] for v in steps.values()}
     assert by_transform == {"gpu_required": "required", "gpu_optional": "optional", "cpu_only": None}
@@ -128,13 +130,6 @@ def test_launch_refuses_a_required_gpu_step_until_the_preset_lists_gpus(virtual_
     assert GpuListProblem(slurm, {"gpus": [{"slurmParam": "h100", "memoryGB": 80}]}, steps) is None
     assert GpuListProblem(slurm + "\nparams.gpus = [[slurmParam: 'h100', memoryGB: 80]]\n", {}, steps) is None
     assert GpuListProblem(local, {}, steps) is None
-
-
-def test_resources_file_carries_no_gpu_directive(virtual_runtime, tmp_path, mock_samples, mock_types):
-    _, workspace, _ = _stage_mixed(tmp_path, mock_samples, mock_types)
-    res = (workspace / AgentPaths.NXF_RES).read_text()
-    for forbidden in ["clusterOptions", "accelerator", "--gpus", "gres", "beforeScript"]:
-        assert forbidden not in res, f"unexpected [{forbidden}] in {AgentPaths.NXF_RES}:\n{res}"
 
 
 def test_step_meta_carries_the_declaration_for_the_protocol(virtual_runtime, tmp_path, mock_samples, mock_types):

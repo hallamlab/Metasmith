@@ -15,6 +15,7 @@ import random
 import pytest
 
 from metasmith.models.dag_layout import layout
+from tests.metasmith.unit.test_dag_layout import _SHAPES
 
 _DOWN, _LEFT, _RIGHT = (1, 0), (0, -1), (0, 1)
 
@@ -73,12 +74,21 @@ def assert_grid_invariants(lay):
     assert set(lay.bars) == {c for _, c in lay.edges}
     for n, bar in lay.bars.items():
         assert bar.band == 2 * lay.row[n] - 1
+        assert bar.col == lay.col[n]
+        assert sorted(f.src for f in bar.feeds) == sorted(lay.parents[n])
     for src, dst in lay.edges:
         points = lay.route(src, dst)
         legs = [a for a, b in zip(points, points[1:]) if a[0] == b[0]]
         assert len(legs) <= 1
         assert all(h == 2 * lay.row[dst] - 1 for h, _ in legs)
+        assert all(h0 == h1 or c0 == c1 for (h0, c0), (h1, c1) in zip(points, points[1:]))
         assert lay.runs[src].bottom >= 2 * lay.row[dst] - 1
+    by_col = {}
+    for run in lay.runs.values():
+        by_col.setdefault(run.col, []).append((run.top, run.bottom))
+    for spans in by_col.values():
+        spans.sort()
+        assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
 
 
 def _random_dag(seed):
@@ -110,10 +120,8 @@ def test_the_binning_tail_is_narrower_than_its_fan_out():
 @pytest.mark.parametrize("edges", [
     _FAN,
     _BINNING,
-    [("a", "b"), ("b", "c"), ("c", "d")],
-    [("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")],
-    [("a", "j"), ("b", "j"), ("c", "j"), ("a", "b"), ("a", "c")],
-], ids=["fan", "binning", "chain", "diamond", "join"])
+    *_SHAPES.values(),
+], ids=["fan5", "binning", *_SHAPES])
 def test_a_named_shape_is_unambiguous(edges):
     lay = layout([], edges)
     assert_grid_invariants(lay)

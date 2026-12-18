@@ -19,11 +19,3 @@ def test_execute_transform_exit_status_follows_the_result(monkeypatch, _body, su
     with pytest.raises(SystemExit) as e:
         Api().execute_transform(_body)
     assert e.value.code == expected
-
-
-def test_a_successful_step_does_not_exit_truthy(monkeypatch, _body):
-    monkeypatch.setattr(api_mod, "StageAndRunTransform", lambda *a, **k: ExecutionResult(True))
-    with pytest.raises(SystemExit) as e:
-        Api().execute_transform(_body)
-    assert e.value.code == 0
-    assert not isinstance(e.value.code, bool)

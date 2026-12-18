@@ -308,24 +308,6 @@ def build_branching_plan(
     return BuiltPlan(plan=plan, data_library=samples, transform_libraries=[tr_lib])
 
 
-def build_branching_with_failure_plan(tmp_path: Path) -> BuiltPlan:
-    types_path = _build_type_lib(tmp_path / "types.yml")
-    samples = _build_samples_lib(tmp_path, types_path, dtype="assembly")
-    tr_lib = _build_transform_lib(
-        tmp_path / "tr",
-        types_path,
-        mt.failing_at_slot_k(k=1, slots=2),
-    )
-    plan = _generate_plan(
-        samples,
-        tr_lib,
-        sample_dtype="assembly",
-        target_props=[{"slot_0"}, {"slot_1"}],
-        target_names=["slot_0", "slot_1"],
-    )
-    return BuiltPlan(plan=plan, data_library=samples, transform_libraries=[tr_lib])
-
-
 def build_fan_out_plan(tmp_path: Path, n_products: int = 2) -> BuiltPlan:
     if n_products > 8:
         pytest.skip("build_fan_out_plan: type catalogue caps at 8")
@@ -350,9 +332,7 @@ def build_batched_plan(
     tmp_path: Path,
     n_inputs: int = 3,
     batch_size: int = 2,
-    group_key_fn: Callable[[int], str] | None = None,
 ) -> BuiltPlan:
-    _ = group_key_fn
     types_path = _build_type_lib(tmp_path / "types.yml")
     samples = _build_samples_lib(
         tmp_path, types_path, n_samples=n_inputs, dtype="assembly"
@@ -428,15 +408,6 @@ def build_labelled_collection_plan(
     return BuiltPlan(plan=plan, data_library=lib, transform_libraries=[tr_lib])
 
 
-def build_lineage_fork_plan(tmp_path: Path, parent_count: int = 2) -> BuiltPlan:
-    _ = parent_count
-    # TODO: depends on a mock_transforms shape emitting two parent-distinct
-    pytest.skip(
-        "build_lineage_fork_plan: needs a mock_transforms shape with "
-        "two parent-distinct producers (relocate from repro_135)"
-    )
-
-
 def build_mixed_cacheability_plan(tmp_path: Path) -> BuiltPlan:
     types_path = _build_type_lib(tmp_path / "types.yml")
     samples = _build_samples_lib(tmp_path, types_path, dtype="assembly")
@@ -494,22 +465,6 @@ def _make_identity_with_cacheable(
             """
         )
     }
-
-
-def build_empty_plan(tmp_path: Path) -> BuiltPlan:
-    # TODO: depends on WorkflowPlan.Generate returning a PlanHint object for
-    pytest.skip(
-        "build_empty_plan: WorkflowPlan.Generate currently raises on empty "
-        "input; needs a PlanHint return shape to assert against"
-    )
-
-
-def build_dead_output_plan(tmp_path: Path) -> BuiltPlan:
-    # TODO: depends on a mock_transforms shape with a dangling product slot
-    pytest.skip(
-        "build_dead_output_plan: needs a multi-slot transform with one "
-        "intentionally-unconsumed product slot"
-    )
 
 
 def build_5hop_dag_plan(tmp_path: Path) -> BuiltPlan:
@@ -573,63 +528,6 @@ def run_and_load(
     return staged, lib
 
 
-def assert_lineage_chain(
-    lib: DataInstanceLibrary,
-    target_id: str,
-    expected_dtype_ancestors: list[str],
-) -> None:
-    nodes = list(lib.walk_ancestors(target_id))
-    got = [getattr(n, "dtype_name", None) for n in nodes]
-    assert got == expected_dtype_ancestors, (
-        f"lineage chain mismatch: expected {expected_dtype_ancestors}, got {got}"
-    )
-
-
-def assert_walks_to_roots(
-    lib: DataInstanceLibrary,
-    target_id: str,
-    expected_root_dtypes: set[str],
-) -> None:
-    seen: set[str] = set()
-    for node in lib.walk_ancestors(target_id):
-        dt = getattr(node, "dtype_name", None)
-        if dt is not None:
-            seen.add(dt)
-    missing = expected_root_dtypes - seen
-    assert not missing, (
-        f"walk_ancestors did not reach roots: missing {missing}, saw {seen}"
-    )
-
-
-def assert_invocation_status(
-    lib: DataInstanceLibrary,
-    transform_key: str,
-    status: str,
-    count: int = 1,
-) -> None:
-    events = lib.find_invocations(transform_key=transform_key, status=status)
-    assert len(events) == count, (
-        f"expected {count} events for transform_key={transform_key} "
-        f"status={status}, got {len(events)}"
-    )
-
-
-def assert_no_failures(lib: DataInstanceLibrary) -> None:
-    failures = lib.find_failures()
-    assert not failures, f"unexpected failures in trace: {failures}"
-
-
-def assert_failure_count(
-    lib: DataInstanceLibrary, n: int, transform_key: str | None = None
-) -> None:
-    failures = lib.find_failures()
-    if transform_key is not None:
-        failures = [f for f in failures if f.transform_key == transform_key]
-    assert len(failures) == n, (
-        f"expected {n} failures (transform_key={transform_key}), got {len(failures)}"
-    )
-
-
 def assert_arity_via_oracle(
     events: list[dict[str, Any]], task: WorkflowTask
 ) -> None:
@@ -644,20 +542,11 @@ __all__ = [
     "build_linear_plan",
     "build_multi_input_plan",
     "build_branching_plan",
-    "build_branching_with_failure_plan",
     "build_fan_out_plan",
     "build_batched_plan",
     "build_group_then_split_plan",
-    "build_lineage_fork_plan",
     "build_mixed_cacheability_plan",
-    "build_empty_plan",
-    "build_dead_output_plan",
     "build_5hop_dag_plan",
     "run_and_load",
-    "assert_lineage_chain",
-    "assert_walks_to_roots",
-    "assert_invocation_status",
-    "assert_no_failures",
-    "assert_failure_count",
     "assert_arity_via_oracle",
 ]

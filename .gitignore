@@ -44,14 +44,6 @@ pixi.toml
 
 .coverage
 
-# e2e_agentic test infrastructure. Transcripts are tens of MB per sweep, so
-# these two must track the directory: the axis reshape moved the suite to
-# tests/e2e/agentic/ and left these rules pointing at the old path, which
-# would have committed the next sweep's transcripts.
-/.opencode-serve-*.log
-/tests/metasmith/e2e/agentic/.runs/
-/tests/metasmith/e2e/agentic/.cache/
-
 /src/metasmith/std/dtypes.yml
 /src/bash_relay/0x*
 

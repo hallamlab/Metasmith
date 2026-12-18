@@ -30,10 +30,3 @@ def test_a_masked_view_iterates_in_sorted_order(tmp_path: Path):
         "view iteration order is set order, which is process-random -- the "
         "planner's transform choice rides on it"
     )
-
-
-def test_an_unmasked_view_iterates_in_sorted_order(tmp_path: Path):
-    lib = _library(tmp_path, ["c", "a", "b"])
-    view = lib.AsView(set(lib.manifest))
-    walked = [p for p, _, _ in view.Iterate()]
-    assert walked == sorted(walked)

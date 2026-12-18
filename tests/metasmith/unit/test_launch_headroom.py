@@ -148,16 +148,13 @@ def test_roomy_quota_and_no_lfs_both_launch_quietly(launch, tmp_path):
     probe = next(c for c in shell.calls if ".msm_headroom" in c)
     assert check_headroom(shell.Exec(probe).out, 0, TASK_KEY) == []
     assert check_headroom(["CREATE|ok", "LFS|u someone|/scratch|lfs: Permission denied"], 0, TASK_KEY) == []
+    assert check_headroom([], 3, TASK_KEY) == []
 
 
 def test_the_warning_scales_with_the_plan():
     probe = ["CREATE|ok", f"LFS|p 1|/scratch|  /scratch 1 0 0 - {1_000_000 - FILES_FLOOR - 1} 0 1000000 -"]
     assert check_headroom(probe, 1, TASK_KEY) == []
     assert len(check_headroom(probe, 100, TASK_KEY)) == 1
-
-
-def test_a_probe_that_returns_nothing_does_not_refuse():
-    assert check_headroom([], 3, TASK_KEY) == []
 
 
 def test_a_project_quota_df_also_reports_warns_once():

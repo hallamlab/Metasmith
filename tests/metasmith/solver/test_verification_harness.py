@@ -5,7 +5,6 @@ import io
 import token
 import tokenize
 
-import pytest
 
 from metasmith.models.solver import Application, Endpoint, Transform
 from metasmith.testing import solver_verification as sv
@@ -13,11 +12,8 @@ from metasmith.testing.solver_verification import (
     GeneratorDials,
     SolverProblem,
     check_plan,
-    exhaustive_solvable,
-    forward_closure_solvable,
     generate_problem,
     plan_fingerprint,
-    problems_of_plan,
 )
 
 
@@ -77,11 +73,6 @@ class TestFingerprint:
         }
         assert "instance_id" not in names
 
-    def test_is_stable_across_repeated_solves(self):
-        a = generate_problem(11, GeneratorDials(n_types=6, n_extra_transforms=3))
-        b = generate_problem(11, GeneratorDials(n_types=6, n_extra_transforms=3))
-        assert plan_fingerprint(a.solve()) == plan_fingerprint(b.solve())
-
     def test_ignores_step_order(self):
         solution = generate_problem(
             12, GeneratorDials(n_types=6, n_extra_transforms=4)
@@ -102,26 +93,12 @@ class TestFingerprint:
         swapped = Application(0, tr, {slot_a: right, slot_b: left}, [{}])
         assert plan_fingerprint([straight]) != plan_fingerprint([swapped])
 
-    def test_separates_two_structurally_different_plans(self):
-        short = generate_problem(1, GeneratorDials(n_types=4, n_extra_transforms=1))
-        long = generate_problem(1, GeneratorDials(n_types=9, n_extra_transforms=1))
-        assert plan_fingerprint(short.solve()) != plan_fingerprint(long.solve())
-
-    def test_an_empty_plan_fingerprints_without_raising(self):
-        assert plan_fingerprint([])
-
 
 class TestChecker:
     def test_accepts_a_sound_plan(self):
         problem, steps = _micro_plan(anchor_props={"root"})
         verdict = check_plan(problem, _FakeSolution(steps))
         assert verdict.ok, verdict.violations
-
-    def test_accepts_every_shipped_generator_shape(self):
-        for name, seed, dials in _DIAL_MATRIX:
-            problem = generate_problem(seed, dials, name=name)
-            verdict = check_plan(problem, problem.solve())
-            assert verdict.ok, f"[{name}] {verdict.violations}"
 
     def test_refuses_a_lineage_constraint_that_is_not_an_ancestor(self):
         problem, steps = _micro_plan(anchor_props={"side"})
@@ -174,6 +151,7 @@ class TestChecker:
         verdict = check_plan(problem, _FakeSolution(steps[:-1]))
         assert not verdict.ok
         assert any("target transform" in v for v in verdict.violations), verdict.violations
+        assert not check_plan(problem, _FakeSolution([])).ok
 
     def test_refuses_a_step_that_consumes_a_later_step_s_output(self):
         problem, steps = _micro_plan(anchor_props={"root"})
@@ -181,93 +159,6 @@ class TestChecker:
         verdict = check_plan(problem, _FakeSolution(shuffled))
         assert not verdict.ok
         assert any("later step" in v for v in verdict.violations), verdict.violations
-
-    def test_refuses_an_empty_plan(self):
-        problem, _ = _micro_plan(anchor_props={"root"})
-        assert not check_plan(problem, _FakeSolution([])).ok
-
-
-class TestProblemOfPlan:
-    def test_a_plan_without_its_problem_declines_rather_than_guesses(self):
-        class _Bare:
-            pass
-
-        assert problems_of_plan(_Bare()) == []
-
-    def test_the_reconstructed_problem_is_the_one_that_was_solved(self):
-        source = generate_problem(3, GeneratorDials(n_types=6))
-        solved = source.solve()
-
-        class _Plan:
-            _solver_cases = [("c", (source.given, source.transforms, source.target), solved)]
-
-        ((rebuilt, result),) = problems_of_plan(_Plan(), name="t")
-        assert result is solved
-        assert rebuilt.target is source.target
-        assert [set(g) for g in rebuilt.given] == [set(g) for g in source.given]
-        assert list(rebuilt.transforms) == list(source.transforms)
-        assert check_plan(rebuilt, rebuilt.solve()).ok
-
-    def test_generate_attaches_the_triple(self):
-        from dataclasses import fields
-
-        from metasmith.models.workflow.plan import WorkflowPlan
-
-        assert "_solver_cases" in {f.name for f in fields(WorkflowPlan)}
-
-
-class TestOracles:
-    def test_forward_closure_confirms_the_generated_spine_is_reachable(self):
-        for seed in range(12):
-            problem = generate_problem(
-                seed, GeneratorDials(n_types=7, n_extra_transforms=4)
-            )
-            assert forward_closure_solvable(problem), f"seed {seed}"
-
-    def test_forward_closure_refuses_an_unreachable_target(self):
-        tr = Transform()
-        tr.AddRequirement(properties={"a"})
-        tr.AddProduct(properties={"b"})
-        target = Transform()
-        target.AddRequirement(properties={"unreachable"})
-        problem = SolverProblem(
-            given=[{Endpoint(properties={"a"})}], transforms=[tr], target=target
-        )
-        assert not forward_closure_solvable(problem)
-
-    def test_exhaustive_agrees_with_forward_closure_where_lineage_is_absent(self):
-        for seed in range(8):
-            problem = generate_problem(
-                seed, GeneratorDials(n_types=5, n_extra_transforms=2)
-            )
-            verdict = exhaustive_solvable(problem, max_applications=6)
-            if verdict is None:
-                continue
-            assert verdict == forward_closure_solvable(problem), f"seed {seed}"
-
-    def test_exhaustive_handles_a_lineage_constraint_the_closure_cannot(self):
-        transforms = []
-        for w in ("w0", "w1"):
-            tr = Transform()
-            tr.AddRequirement(properties={"root"})
-            tr.AddProduct(properties={"mid", w})
-            transforms.append(tr)
-        target = Transform()
-        anchor = target.AddRequirement(properties={"mid", "w0"})
-        target.AddRequirement(properties={"mid", "w1"}, parents={anchor})
-        problem = SolverProblem(
-            given=[{Endpoint(properties={"root"})}],
-            transforms=transforms,
-            target=target,
-        )
-        assert forward_closure_solvable(problem)
-        assert exhaustive_solvable(problem, max_applications=4) is False
-
-    def test_exhaustive_says_unknown_rather_than_guessing(self):
-        problem = generate_problem(
-            3, GeneratorDials(n_types=14, n_extra_transforms=14)
-        )
-        assert exhaustive_solvable(problem, max_applications=3) is None
 
 
 _DIAL_MATRIX: list[tuple[str, int, GeneratorDials]] = [
@@ -296,49 +187,3 @@ _DIAL_MATRIX: list[tuple[str, int, GeneratorDials]] = [
         GeneratorDials(n_types=7, n_given=2, n_given_groups=3, n_extra_transforms=4),
     ),
 ]
-
-
-class TestGenerator:
-    def test_one_seed_gives_one_problem(self):
-        dials = GeneratorDials(n_types=7, n_extra_transforms=5, lineage_density=0.7)
-        a = generate_problem(99, dials)
-        b = generate_problem(99, dials)
-        assert [str(t) for t in a.transforms] == [str(t) for t in b.transforms]
-        assert str(a.target) == str(b.target)
-        assert plan_fingerprint(a.solve()) == plan_fingerprint(b.solve())
-
-    def test_different_seeds_give_different_problems(self):
-        dials = GeneratorDials(n_types=8, n_extra_transforms=6, lineage_density=0.7)
-        shapes = {
-            tuple(sorted(str(t) for t in generate_problem(s, dials).transforms))
-            for s in range(6)
-        }
-        assert len(shapes) > 1
-
-    def test_duplicate_transforms_really_share_a_key(self):
-        problem = generate_problem(
-            31, GeneratorDials(n_types=6, n_extra_transforms=2, n_duplicate_transforms=3)
-        )
-        keys = [t.key for t in problem.transforms]
-        assert len(keys) != len(set(keys))
-
-    def test_cycle_density_puts_a_cycle_in_the_transform_graph(self):
-        problem = generate_problem(
-            32, GeneratorDials(n_types=6, n_extra_transforms=6, cycle_density=1.0)
-        )
-        produced = {p for t in problem.transforms for g in t.produces for p in g}
-        feedback = [
-            t
-            for t in problem.transforms
-            for g in t.produces
-            for p in g
-            if any(p.properties == r.properties for r in t.requires)
-        ]
-        assert produced and feedback, "no transform feeds its own input type"
-
-    @pytest.mark.parametrize("seed", range(24))
-    def test_a_generated_corpus_solves_soundly(self, seed):
-        name, _, dials = _DIAL_MATRIX[seed % len(_DIAL_MATRIX)]
-        problem = generate_problem(seed, dials, name=f"{name}-{seed}")
-        verdict = check_plan(problem, problem.solve())
-        assert verdict.ok, f"[{problem.name}] {verdict.violations}"

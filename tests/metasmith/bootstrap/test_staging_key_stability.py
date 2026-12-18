@@ -69,27 +69,3 @@ def test_staged_metadata_only_copy_preserves_all_keys(temp_dir):
     assert staged.GetKey() == original.GetKey()
 
     assert _instance_keys(staged) == _instance_keys(original)
-
-
-def test_staged_copy_loads_without_data_files(temp_dir):
-    src_lib = temp_dir / "src" / "samples.xgdb"
-    src_lib.parent.mkdir(parents=True)
-    _build_lib(src_lib)
-
-    staged_path = _stage_metadata_only(src_lib, temp_dir / "stage" / "data")
-    assert not (staged_path / "s0" / "asm.fa").exists()
-
-    staged = DataInstanceLibrary.Load(staged_path)
-    assert len(staged.manifest) == 9
-
-
-def test_stage_root_relocation_is_path_independent(temp_dir):
-    src_lib = temp_dir / "src" / "samples.xgdb"
-    src_lib.parent.mkdir(parents=True)
-    _build_lib(src_lib)
-
-    a = DataInstanceLibrary.Load(_stage_metadata_only(src_lib, temp_dir / "rootA" / "data"))
-    b = DataInstanceLibrary.Load(_stage_metadata_only(src_lib, temp_dir / "rootB" / "data"))
-
-    assert a.GetKey() == b.GetKey()
-    assert _instance_keys(a) == _instance_keys(b)

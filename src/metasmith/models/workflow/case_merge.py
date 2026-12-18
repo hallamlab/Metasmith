@@ -11,6 +11,7 @@ from ..libraries import (
     DataInstance, TransformInstance, TransformInstanceLibrary, TransformInstanceLibraryView,
 )
 from ..solver import Application, Dependency, Endpoint, Transform, solve_by_mcts, Solution as SolverResult
+from ..solve_cache import SolveCache
 from ..solver_backend import certify_plan
 from ..variadic import SpecializeCases
 from .diagnostics import PlanHint
@@ -373,7 +374,7 @@ class _Merge:
 def PlanCases(
     plan_cls, cases: list[Case],
     transforms: list[TransformInstanceLibrary|TransformInstanceLibraryView],
-    max_iter: int, max_refine: int|None, seed: int,
+    max_iter: int, max_refine: int|None, seed: int, cache: SolveCache|None=None,
 ):
     group_cases = [c for c, case in enumerate(cases) for _ in case.given]
     given = [sample for case in cases for sample in case.given]
@@ -384,6 +385,8 @@ def PlanCases(
     except _MixedCase as e:
         raise ValueError(f"case [{cases[e.case].name}] mixes samples of different shapes, such as [{e.label}]") from None
     models = SpecializeCases([c.sets for c in cases], [c.target for c in cases], transform2inst, inst2trlib)
+    if cache is not None:
+        cache.Name(transform2inst, inst2trlib)
     names = [_target_names(case, transforms) for case in cases]
     Log.Info(f"solving plan for [{len(given)}] samples as [{len(cases)}] cases")
 
@@ -468,7 +471,7 @@ def PlanCases(
             result = solve_by_mcts(
                 given=[case_eps[job.root]], target=cases[job.root].target, transforms=models[job.root],
                 max_iter=max_iter, max_refine=max_refine, seed=seed,
-                fork_groups=list(job.forks.items()), partial=job.partial, guide=guide,
+                fork_groups=list(job.forks.items()), partial=job.partial, guide=guide, cache=cache,
             )
             job.result = result
         have = set(case_eps[job.root])

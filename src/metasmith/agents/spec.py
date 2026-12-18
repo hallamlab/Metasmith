@@ -10,6 +10,7 @@ from ..models.libraries import (
     DataInstanceLibrary, DataInstanceLibraryView,
     TransformInstanceLibrary, TransformInstanceLibraryView,
 )
+from ..models.solve_cache import SolveCache
 from ..models.solver import Dependency, Transform
 from ..models.variadic import CheckSet, SetToken
 from ..models.solver_backend import SEARCH_BUDGET
@@ -132,6 +133,7 @@ def Plan(
     transform_libraries: Iterable[TransformLibRef],
     resource_libraries: Iterable[DataLibRef] = (),
     max_iter: int = SEARCH_BUDGET, max_refine: int|None = None, seed: int = 42,
+    cache: SolveCache|None = None,
 ) -> WorkflowTask:
     cases = list(cases)
     assert cases, "a plan needs at least one case"
@@ -147,7 +149,7 @@ def Plan(
         requests,
         resources=[load(x) for x in resource_libraries],
         transforms=[_as_transform_lib(x) for x in transform_libraries],
-        max_iter=max_iter, max_refine=max_refine, seed=seed,
+        max_iter=max_iter, max_refine=max_refine, seed=seed, cache=cache,
     )
 
 
@@ -219,9 +221,12 @@ def plan_views(
     resources: Iterable[LibView],
     transforms: list[TransformInstanceLibrary | TransformInstanceLibraryView],
     max_iter: int = SEARCH_BUDGET, max_refine: int|None = None, seed: int = 42,
+    cache: SolveCache|None = None,
 ) -> WorkflowTask:
     resources = list(resources)
     common = [_view(lib) for lib in resources]
+    if cache is not None:
+        cache.resources = {e.key for lib in common for _, _, e in lib.Iterate()}
     cases: list[Case] = []
     for r in requests:
         target, target_names, sets = _target_model(r.targets, transforms)
@@ -236,7 +241,7 @@ def plan_views(
         cases += split
     plan = WorkflowPlan.Generate(
         cases=cases, transforms=transforms,
-        max_iter=max_iter, max_refine=max_refine, seed=seed,
+        max_iter=max_iter, max_refine=max_refine, seed=seed, cache=cache,
     )
 
     data_libs: list[DataInstanceLibrary] = []

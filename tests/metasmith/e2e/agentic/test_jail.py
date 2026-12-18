@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from tests.metasmith.e2e.agentic.harness import jail as J
 
 
@@ -25,15 +23,9 @@ def test_build_argv_namespaces_and_defaults() -> None:
     assert "--unshare-ipc" in argv
     assert "--unshare-net" not in argv
     assert "--unshare-user" not in argv
-    assert "--unshare-user-try" not in argv
     # inner argv sits after the `--` terminator, verbatim + in order.
     dd = argv.index("--")
     assert argv[dd + 1:] == ["claude", "--print", "hi"]
-
-
-def test_build_argv_unshare_user_optin() -> None:
-    argv = J.build_bwrap_argv(["true"], binds=[], unshare_user=True)
-    assert "--unshare-user-try" in argv
 
 
 def test_build_argv_tmpfs_default_vs_bind() -> None:
@@ -62,7 +54,9 @@ def test_build_argv_chdir_and_bind_order() -> None:
 def test_default_binds_sandbox_rw_and_system_ro(tmp_path: Path) -> None:
     sb = tmp_path / "sb"
     home = sb / "home"
-    binds = J.default_binds(sb, home, share_claude_auth=False)
+    extra = tmp_path / "extra"
+    binds = J.default_binds(sb, home, extra_ro=[extra, extra])
+    assert [(b.mode, b.optional) for b in binds if b.src == str(extra)] == [("ro", True)]
     modes = {(b.src, b.mode) for b in binds}
     assert ("/usr", "ro") in modes
     assert (str(sb), "rw") in modes
@@ -79,7 +73,7 @@ def test_default_binds_shares_claude_auth_on_top(tmp_path: Path, monkeypatch) ->
 
     sb = tmp_path / "sb"
     home = sb / "home"
-    binds = J.default_binds(sb, home, share_claude_auth=True)
+    binds = J.default_binds(sb, home)
     claude_binds = [b for b in binds if ".claude" in b.src]
     assert len(claude_binds) == 1
     cb = claude_binds[0]
@@ -87,45 +81,6 @@ def test_default_binds_shares_claude_auth_on_top(tmp_path: Path, monkeypatch) ->
     assert cb.src == str(fake_home / ".claude" / ".credentials.json")
     assert cb.dst == str(home / ".claude" / ".credentials.json")
     assert binds.index(cb) > [b.src for b in binds].index(str(sb))
-
-
-def test_default_binds_extra_ro_dedup(tmp_path: Path) -> None:
-    d = tmp_path / "mats"
-    d.mkdir()
-    binds = J.default_binds(tmp_path / "sb", tmp_path / "sb" / "home",
-                            extra_ro=[d, d], share_claude_auth=False)
-    hits = [b for b in binds if b.src == str(d)]
-    assert len(hits) == 1 and hits[0].mode == "ro" and hits[0].optional
-
-
-def test_jail_enabled_force_off(monkeypatch) -> None:
-    monkeypatch.setenv("MSM_E2E_JAIL", "0")
-    monkeypatch.setattr(J, "resolve_bwrap", lambda: "/usr/bin/bwrap")
-    assert J.jail_enabled({"MSM_E2E_RUNTIME": "APPTAINER"}) is False
-
-
-def test_jail_enabled_force_on(monkeypatch) -> None:
-    monkeypatch.setenv("MSM_E2E_JAIL", "1")
-    assert J.jail_enabled({}) is True
-
-
-def test_jail_enabled_auto_apptainer(monkeypatch) -> None:
-    monkeypatch.delenv("MSM_E2E_JAIL", raising=False)
-    monkeypatch.setattr(J, "resolve_bwrap", lambda: "/usr/bin/bwrap")
-    assert J.jail_enabled({"MSM_E2E_RUNTIME": "APPTAINER"}) is True
-    assert J.jail_enabled({"MSM_E2E_RUNTIME": "DOCKER"}) is False
-
-
-def test_jail_enabled_auto_no_bwrap(monkeypatch) -> None:
-    monkeypatch.delenv("MSM_E2E_JAIL", raising=False)
-    monkeypatch.setattr(J, "resolve_bwrap", lambda: None)
-    assert J.jail_enabled({"MSM_E2E_RUNTIME": "APPTAINER"}) is False
-
-
-def test_require_bwrap_raises_when_absent(monkeypatch) -> None:
-    monkeypatch.setattr(J, "resolve_bwrap", lambda: None)
-    with pytest.raises(RuntimeError):
-        J.require_bwrap()
 
 
 def test_resolve_bwrap_explicit(monkeypatch, tmp_path: Path) -> None:

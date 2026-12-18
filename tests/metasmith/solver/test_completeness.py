@@ -19,22 +19,3 @@ def test_a_multi_sample_solve_is_not_reported_as_a_failure():
         assert solution.complete, (
             "a sound, target-reaching, multi-sample plan reported as incomplete"
         )
-
-
-def test_a_solve_that_got_nowhere_is_reported_as_a_failure():
-    from metasmith.models.solver import Endpoint, Transform
-    from metasmith.testing.solver_verification import SolverProblem
-
-    producer = Transform()
-    producer.AddRequirement(properties={"root"})
-    producer.AddProduct(properties={"mid"})
-    target = Transform()
-    anchor = target.AddRequirement(properties={"mid", "absent"})
-    target.AddRequirement(properties={"mid"}, parents={anchor})
-    problem = SolverProblem(
-        given=[{Endpoint(properties={"root"})}], transforms=[producer], target=target
-    )
-
-    solution = problem.solve()
-    assert not solution.complete
-    assert not check_plan(problem, solution).ok

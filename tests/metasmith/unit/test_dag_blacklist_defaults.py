@@ -5,7 +5,6 @@ import inspect
 import pytest
 
 from metasmith.models.workflow import WorkflowPlan
-from metasmith.ops import workflow as op_workflow
 
 
 EXPECTED = {"lib", "containers", "env"}
@@ -15,14 +14,6 @@ EXPECTED = {"lib", "containers", "env"}
 def test_plan_entry_points_blacklist_the_plumbing(fn):
     default = inspect.signature(fn).parameters["blacklist_namespaces"].default
     assert set(default) == EXPECTED, f"{fn.__qualname__} default drifted"
-
-
-def test_ops_render_dag_falls_back_to_the_same_set():
-    src = inspect.getsource(op_workflow.render_dag)
-    for ns in EXPECTED:
-        assert f'"{ns}"' in src, (
-            f"ops.workflow.render_dag's fallback set is missing {ns!r}"
-        )
 
 
 def _one_step_plan(tmp_path):

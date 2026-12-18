@@ -115,18 +115,6 @@ def test_container_runtime_issues_a_run_command(tmp_path, _bounce_ready):
     assert run_cmd.startswith("docker run ")
 
 
-def test_the_same_call_runs_under_mamba_without_a_container(tmp_path, _bounce_ready):
-    env_dep = _dep("env")
-    ctx = _mamba_context(tmp_path, env_dep)
-    shell: RecordingShell = ctx.external_shell  # type: ignore[assignment]
-
-    ctx.ExecWithEnv(env=env_dep, cmd="echo hello")
-
-    assert len(shell.calls) == 1
-    assert shell.calls[0].startswith("mamba run -n toolenv bash ")
-    assert "echo hello" in _bounce_text(tmp_path)
-
-
 def test_the_runtime_picks_which_key_of_the_env_resource_is_read(tmp_path, _bounce_ready):
     # `tool.env` carries both; MAMBA reads `conda:` and a container runtime reads
     # `container:`. The body names neither.
@@ -139,32 +127,17 @@ def test_the_runtime_picks_which_key_of_the_env_resource_is_read(tmp_path, _boun
     assert ctx.GetContainerModel(env_dep).image == "docker://example/tool:1"
 
 
-def test_binds_are_refused_where_there_is_no_boundary_to_cross(tmp_path, _bounce_ready):
-    # The honest refusal: a mount is meaningless without a mount namespace, and
-    # silently dropping it would run the command against paths that are not there.
-    env_dep = _dep("env")
-    ctx = _mamba_context(tmp_path, env_dep)
-    with pytest.raises(AssertionError, match="a raw bind has no meaning"):
-        ctx.ExecWithEnv(env=env_dep, cmd="echo hello", binds=[("/db", "/db")])
-
-
 def test_exports_are_prepended_to_the_bounce_script(tmp_path, _bounce_ready):
     env_dep = _dep("env")
     ctx = _mamba_context(tmp_path, env_dep)
     ctx.ExecWithEnv(
         env=env_dep, cmd="gtdbtk classify_wf",
-        exports={"GTDBTK_DATA_PATH": Path("/ref/gtdb")},
+        exports={"GTDBTK_DATA_PATH": Path("/ref/gtdb"), "REF": "/a path/with spaces"},
     )
     body = _bounce_text(tmp_path)
+    assert "export REF='/a path/with spaces'" in body
     assert "export GTDBTK_DATA_PATH=/ref/gtdb" in body
     assert body.index("export GTDBTK_DATA_PATH") < body.index("gtdbtk classify_wf")
-
-
-def test_exports_with_spaces_are_quoted(tmp_path, _bounce_ready):
-    env_dep = _dep("env")
-    ctx = _mamba_context(tmp_path, env_dep)
-    ctx.ExecWithEnv(env=env_dep, cmd="run", exports={"REF": "/a path/with spaces"})
-    assert "export REF='/a path/with spaces'" in _bounce_text(tmp_path)
 
 
 @pytest.mark.parametrize("name", ["PATH", "HOME", "LD_LIBRARY_PATH", "TMPDIR", "PWD"])

@@ -214,7 +214,6 @@ def check_env_declarations(source: str, filename: str = "<transform>") -> dict:
         ],
         "errors": errors,
         "warnings": warnings,
-        "syntactic_only": True,
     }
 
 

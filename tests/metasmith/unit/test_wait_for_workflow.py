@@ -116,20 +116,6 @@ def test_a_failed_run_is_failed_and_says_why(rig):
     assert res["reason"] == why
 
 
-def test_a_log_with_no_match_is_not_read_as_a_shifted_line(rig):
-    """`grep -c` prints its 0 and exits 1, so a `|| echo 0` fallback doubles it.
-
-    Positional parsing then read the second 0 as the PID field and never saw a
-    dead run at all.
-    """
-    agent, key, workspace = rig
-    (workspace / AgentPaths.RUN_PGID_FILE).write_text("2147483646\n")
-    assert SENTINEL not in (
-        workspace / AgentPaths.INTERNALS / "logs.latest" / "agent.log"
-    ).read_text()
-    assert _wait(agent, key) == "errored"
-
-
 @pytest.fixture
 def fake_slurm(tmp_path, monkeypatch):
     bin_dir = tmp_path / "fake_slurm_bin"

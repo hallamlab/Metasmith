@@ -2,15 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from metasmith.agents import TargetBuilder, TargetSpec
-
-
-def test_add_returns_handle():
-    tb = TargetBuilder()
-    a = tb.Add("ns::t")
-    assert isinstance(a, TargetSpec)
-    assert a.dtype_name == "ns::t"
-    assert a.parents == ()
+from metasmith.agents import TargetBuilder
 
 
 def test_lineage_distinct_duplicates_are_allowed():
@@ -31,28 +23,16 @@ def test_structurally_identical_duplicate_is_rejected():
     with pytest.raises(AssertionError, match="identical parents"):
         tb.Add("ns::t")
 
-
-def test_identical_duplicate_with_same_parents_is_rejected():
-    tb = TargetBuilder()
     p = tb.Add("ns::parent")
-    tb.Add("ns::t", parents={p})
+    tb.Add("ns::u", parents={p})
     with pytest.raises(AssertionError, match="identical parents"):
-        tb.Add("ns::t", parents={p})
+        tb.Add("ns::u", parents={p})
 
 
 def test_namespace_format_enforced():
     tb = TargetBuilder()
     with pytest.raises(AssertionError, match="namespace::type_name"):
         tb.Add("no_namespace_separator")
-
-
-def test_resolve_preserves_insertion_order():
-    tb = TargetBuilder()
-    a = tb.Add("ns::a")
-    b = tb.Add("ns::b", parents={a})
-    c = tb.Add("ns::c", parents={a, b})
-    specs = tb.resolve()
-    assert specs.index(a) < specs.index(b) < specs.index(c)
 
 
 def test_member_set_is_a_parent_and_takes_part_in_equality():
@@ -96,21 +76,13 @@ def test_pack_round_trips_through_add_all():
     assert again.resolve() == tb.resolve()
 
 
-@pytest.mark.parametrize("call", [
-    pytest.param(lambda tb: tb.Set("ns::b1", "ns::b2"), id="python-members-only"),
-    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": ["ns::b1", "ns::b2"]}]), id="wire-bare-list"),
-    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": {"members": ["ns::b1"]}}]), id="wire-no-type"),
+@pytest.mark.parametrize("call, match", [
+    pytest.param(lambda tb: tb.Set("ns::b1", "ns::b2"), r"names its type, then its members", id="python-members-only"),
+    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": ["ns::b1", "ns::b2"]}]), r"names its type, then its members", id="wire-bare-list"),
+    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": {"members": ["ns::b1"]}}]), r"names its type, then its members", id="wire-no-type"),
+    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": {"type": "ns::b", "members": ["ns::b1"]}, "sets": []}]), "both", id="wire-both-set-keys"),
+    pytest.param(lambda tb: tb.AddAll([{"type": "ns::t", "set": {"type": "ns::b", "members": []}}]), "no members; pick at least one", id="wire-emptied-set"),
 ])
-def test_the_untyped_set_form_is_refused_with_the_typed_one(call):
-    with pytest.raises(AssertionError, match=r"names its type, then its members"):
+def test_a_malformed_set_form_is_refused(call, match):
+    with pytest.raises(AssertionError, match=match):
         call(TargetBuilder())
-
-
-def test_add_all_refuses_both_set_keys():
-    with pytest.raises(AssertionError, match="both"):
-        TargetBuilder().AddAll([{"type": "ns::t", "set": {"type": "ns::b", "members": ["ns::b1"]}, "sets": []}])
-
-
-def test_add_all_refuses_an_emptied_set():
-    with pytest.raises(AssertionError, match="no members; pick at least one"):
-        TargetBuilder().AddAll([{"type": "ns::t", "set": {"type": "ns::b", "members": []}}])

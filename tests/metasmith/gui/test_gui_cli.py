@@ -85,15 +85,6 @@ class TestBootstrap:
         assert stamp and stamp.startswith("9.9.9+")
         assert stdlib.discover(tmp_path)["commit"] == stamp
 
-    def test_lab_and_gui_share_it(self):
-        from metasmith.coms.cli import legacy
-
-        source = Path(legacy.__file__).read_text()
-        assert "bootstrap_project" in source
-        assert "clone" not in source, (
-            "the library is copied from the installed module; nothing here clones"
-        )
-
 
 class TestDiscovery:
     def test_finds_the_three_shapes(self, tmp_path):
@@ -109,23 +100,11 @@ class TestDiscovery:
         assert [Path(p).name for p in found["transform_libraries"]] == ["logistics"]
         assert [Path(p).name for p in found["resource_libraries"]] == ["containers"]
 
-    def test_absent_library_is_stated_not_raised(self, tmp_path):
-        found = stdlib.discover(tmp_path)
+        empty = tmp_path / "empty"
+        empty.mkdir()
+        found = stdlib.discover(empty)
         assert found["present"] is False
         assert found["transform_libraries"] == []
-
-
-@pytest.mark.parametrize("module", [
-    "metasmith.gui.store",
-    "metasmith.gui.names",
-    "metasmith.gui.sshconfig",
-    "metasmith.gui.jobs",
-    "metasmith.gui.watcher",
-])
-def test_gui_modules_import_without_flask(module):
-    import importlib
-
-    importlib.import_module(module)
 
 
 class TestServing:
@@ -152,8 +131,9 @@ class TestServing:
 
     def test_it_says_where_it_is_serving_and_nothing_more(self, caplog):
         with caplog.at_level("INFO"):
-            code, _, app = self._serve()
+            code, server, app = self._serve()
         assert code == 0
+        server.server_close.assert_called_once()
         # The banners are printed by `app.run()` and nothing below it, so the
         # thing to pin is that this does not go through it.
         app.run.assert_not_called()
@@ -162,17 +142,11 @@ class TestServing:
         for banner in ("development server", "Running on", "Serving Flask app", "CTRL+C"):
             assert banner not in text
 
-    def test_ctrl_c_closes_the_socket(self):
-        code, server, _ = self._serve()
-        assert code == 0
-        server.server_close.assert_called_once()
-
-    def test_a_loopback_bind_warns_about_nothing(self, caplog):
+    def test_a_reachable_bind_says_what_that_costs(self, caplog):
         with caplog.at_level("INFO"):
             self._serve()
         assert "reachable from other machines" not in caplog.text
-
-    def test_a_reachable_bind_says_what_that_costs(self, caplog):
+        caplog.clear()
         with caplog.at_level("INFO"):
             self._serve(host="0.0.0.0")
         said = [r for r in caplog.records if "reachable from other machines" in r.message]

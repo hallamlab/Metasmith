@@ -33,7 +33,7 @@ def test_a_product_cannot_repeat_within_its_group():
         model.AddProduct(a)
 
 
-def test_two_groups_with_the_same_outputs_are_refused():
+def test_a_fork_is_refused_for_the_same_outputs_and_accepted_for_distinct_ones():
     model = Transform()
     dep = model.AddRequirement(properties={"start"})
     model.AddProduct(properties={"a"})
@@ -41,8 +41,5 @@ def test_two_groups_with_the_same_outputs_are_refused():
     model.AddProduct(properties={"a"})
     with pytest.raises(AssertionError, match="same outputs"):
         TransformInstance(protocol=lambda c: None, model=model, group_by=dep)
-
-
-def test_a_fork_with_distinct_groups_is_accepted():
     model, dep = _fork_sharing_a()
     TransformInstance(protocol=lambda c: None, model=model, group_by=dep)

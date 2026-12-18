@@ -11,7 +11,7 @@ from ..logging import Log
 from ..models.libraries import DataInstanceLibrary
 from ..models.paths import DEFERRED
 from ..models.remote import Source
-from ._common import load_data_lib
+from ._common import edits_library, load_data_lib
 
 
 def inspect_library(library_path: str) -> dict:
@@ -167,6 +167,7 @@ def derive_template_library(
     return lib
 
 
+@edits_library
 def attach_type_library(
     library_path: str,
     type_library_path: str,
@@ -179,6 +180,7 @@ def attach_type_library(
     return {"library": str(library_path), "type_namespaces": list(lib.types.keys())}
 
 
+@edits_library
 def resync_type_libraries(library_path: str, type_library_paths: list[str]) -> dict:
     lib = load_data_lib(library_path)
     for tp in type_library_paths:

@@ -1,9 +1,8 @@
 from pathlib import Path
 
-import pytest
 
+from metasmith.caching.keys import BLAKE3_DIGEST_LEN
 from metasmith.models.libraries import DataInstanceLibrary, DataTypeLibrary
-from metasmith.models.lineage import InvocationNotFound
 from metasmith.models.solver import Endpoint
 
 
@@ -38,53 +37,8 @@ def test_data_instance_pack_unpack_preserves_instance_id(tmp_path):
 
     assert unpacked.instance_id == inst.instance_id
     assert unpacked._key == inst.instance_id
-
-
-def test_s3_get_invocation_via_trace_index(tmp_path, virtual_runtime):
-    from tests.metasmith.flow.conftest import build_linear_plan, run_and_load
-
-    bp = build_linear_plan(tmp_path, n_steps=3)
-    _task, lib = run_and_load(virtual_runtime, bp)
-
-    events = lib.find_invocations()
-    assert events, (
-        f"expected >=1 trace event after 3-step plan, got 0; "
-        f"summary={lib.summary()['by_status']!r}"
-    )
-    sample = events[0]
-    fetched = lib.get_invocation(sample.task_hash)
-    assert fetched.task_hash == sample.task_hash
-    with pytest.raises(InvocationNotFound):
-        lib.get_invocation("no_such_task_hash_xyz_000")
-
-
-def test_s4_walk_ancestors_5_hop(tmp_path, virtual_runtime):
-    from tests.metasmith.flow.conftest import build_5hop_dag_plan, run_and_load
-
-    bp = build_5hop_dag_plan(tmp_path)
-    _task, lib = run_and_load(virtual_runtime, bp)
-
-    terminal = None
-    for path in lib.manifest:
-        meta = lib.instance_meta.get(path)
-        if meta is not None:
-            terminal = meta["instance_id"]
-            break
-    if terminal is None:
-        pytest.skip("no tracked instances in library after 5-hop run")
-
-    visited: list[str] = []
-    for node in lib.walk_ancestors(terminal):
-        nid = getattr(node, "instance_id", None) or getattr(node, "_key", None)
-        if nid is None:
-            continue
-        visited.append(nid)
-    assert len(visited) == len(set(visited)), (
-        f"walk_ancestors yielded duplicate ancestors: {visited!r}"
-    )
-    assert terminal not in visited, (
-        f"walk_ancestors yielded the query target itself: {terminal!r}"
-    )
+    assert unpacked.Pack()["instance_id"] == packed["instance_id"] == inst.instance_id
+    assert len(bytes.fromhex(inst.instance_id)) == 2 + BLAKE3_DIGEST_LEN
 
 
 def test_g3_manifest_id_matches_trace_file_instance_id(tmp_path, virtual_runtime):
@@ -132,12 +86,9 @@ def test_g3_manifest_id_matches_trace_file_instance_id(tmp_path, virtual_runtime
     assert visited, (
         f"walk_ancestors({promoted_id!r}) returned empty — G3 bridge is broken"
     )
-
-
-def test_s5_merged_endpoints_remap_preserves_id_when_exposed(tmp_path):
-    pytest.skip(
-        reason=(
-            "internal merged_endpoints state not exposed by WorkflowPlan; "
-            "test pinned at workflow.py:826-834 (#merged-endpoints-pin)"
-        )
+    assert len(visited) == len(set(visited)), (
+        f"walk_ancestors yielded duplicate ancestors: {visited!r}"
+    )
+    assert promoted_id not in visited, (
+        f"walk_ancestors yielded the query target itself: {promoted_id!r}"
     )

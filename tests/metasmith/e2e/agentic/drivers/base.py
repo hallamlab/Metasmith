@@ -13,8 +13,6 @@ class IterResult:
     final_text: str
     transcript_path: Path | None
     duration_s: float
-    # Three-way token split beyond in/out. Default 0 so drivers that don't
-    # report a cache split (opencode) and existing call sites keep working.
     tokens_cached: int = 0
     tokens_cache_creation: int = 0
     extra: dict = field(default_factory=dict)
@@ -50,7 +48,6 @@ class AgentDriver(Protocol):
         prompt: str,
         sandbox: Path,
         env: dict[str, str],
-        max_tokens_per_iter: int,
         log_dir: Path,
         max_usd_per_iter: float | None = None,
     ) -> IterResult:

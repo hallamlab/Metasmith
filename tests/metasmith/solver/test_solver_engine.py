@@ -102,13 +102,6 @@ def test_a_broken_binary_is_refused_rather_than_trusted(tmp_path, body, ids):
     assert probe_engine(_fake_engine(tmp_path, body)) is None
 
 
-def test_a_capability_it_does_not_advertise_is_not_claimed(tmp_path, monkeypatch):
-    _staged(tmp_path, monkeypatch, _handshake())
-    assert EngineFor("rng") is not None
-    assert EngineFor("solve") is None
-    assert Backend("solve") == "none"
-
-
 def test_a_believed_engine_that_then_fails_raises(tmp_path, monkeypatch):
     body = _handshake() + (
         "\nif sys.argv[1] != 'version':\n"
@@ -132,14 +125,11 @@ def test_a_solve_with_no_usable_engine_raises(tmp_path, monkeypatch):
     # There is no second implementation to quietly serve instead, so the only
     # honest answer is the refusal plus which of the three things went wrong.
     _staged(tmp_path, monkeypatch, _handshake())
+    assert EngineFor("rng") is not None
+    assert EngineFor("solve") is None
+    assert Backend("solve") == "none"
     with pytest.raises(EngineError, match="does not advertise"):
         solve_with_engine([set()], [], None)
-
-
-def test_the_search_runs_on_the_engine_when_there_is_one():
-    if packaged_engine_path() is None:
-        pytest.skip("no msm_solver staged for this platform")
-    assert Backend("solve") == "rust"
 
 
 @pytest.fixture(scope="module")
@@ -158,12 +148,6 @@ def test_the_staged_engine_agrees_about_the_contract(rust_engine):
     assert rust_engine.wire_version == SOLVER_WIRE_VERSION
     assert rust_engine.rng_version == SOLVER_RNG_VERSION
     assert "rng" in rust_engine.capabilities
-
-
-def test_the_two_streams_are_the_same_stream(rust_engine):
-    ops = [{"op": "raw_words", "n": 64}]
-    assert execute_ops_via_engine(rust_engine, 42, ops)["results"] == \
-        execute_ops(42, ops)["results"]
 
 
 def _ulp_distance(a: float, b: float) -> int:

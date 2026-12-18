@@ -6,12 +6,10 @@ from pathlib import Path
 
 from tests.metasmith.e2e.agentic.drivers.base import AgentDriver, IterResult
 
-from .budget import TokenBudget
 from .control import Control, clear_control, read_control
 
 
 class LoopOutcome(Enum):
-    SUBMITTED = "submitted"
     DONE = "done"
     GAVE_UP = "gave_up"
     REPORTED_ISSUE = "reported_issue"
@@ -19,11 +17,17 @@ class LoopOutcome(Enum):
     MAX_ITERS = "max_iters"
 
 
+VERDICTS = {
+    "done": LoopOutcome.DONE,
+    "give_up": LoopOutcome.GAVE_UP,
+    "report_issue": LoopOutcome.REPORTED_ISSUE,
+}
+
+
 @dataclass
 class LoopBudgets:
     max_iters: int = 20
     max_tokens: int = 2_000_000
-    max_tokens_per_iter: int = 200_000
     max_usd_per_iter: float | None = None
 
 
@@ -32,26 +36,12 @@ class LoopResult:
     outcome: LoopOutcome
     iterations: int
     tokens_used: int
-    last_iter: IterResult | None
     terminal_control: Control | None
     iter_results: list[IterResult] = field(default_factory=list)
-    tokens_in: int = 0
-    tokens_out: int = 0
-    tokens_cached: int = 0
-    tokens_cache_creation: int = 0
 
     @property
     def succeeded(self) -> bool:
         return self.outcome is LoopOutcome.DONE
-
-
-def _token_rollup(budget: TokenBudget) -> dict:
-    return dict(
-        tokens_in=budget.tokens_in,
-        tokens_out=budget.tokens_out,
-        tokens_cached=budget.tokens_cached,
-        tokens_cache_creation=budget.tokens_cache_creation,
-    )
 
 
 def ralph_loop(
@@ -68,7 +58,7 @@ def ralph_loop(
     (sandbox / "PROMPT.md").write_text(prompt)
     clear_control(sandbox)
 
-    budget = TokenBudget(budgets.max_tokens)
+    used = 0
     iter_results: list[IterResult] = []
     env = dict(env or {})
 
@@ -82,76 +72,21 @@ def ralph_loop(
                 prompt=prompt,
                 sandbox=sandbox,
                 env=env,
-                max_tokens_per_iter=budgets.max_tokens_per_iter,
                 max_usd_per_iter=budgets.max_usd_per_iter,
                 log_dir=iter_log,
             )
             iter_results.append(result)
-            budget.record(result)
+            used += result.tokens_total
 
             control = read_control(sandbox)
-            if control is not None and control.action == "submit":
-                return LoopResult(
-                    outcome=LoopOutcome.SUBMITTED,
-                    iterations=i + 1,
-                    tokens_used=budget.used,
-                    last_iter=result,
-                    terminal_control=control,
-                    iter_results=iter_results,
-                    **_token_rollup(budget),
-                )
-            if control is not None and control.action == "done":
-                return LoopResult(
-                    outcome=LoopOutcome.DONE,
-                    iterations=i + 1,
-                    tokens_used=budget.used,
-                    last_iter=result,
-                    terminal_control=control,
-                    iter_results=iter_results,
-                    **_token_rollup(budget),
-                )
-            if control is not None and control.action == "give_up":
-                return LoopResult(
-                    outcome=LoopOutcome.GAVE_UP,
-                    iterations=i + 1,
-                    tokens_used=budget.used,
-                    last_iter=result,
-                    terminal_control=control,
-                    iter_results=iter_results,
-                    **_token_rollup(budget),
-                )
-            if control is not None and control.action == "report_issue":
-                return LoopResult(
-                    outcome=LoopOutcome.REPORTED_ISSUE,
-                    iterations=i + 1,
-                    tokens_used=budget.used,
-                    last_iter=result,
-                    terminal_control=control,
-                    iter_results=iter_results,
-                    **_token_rollup(budget),
-                )
-
-            if budget.exhausted():
-                return LoopResult(
-                    outcome=LoopOutcome.OVER_BUDGET,
-                    iterations=i + 1,
-                    tokens_used=budget.used,
-                    last_iter=result,
-                    terminal_control=control,
-                    iter_results=iter_results,
-                    **_token_rollup(budget),
-                )
+            outcome = VERDICTS.get(control.action) if control else None
+            if outcome is None and used >= budgets.max_tokens:
+                outcome = LoopOutcome.OVER_BUDGET
+            if outcome is not None:
+                return LoopResult(outcome, i + 1, used, control, iter_results)
 
             clear_control(sandbox)
 
-        return LoopResult(
-            outcome=LoopOutcome.MAX_ITERS,
-            iterations=budgets.max_iters,
-            tokens_used=budget.used,
-            last_iter=iter_results[-1] if iter_results else None,
-            terminal_control=None,
-            iter_results=iter_results,
-            **_token_rollup(budget),
-        )
+        return LoopResult(LoopOutcome.MAX_ITERS, budgets.max_iters, used, None, iter_results)
     finally:
         driver.stop_session()

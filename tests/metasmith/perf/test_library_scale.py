@@ -63,14 +63,6 @@ class TestDataInstanceLibraryPerformance:
         shutil.copytree(lib_10k.parent, tmp_path / "copy", symlinks=True)
         return tmp_path / "copy" / lib_10k.name
 
-    def test_save_load_10k(self, lib_10k):
-        start = cpu_seconds()
-        loaded = DataInstanceLibrary.Load(lib_10k)
-        elapsed = cpu_seconds() - start
-
-        assert len(loaded.manifest) == 40000
-        assert elapsed < 30, f"Load took {elapsed:.1f}s CPU (limit 30s)"
-
     def test_as_samples_10k(self, loaded_10k):
         start = cpu_seconds()
         count = sum(1 for _ in loaded_10k.AsSamples("mock::metadata"))
@@ -102,12 +94,15 @@ class TestDataInstanceLibraryPerformance:
     def test_save_load_roundtrip_10k(self, lib_10k_copy):
         start = cpu_seconds()
         loaded = DataInstanceLibrary.Load(lib_10k_copy)
+        load_elapsed = cpu_seconds() - start
         packed1 = loaded.Pack()
         loaded.Save()
         reloaded = DataInstanceLibrary.Load(lib_10k_copy)
         packed2 = reloaded.Pack()
         elapsed = cpu_seconds() - start
 
+        assert len(loaded.manifest) == 40000
+        assert load_elapsed < 30, f"Load took {load_elapsed:.1f}s CPU (limit 30s)"
         assert packed1["manifest"] == packed2["manifest"]
         assert elapsed < 60, f"Round-trip took {elapsed:.1f}s CPU (limit 60s)"
 
@@ -134,7 +129,6 @@ class TestDataInstanceLibraryPerformance:
     def test_generate_workflow_21k_single_parent(self, temp_dir, mock_types):
         from metasmith.models.workflow import WorkflowPlan
         from metasmith.models.solver import Transform
-        from metasmith.models.libraries import TransformInstanceLibrary
         from metasmith.testing.mock_transforms import identity_transform
         from tests.metasmith.support import create_transform_library
 

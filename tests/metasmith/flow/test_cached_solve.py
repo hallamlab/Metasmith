@@ -1,0 +1,269 @@
+from __future__ import annotations
+
+import os
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+import yaml
+
+from metasmith.agents import Spec, Template
+from metasmith.agents.templates import CACHE_FILE
+from metasmith.models import solver_engine, solver_wire
+from metasmith.models.libraries import DataInstanceLibrary
+from metasmith.models.paths import DEFERRED
+from metasmith.ops.data import record_library
+from metasmith.testing import mock_transforms as mt
+
+from .conftest import _build_transform_lib, _build_type_lib
+
+TYPES = {
+    "sheet": {"sheet"},
+    "table": {"sheet", "csv"},
+    "tagged": {"sheet", "csv", "tagged"},
+    "left": {"sheet", "l"},
+    "right": {"sheet", "r"},
+    "both": {"sheet", "l", "r"},
+    "note": {"note"},
+    "tool": {"tool"},
+    "clean": {"clean"},
+    "report": {"report"},
+    "pair": {"pair"},
+    "good": {"good"},
+    "bad": {"bad"},
+}
+META = ("sample_metadata", None)
+CLEAN = mt.step_transform("clean", {
+    "m": ("mock::sample_metadata", []), "t": ("mock::sheet", ["m"]),
+}, "mock::clean", "m")
+REPORT = mt.identity_transform("mock::clean", "mock::report")
+PAIR = mt.step_transform("pair", {"l": ("mock::left", []), "r": ("mock::right", [])}, "mock::pair", "l")
+FORK = {
+    **mt.fork_transform("sort", {"t": ("mock::table", [])}, [{"g": "mock::good"}, {"b": "mock::bad"}], "t"),
+    **mt.step_transform("from_good", {"g": ("mock::good", [])}, "mock::report", "g"),
+    **mt.step_transform("from_bad", {"b": ("mock::bad", [])}, "mock::report", "b"),
+}
+
+
+def _inputs(location: Path, root: Path, *items: tuple[str, str|None]) -> DataInstanceLibrary:
+    lib = DataInstanceLibrary(location)
+    lib.AddTypeLibrary(root / "data_types" / "mock.yml")
+    made: dict = {}
+    for dtype, parent in items:
+        made[dtype] = lib.AddItem(DEFERRED, f"mock::{dtype}", parents=[made[parent]] if parent else None)
+    return record_library(lib)
+
+
+def _template(root: Path, transforms: dict, placeholders: list, target: str, sample_type: str|None = None) -> Path:
+    (root / "data_types").mkdir(parents=True)
+    types = _build_type_lib(root / "data_types" / "mock.yml", extra=TYPES)
+    lib = _build_transform_lib(root / "transforms", types, transforms, library_name="mock")
+    return Template(
+        name="t", transform_libraries=[lib],
+        cases=[Spec(
+            input_library=_inputs(root / "placeholders.xgdb", root, *placeholders),
+            sample_type=sample_type, target_types=[f"mock::{target}"],
+        )],
+    ).Save(root)
+
+
+@pytest.fixture
+def spec(tmp_path: Path) -> Path:
+    return _template(
+        tmp_path / "repo", CLEAN | REPORT, [META, ("table", "sample_metadata"), ("note", None)], "report",
+    )
+
+
+class Runs:
+    def __init__(self, monkeypatch, tmp_path: Path):
+        self.calls: list[str] = []
+        self.said: list[str] = []
+        self.tmp, self.n = tmp_path, 0
+        real = solver_engine.CallEngine
+        monkeypatch.setattr(
+            solver_engine, "CallEngine",
+            lambda info, sub, *a, **k: (self.calls.append(sub), real(info, sub, *a, **k))[1],
+        )
+        from metasmith.models import solve_cache
+        monkeypatch.setattr(solve_cache.Log, "Info", lambda msg, *a, **k: self.said.append(str(msg)))
+        monkeypatch.setattr(solve_cache.Log, "Warn", lambda msg, *a, **k: self.said.append(str(msg)))
+
+    def __call__(self, spec: Path, *items, sample_type: str|None = None):
+        self.calls.clear()
+        self.said.clear()
+        solver_wire._REPLIES.clear()
+        template = Template.Load(spec)
+        if items:
+            self.n += 1
+            lib = _inputs(self.tmp / f"mine_{self.n}.xgdb", spec.parents[2], *items)
+            template.cases = [replace(c, input_library=lib, sample_type=sample_type) for c in template.cases]
+        return template.Plan()
+
+    @property
+    def searched(self) -> bool:
+        return "solve" in self.calls
+
+
+@pytest.fixture
+def runs(monkeypatch, tmp_path: Path) -> Runs:
+    return Runs(monkeypatch, tmp_path)
+
+
+def _steps(task):
+    return [
+        (a.transform.key, a.group, [(d.key, e.key) for d, e in a.used.items()],
+         [[(d.key, e.key) for d, e in g.items()] for g in a.produced])
+        for a in task.plan._solver_result.dependency_plan
+    ]
+
+
+def test_an_unchanged_template_plans_the_same_without_a_search(spec: Path, runs: Runs):
+    fresh = runs(spec)
+    assert fresh.ok and runs.searched
+    written = (spec.parent / CACHE_FILE).read_bytes()
+
+    cached = runs(spec)
+    assert cached.ok and not runs.searched and "check" in runs.calls
+    assert _steps(cached) == _steps(fresh)
+    assert cached.plan._key == fresh.plan._key
+    assert (spec.parent / CACHE_FILE).read_bytes() == written
+
+
+def test_the_file_says_it_is_generated_and_names_no_path(spec: Path, runs: Runs):
+    runs(spec)
+    text = (spec.parent / CACHE_FILE).read_text()
+    assert "AUTOGENERATED" in text.splitlines()[0] and "spec.yml" in text.splitlines()[0]
+    assert "Do not edit" in text.splitlines()[0]
+    assert str(spec.parents[3]) not in text and "msm_deferred" not in text
+
+
+@pytest.mark.parametrize("items", [
+    pytest.param([META, ("tagged", "sample_metadata"), ("note", None)], id="a more specific type"),
+    pytest.param([META, ("sheet", "sample_metadata"), ("note", None)], id="a more general type the step accepts"),
+    pytest.param([META, ("table", "sample_metadata")], id="without an input the plan never uses"),
+])
+def test_a_saved_solve_serves_inputs_it_satisfies(spec: Path, runs: Runs, items):
+    runs(spec)
+    written = (spec.parent / CACHE_FILE).read_bytes()
+    task = runs(spec, *items)
+    assert task.ok and not runs.searched, runs.said
+    assert (spec.parent / CACHE_FILE).read_bytes() == written
+    mine = {g.dtype_name for g in task.plan.given}
+    assert mine == {f"mock::{t}" for t, _ in items if t != "note"}
+
+
+def test_the_number_of_files_does_not_matter(spec: Path, runs: Runs):
+    runs(spec)
+    task = runs(spec, *[x for _ in range(5) for x in (META, ("table", "sample_metadata"))],
+                sample_type="mock::sample_metadata")
+    assert task.ok and not runs.searched, runs.said
+    assert len(task.plan.given) == 10
+
+
+def test_a_missing_input_is_never_planned_around(spec: Path, runs: Runs):
+    runs(spec)
+    written = (spec.parent / CACHE_FILE).read_bytes()
+    assert not runs(spec, META, ("note", None)).ok
+    assert runs.searched and any("is missing" in s for s in runs.said), runs.said
+    assert (spec.parent / CACHE_FILE).read_bytes() == written
+
+
+def test_an_input_that_could_fill_two_places_is_solved_once_and_kept(tmp_path: Path, runs: Runs):
+    spec = _template(tmp_path / "repo", PAIR, [("left", None), ("right", None)], "pair")
+    runs(spec)
+    assert runs(spec, ("both", None)).ok and runs.searched
+    assert any("could fill 2 places" in s for s in runs.said), runs.said
+    assert runs(spec, ("both", None)).ok and not runs.searched, runs.said
+    assert runs(spec).ok and not runs.searched, runs.said
+
+
+def _retarget(spec: Path):
+    raw = yaml.safe_load(spec.read_text())
+    raw["cases"][0]["target_types"] = ["mock::clean"]
+    spec.write_text(yaml.safe_dump(raw))
+
+
+def _recontract(spec: Path):
+    path = spec.parents[2] / "transforms" / "mock" / "clean.py"
+    # The added line moves the size, which is what makes Python drop the old bytecode within one second.
+    path.write_text(path.read_text().replace('GetType("mock::sheet")', 'GetType("mock::table")') + "\n")
+
+
+def _rename_transform(spec: Path):
+    lib = spec.parents[2] / "transforms" / "mock"
+    (lib / "clean.py").rename(lib / "scrub.py")
+    index = lib / "_metadata" / "index.yml"
+    index.write_text(index.read_text().replace("clean.py", "scrub.py"))
+
+
+def _edit_cache(change):
+    def edit(spec: Path):
+        path = spec.parent / CACHE_FILE
+        raw = yaml.safe_load(path.read_text())
+        change(raw)
+        path.write_text(yaml.safe_dump(raw))
+    return edit
+
+
+def _swap_steps(raw: dict):
+    steps = raw["solves"][0]["steps"]
+    steps[0], steps[1] = steps[1], steps[0]
+
+
+def _drop_target(raw: dict):
+    raw["solves"][0]["steps"].pop()
+
+
+def _truncate(spec: Path):
+    path = spec.parent / CACHE_FILE
+    path.write_bytes(path.read_bytes()[:400])
+
+
+@pytest.mark.parametrize("change, reason", [
+    pytest.param(_retarget, "no solve for this target", id="another target"),
+    pytest.param(_recontract, "[mock/clean] is missing or its contract changed", id="another contract"),
+    pytest.param(_rename_transform, "[mock/clean] is missing or its contract changed", id="a missing transform"),
+    pytest.param(_truncate, "can not be read", id="a truncated file"),
+    pytest.param(_edit_cache(lambda raw: raw.update(format=99)), "format [99]", id="another format"),
+    pytest.param(_edit_cache(lambda raw: raw["solves"][0].update(steps=3)), "damaged", id="steps of the wrong shape"),
+    pytest.param(_edit_cache(_swap_steps), "damaged", id="steps out of order"),
+    pytest.param(_edit_cache(_drop_target), "does not satisfy the specification", id="a plan the witness refuses"),
+    pytest.param(lambda spec: (spec.parent / CACHE_FILE).unlink(), "no saved solve", id="a deleted file"),
+])
+def test_a_solve_that_no_longer_applies_is_made_again(spec: Path, runs: Runs, change, reason: str):
+    runs(spec)
+    change(spec)
+    task = runs(spec)
+    assert task.ok and runs.searched
+    assert any(reason in s for s in runs.said), runs.said
+    assert len(yaml.safe_load((spec.parent / CACHE_FILE).read_text())["solves"]) == 1
+    assert runs(spec).ok and not runs.searched, runs.said
+
+
+def test_each_fork_outcome_is_saved_and_matched(tmp_path: Path, runs: Runs):
+    spec = _template(tmp_path / "repo", FORK, [("table", None)], "report")
+    fresh = runs(spec)
+    assert fresh.ok and runs.searched
+    cached = runs(spec)
+    assert cached.ok and not runs.searched, runs.said
+    assert _steps(cached) == _steps(fresh) and cached.plan._key == fresh.plan._key
+
+    path = spec.parent / CACHE_FILE
+    raw = yaml.safe_load(path.read_text())
+    pinned = [s for s in raw["solves"] if s["forks"]]
+    assert pinned
+    for s in pinned:
+        s["forks"] = {k: 1 - g for k, g in s["forks"].items()}
+    path.write_text(yaml.safe_dump(raw))
+    again = runs(spec)
+    assert again.ok and _steps(again) == _steps(fresh)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes anywhere")
+def test_a_read_only_folder_still_plans(spec: Path, runs: Runs):
+    spec.parent.chmod(0o555)
+    try:
+        assert runs(spec).ok and runs.searched
+        assert not (spec.parent / CACHE_FILE).exists()
+    finally:
+        spec.parent.chmod(0o755)

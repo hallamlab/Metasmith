@@ -223,6 +223,10 @@ listed in `build_templates.py`; `_authoring.py` owns the rest. Read
 that cannot ship stays listed in `BLOCKED` with the reason rather than being deleted, so
 a build that omits it does not read as "these are all the templates there are".
 
+Each template ships its solve as `cached_solve.yml` beside the spec. Never edit it. Run
+`dev/libraries.sh -b` after a change to a transform, a type or a template, and commit the files it
+rewrites. The golden test fails when a committed file differs from a fresh solve.
+
 Five rules, each quiet if you break it:
 
 - **Pin every target that descends from an ambiguous type.** A target names a type, and

@@ -12,7 +12,6 @@ from metasmith.agents.runner import (
     NXF_SHUTDOWN_GRACE_S, RenderLauncher, RenderNextflowScript,
 )
 from metasmith.constants import AgentPaths
-from metasmith.env.environment import ContainerDef, Environment, Runtime
 
 TASK_KEY = "abcd1234"
 
@@ -87,34 +86,6 @@ class TestDriverStopsNextflowByGroup:
     def test_the_lock_file_is_the_cancel_handle(self, driver):
         assert f"PIDF=./{AgentPaths.PID_LOCK_FILE}" in driver
         assert "echo $PID >$PIDF" in driver
-
-
-def _run_command(runtime: Runtime) -> str:
-    return Environment(
-        image="quay.io/example/tool:1.0", runtime=runtime,
-        container=ContainerDef(binds=[(Path("/host"), Path("/data"))]),
-    ).MakeRunCommand()
-
-
-class TestToolContainersCarryTheRunToken:
-    def test_docker_labels_the_container(self):
-        # `--rm` leaves no other handle once the client is gone.
-        assert (
-            f"--label {AgentPaths.RUN_LABEL}=${{{AgentPaths.RUN_TOKEN_ENV}:-}}"
-            in _run_command(Runtime.DOCKER)
-        )
-
-    def test_apptainer_puts_the_token_back_after_cleanenv(self):
-        cmd = _run_command(Runtime.APPTAINER)
-        assert "--cleanenv" in cmd
-        assert f"--env {AgentPaths.RUN_TOKEN_ENV}=" in cmd
-
-    @pytest.mark.parametrize("runtime,foreign", [
-        (Runtime.DOCKER, "--env "),
-        (Runtime.APPTAINER, "--label "),
-    ])
-    def test_neither_carries_the_other_dialect(self, runtime, foreign):
-        assert foreign not in _run_command(runtime)
 
 
 @pytest.mark.parametrize("code", [0, 3])

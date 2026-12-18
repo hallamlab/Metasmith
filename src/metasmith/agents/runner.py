@@ -522,17 +522,6 @@ HEARTBEAT_GAPS_S = (5 * 60, 15 * 60, 30 * 60, 60 * 60)
 _HEARTBEAT_POLL_S = 20.0
 
 
-def heartbeat_marks(silence_s: float, gaps=HEARTBEAT_GAPS_S) -> list[float]:
-    """The seconds-of-silence at which a run silent for `silence_s` speaks."""
-    marks: list[float] = []
-    at, i = gaps[0], 0
-    while at <= silence_s:
-        marks.append(at)
-        i = min(i + 1, len(gaps) - 1)
-        at += gaps[i]
-    return marks
-
-
 def _running_tasks(workspace: Path, task) -> list[tuple[str, float]]:
     # Nextflow's own trace file only lands a row when a task finishes, so it
     # cannot answer "what is running". The work directory can: a task that has

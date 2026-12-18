@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from metasmith.models.remote import Source, SourceType
@@ -10,21 +9,10 @@ def test_parse_relative_path_resolves(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     s = Source.Parse("./out")
     assert s.type in (SourceType.DIRECT, SourceType.SYMLINK)
-    assert Path(s.address).is_absolute()
-    assert Path(s.address) == (tmp_path / "out").resolve()
-
-
-def test_parse_bare_relative_path_resolves(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    s = Source.Parse("out/sub")
-    assert Path(s.address).is_absolute()
-    assert Path(s.address) == (tmp_path / "out" / "sub").resolve()
-
-
-def test_parse_absolute_path_unchanged(tmp_path):
-    abs_path = str(tmp_path / "x")
-    s = Source.Parse(abs_path)
-    assert Path(s.address) == Path(abs_path).resolve()
+    for given in ("./out", "out/sub", str(tmp_path / "x")):
+        address = Path(Source.Parse(given).address)
+        assert address.is_absolute()
+        assert address == (tmp_path / given).resolve()
 
 
 def test_fromlocal_still_rejects_relative_when_called_directly(tmp_path, monkeypatch):
@@ -43,13 +31,9 @@ def test_parse_expands_home(tmp_path, monkeypatch):
 
 
 class TestSshRoundTrip:
-    def test_colon_form_parses(self):
-        s = Source.Parse("ssh://sockeye:/scratch/you/msm_home")
-        assert s.type is SourceType.SSH
-        assert s.address == "ssh://sockeye:/scratch/you/msm_home"
-
     def test_repeated_parse_is_a_fixed_point(self):
         address = "ssh://sockeye:/scratch/you/msm_home"
+        assert Source.Parse(address).type is SourceType.SSH
         for _ in range(5):
             address = Source.Parse(address).address
         assert address == "ssh://sockeye:/scratch/you/msm_home"

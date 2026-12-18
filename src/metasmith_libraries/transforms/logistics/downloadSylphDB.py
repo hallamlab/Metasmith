@@ -5,8 +5,9 @@ model = Transform()
 image = model.AddRequirement(lib.GetType("env::python_for_data_science.env"))
 out   = model.AddProduct(lib.GetType("ref::sylph_db"))
 
-URLS = {"sylph": "https://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r220-c200-dbv1.syldb"}
-# From checksums.md5 beside it. A run that points sylph_url at another database
+# The sylph project's own mirror of https://faust.compbio.cs.cmu.edu/sylph-stuff, which can be down for days.
+URLS = {"sylph": "https://storage.googleapis.com/sylph-stuff/gtdb-r220-c200-dbv1.syldb"}
+# From checksums.md5 on the primary host. A run that points sylph_url at another database
 # passes that database's md5 as sylph_md5.
 SYLPH_DB_MD5 = "23ba2901b6f96357c1e63b6458f7e6ad"
 

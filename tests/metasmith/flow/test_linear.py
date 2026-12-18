@@ -27,22 +27,6 @@ def test_l1_single_step_round_trip(tmp_path, virtual_runtime):
     )
 
 
-def test_l2_two_step_preserves_id(tmp_path, virtual_runtime):
-    bp = build_linear_plan(tmp_path, n_steps=2)
-    assert len(bp.plan.steps) == 2
-
-    task, lib = run_and_load(virtual_runtime, bp)
-
-    events = lib._trace.events
-    assert len(events) == 2, f"expected 2 invocations, got {len(events)}"
-    orders = [e.step_order for e in events]
-    assert orders == sorted(orders), f"events out of topological order: {orders}"
-    tks = {e.transform_key for e in events}
-    assert len(tks) == 2, f"expected 2 distinct transforms, got {tks}"
-    for e in events:
-        assert e.status == "promoted", f"step {e.step_order} status={e.status}"
-
-
 def test_l3_three_step_lineage_chain(tmp_path, virtual_runtime):
     bp = build_linear_plan(tmp_path, n_steps=3)
     assert len(bp.plan.steps) == 3
@@ -57,6 +41,7 @@ def test_l3_three_step_lineage_chain(tmp_path, virtual_runtime):
         "3-step chain must have 3 distinct transforms"
     )
     for e in events:
+        assert e.status == "promoted", f"step {e.step_order} status={e.status}"
         assert len(e.produces) == 1
         assert len(e.consumes) == 1
 

@@ -89,6 +89,11 @@ END $$;
 def values_sql(dataset, run):
     """Every value of the long table, through a temporary table."""
     table = pd.read_parquet(dataset / "integrated" / "observations_long.parquet")[COLUMNS]
+    empty = table["value"].isna() & table["value_num"].isna()
+    if empty.any():
+        print(f"left out {empty.sum()} rows with no value: "
+              + ", ".join(sorted(set(table.source[empty] + "/" + table.feature[empty]))), file=sys.stderr)
+        table = table[~empty].copy()
     # Shortest exact text of each number, so the database keeps what geoquery computed
     table["value_num"] = [None if pd.isna(v) else repr(float(v)) for v in table["value_num"]]
     columns = ", ".join(f'"{c}" text' for c in COLUMNS)

@@ -63,6 +63,10 @@ def _stage(task: WorkflowTask, work_dir: Path) -> str:
 class TestKeepIntermediates:
     def test_enabled_publishes_all_and_deletes_nothing(self, mock_samples, mock_types, tmp_path):
         task = _binning_task(mock_samples, mock_types, tmp_path, keep_intermediates=True)
+        assert len(task.plan.steps) == 4
+        assert {step.transform.name for step in task.plan.steps} == {
+            "alignment", "metabat2", "maxbin2", "concoct",
+        }
         bam_order = next(
             step.order for step in task.plan.steps for group in step.produces
             for inst in group if inst.dtype_name == "mock::bam"
@@ -85,7 +89,7 @@ class TestKeepIntermediates:
         assert "path 'mock-bam'" not in nxf
         assert "o.footprint([probe: params.msm_probe, delete: true," in nxf
 
-    def test_pack_unpack_roundtrip_preserves_flag(self, mock_samples, mock_types, tmp_path):
+    def test_pack_unpack_roundtrip_preserves_flag_and_defaults_off(self, mock_samples, mock_types, tmp_path):
         task = _binning_task(mock_samples, mock_types, tmp_path, keep_intermediates=True)
         packed = task.plan.Pack()
         assert packed["keep_intermediates"] is True
@@ -98,15 +102,9 @@ class TestKeepIntermediates:
         packed["publish_intermediates"] = packed.pop("keep_intermediates")
         assert WorkflowPlan.Unpack(packed, libraries).keep_intermediates is True
 
-    def test_default_is_targets_only(self, mock_samples, mock_types, tmp_path):
-        task = _binning_task(mock_samples, mock_types, tmp_path, keep_intermediates=True)
-        assert WorkflowPlan(given=[], targets=[], steps=[]).keep_intermediates is False
-
         # An index with no flag reads the way the dataclass defaults, so the two
         # cannot drift into keeping different things for the same plan.
-        packed = task.plan.Pack()
+        assert WorkflowPlan(given=[], targets=[], steps=[]).keep_intermediates is False
         packed.pop("keep_intermediates", None)
-        libraries = {task.transform_libraries[0].GetKey(): task.transform_libraries[0]}
-        libraries[mock_samples.GetKey()] = mock_samples
-        restored = WorkflowPlan.Unpack(packed, libraries)
-        assert restored.keep_intermediates is False
+        packed.pop("publish_intermediates", None)
+        assert WorkflowPlan.Unpack(packed, libraries).keep_intermediates is False

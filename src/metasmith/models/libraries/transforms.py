@@ -124,7 +124,9 @@ class TransformInstance:
         cls._last_loaded_transform: TransformInstance | None = None
 
         here = str(parent_lib/definition.parent)
-        sys.path.insert(0, here)
+        # A new list each time: another thread walking sys.path, as an import or a
+        # version lookup does, would skip an entry if this one shrank under it.
+        sys.path = [here, *sys.path]
         try:
             m = __import__(f"{definition.stem}")
             reload(m)
@@ -159,10 +161,10 @@ class TransformInstance:
                 tr._protocol_source_hash = ""
             return cls._last_loaded_transform
         finally:
-            try:
-                sys.path.remove(here)
-            except ValueError:
-                pass
+            path = list(sys.path)
+            if here in path:
+                path.remove(here)
+            sys.path = path
 
 class TransformInstanceLibrary(DataInstanceLibrary):
     def __init__(self, location: Path|str|DataInstanceLibrary) -> None:

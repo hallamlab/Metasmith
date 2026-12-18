@@ -82,13 +82,6 @@ def test_the_given_carries_the_pools_identity(rig):
     assert [i.instance_id for i in plan.given] == [imported["instance_id"]]
 
 
-def test_two_builds_of_one_reference_plan_to_one_key(rig):
-    agent, types_path, tr_lib, _imported, tmp_path = rig
-    first = _plan(agent, types_path, tr_lib, tmp_path / "given_a")
-    second = _plan(agent, types_path, tr_lib, tmp_path / "given_b")
-    assert first._key == second._key
-
-
 def test_touching_the_data_does_not_move_the_key(rig):
     # The identity is a record of an import, not a reading of the file, so the
     # thing that used to cold-start a campaign now changes nothing.

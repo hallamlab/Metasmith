@@ -18,27 +18,29 @@ from tests.metasmith.support import nxf_exec
 
 
 PROCESS = '''
-process hello {
+process %(name)s {
     output:
     stdout
     script:
     """
-    echo "memory=${task.memory}"
+    echo "%(name)s memory=${task.memory}"
     """
     stub:
     """
-    echo "memory=${task.memory}"
+    echo "%(name)s memory=${task.memory}"
     """
 }
-workflow { hello() | view }
 '''
+WORKFLOW = "workflow { under(); over(); under.out.mix(over.out) | view }\n"
 
 
-def _run(tmp_path: Path, image: str, request_gb: float, ceiling_gb: float) -> str:
-    (tmp_path / "main.nf").write_text(PROCESS)
+def _run(tmp_path: Path, image: str, requests_gb: dict[str, float], ceiling_gb: float) -> str:
+    (tmp_path / "main.nf").write_text(
+        "".join(PROCESS % {"name": n} for n in requests_gb) + WORKFLOW
+    )
     (tmp_path / "nextflow.config").write_text(
         "process { executor = 'local' }\n"
-        + "\n".join(cap_lines({"hello": (1, request_gb)}, ceiling_gb))
+        + "\n".join(cap_lines({n: (1, gb) for n, gb in requests_gb.items()}, ceiling_gb))
         + "\n"
     )
     res = subprocess.run(
@@ -49,14 +51,12 @@ def _run(tmp_path: Path, image: str, request_gb: float, ceiling_gb: float) -> st
     return res.stdout
 
 
-def test_a_request_under_the_ceiling_is_left_alone(tmp_path, nxf_container):
-    assert "memory=8 GB" in _run(tmp_path, nxf_container, 8.0, 50.0)
-
-
-def test_a_request_over_the_ceiling_is_capped_to_it(tmp_path, nxf_container):
-    # Attempt 1 already exceeds it here, which is the same arithmetic attempt 2
+def test_the_ceiling_caps_a_request_over_it_and_leaves_one_under_it_alone(tmp_path, nxf_container):
+    # Attempt 1 of "over" already exceeds the ceiling, which is the same arithmetic attempt 2
     # of a 30 GB step does -- and the reason no retry ever recovered.
-    assert "memory=50 GB" in _run(tmp_path, nxf_container, 60.0, 50.0)
+    out = _run(tmp_path, nxf_container, {"under": 8.0, "over": 60.0}, 50.0)
+    assert "under memory=8 GB" in out, out
+    assert "over memory=50 GB" in out, out
 
 
 LADDER_PROCESS = '''

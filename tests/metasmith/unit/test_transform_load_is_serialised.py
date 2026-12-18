@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import sys
 import threading
+from importlib import reload
 from pathlib import Path
 
 import pytest
 
-from metasmith.models.libraries import TransformInstanceLibrary
+from metasmith.models.libraries import TransformInstanceLibrary, transforms
 
 pytestmark = pytest.mark.fast
 
@@ -20,14 +21,10 @@ def _load_all():
             lib.GetTransform(key, reload=True)
 
 
-def test_sequential_load_restores_sys_path():
+def test_concurrent_loads_do_not_grow_sys_path():
     before = list(sys.path)
     _load_all()
     assert sys.path == before
-
-
-def test_concurrent_loads_do_not_grow_sys_path():
-    before = len(sys.path)
     errors: list[BaseException] = []
 
     def work():
@@ -42,4 +39,22 @@ def test_concurrent_loads_do_not_grow_sys_path():
     for t in threads:
         t.join()
     assert not errors, errors
-    assert len(sys.path) == before
+    assert sys.path == before
+
+
+def test_a_load_hides_no_path_entry_from_a_thread_reading_it(monkeypatch):
+    # importlib and importlib.metadata walk sys.path in other threads while a load runs.
+    lib = TransformInstanceLibrary.Load(EXAMPLES)
+    key = next(k for k, _name, _dtype in lib.Iterate())
+    before = list(sys.path)
+    walks = []
+
+    def start_a_walk(module):
+        walk = iter(sys.path)
+        walks.append((walk, [next(walk)]))
+        return reload(module)
+
+    monkeypatch.setattr(transforms, "reload", start_a_walk)
+    lib.GetTransform(key, reload=True)
+    (walk, seen), = walks
+    assert [*seen, *walk][1:] == before

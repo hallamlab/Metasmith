@@ -62,9 +62,9 @@ def certify_plan(
     target: Transform,
     steps: Sequence[Application],
     what: str,
-) -> None:
+) -> Solution:
     from .solver_engine import SOLVER_WIRE_VERSION, CallEngine, EngineError, EngineFor
-    from .solver_wire import encode_problem, encode_reply
+    from .solver_wire import decode_plan, encode_problem, encode_reply
     info = EngineFor("check")
     if info is None:
         raise EngineError(f"no usable solver engine: {_why_not()}")
@@ -76,6 +76,7 @@ def certify_plan(
         CallEngine(info, "check", {"request": encoded.payload, "reply": reply})
     except EngineError as e:
         raise EngineError(f"{what} does not satisfy the specification; refusing it: {e}") from None
+    return decode_plan(encoded, reply)
 
 
 def Backend(capability: str="solve") -> str:

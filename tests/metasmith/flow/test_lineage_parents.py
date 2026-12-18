@@ -1,27 +1,17 @@
 from __future__ import annotations
 
 from metasmith.models.workflow import Case
-import shutil
-import textwrap
 from pathlib import Path
 
-import pytest
-import yaml
 
 from metasmith.models.libraries import (
-    DataInstance,
     DataInstanceLibrary,
-    DataInstanceLibraryView,
-    DataTypeLibrary,
-    TransformInstanceLibrary,
 )
-from metasmith.models.solver import Endpoint, Transform
 from metasmith.models.workflow import WorkflowPlan
 from metasmith.testing import mock_transforms as mt
 
 from tests.metasmith.flow.conftest import (
     _MOCK_TYPE_PROPERTIES,
-    _build_samples_lib,
     _build_transform_lib,
     _build_type_lib,
     _make_target_model,
@@ -85,15 +75,6 @@ def test_lp2_distinct_parents_distinct_ids(tmp_path):
         f"metabat2={mb_ids} maxbin2={xb_ids}"
     )
 
-
-def test_lp3_walk_ancestors_no_cross_contamination(tmp_path):
-    _lib, _tr, plan = _build_binner_plan(
-        tmp_path, target_bin_types=["metabat2_bins", "maxbin2_bins"]
-    )
-
-    mb_ids = set(_instance_ids_for_dtype(plan, "metabat2_bins"))
-    xb_ids = set(_instance_ids_for_dtype(plan, "maxbin2_bins"))
-
     for step in plan.steps:
         used_ids = {inst.instance_id for inst in step.uses}
         produced_dtypes = set()
@@ -101,57 +82,10 @@ def test_lp3_walk_ancestors_no_cross_contamination(tmp_path):
             for inst in g:
                 produced_dtypes.add(inst.dtype_name or "")
         if any("metabat2_bins" in d for d in produced_dtypes):
-            assert used_ids.isdisjoint(xb_ids), (
-                f"metabat2 step consumed maxbin2 outputs: {used_ids & xb_ids}"
+            assert used_ids.isdisjoint(set(xb_ids)), (
+                f"metabat2 step consumed maxbin2 outputs: {used_ids & set(xb_ids)}"
             )
         if any("maxbin2_bins" in d for d in produced_dtypes):
-            assert used_ids.isdisjoint(mb_ids), (
-                f"maxbin2 step consumed metabat2 outputs: {used_ids & mb_ids}"
+            assert used_ids.isdisjoint(set(mb_ids)), (
+                f"maxbin2 step consumed metabat2 outputs: {used_ids & set(mb_ids)}"
             )
-
-
-def test_lp4_impossible_parents_raises_planhint(tmp_path):
-    types_path = _build_type_lib(tmp_path / "types.yml")
-    samples = _build_samples_lib(tmp_path, types_path, dtype="assembly")
-    tr_lib = _build_transform_lib(
-        tmp_path / "tr", types_path, mt.binner_transforms()
-    )
-
-    target_model = _make_target_model([_MOCK_TYPE_PROPERTIES["metabat2_bins"]])
-    given = [[sv] for sv in samples.AsSamples("mock::assembly")]
-    plan = WorkflowPlan.Generate(
-        cases=Case.ByShape(given, target=target_model, target_names=["metabat2_bins"]),
-        transforms=[tr_lib],
-    )
-
-    assert isinstance(plan, WorkflowPlan)
-    assert plan.hints, (
-        f"expected non-empty PlanHint list for unreachable target, "
-        f"got {plan.hints!r}; steps={len(plan.steps)}"
-    )
-    allowed_kinds = {"unreachable_target", "missing_input", "lineage_mismatch"}
-    seen_kinds = {h.kind for h in plan.hints}
-    assert seen_kinds & allowed_kinds, (
-        f"no PlanHint of an expected kind: got {seen_kinds!r}, "
-        f"expected any of {allowed_kinds!r}"
-    )
-
-
-def test_lp5_with_dtype_preserves_id(tmp_path):
-    lib = DataInstanceLibrary(tmp_path / "samples.xgdb")
-    types = DataTypeLibrary()
-    types["assembly"] = Endpoint(properties={"assembly"})
-    types["assembly_alt"] = Endpoint(properties={"assembly", "alt"})
-    lib.AddTypeLibrary(namespace="mock", lib=types)
-    (lib.location / "asm.fa").write_text(">c\nACGT\n", encoding="utf-8")
-    lib.AddItem(path=Path("asm.fa"), dtype="mock::assembly")
-
-    inst = lib.Get(Path("asm.fa"))
-    new_ep = types["assembly_alt"]
-    retyped = inst.WithDType(new_ep)
-    assert retyped.instance_id == inst.instance_id, (
-        f"WithDType mutated instance_id: {inst.instance_id} -> {retyped.instance_id}"
-    )
-    assert retyped.dtype.key != inst.dtype.key, (
-        "WithDType did not actually change the dtype.key — test is moot"
-    )

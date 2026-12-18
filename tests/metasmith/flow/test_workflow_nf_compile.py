@@ -12,17 +12,13 @@ def _emitter_source() -> str:
     )
 
 
-def test_emitter_does_not_inject_groovy_import():
+def test_emitter_uses_fully_qualified_jsonslurper():
     src = _emitter_source()
     assert '"import groovy.json.JsonSlurper"' not in src, (
         "workflow.py must not emit a Groovy `import` declaration; "
         "Nextflow 26 strict parser rejects it. Use the fully-qualified "
         "name inline instead."
     )
-
-
-def test_emitter_uses_fully_qualified_jsonslurper():
-    src = _emitter_source()
     assert "new groovy.json.JsonSlurper()" in src, (
         "expected fully-qualified `new groovy.json.JsonSlurper()` "
         "instantiation in the emitted workflow.nf body"

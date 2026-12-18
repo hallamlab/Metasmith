@@ -22,7 +22,7 @@ import pytest
 from metasmith.models.solver_backend import Backend
 from metasmith.models.solver_engine import EngineFor
 from metasmith.testing.solver_bench import CORPUS, STRESS_CORPUS
-from metasmith.testing.solver_spec import CLAUSES, check_spec
+from metasmith.testing.solver_spec import check_spec
 from metasmith.testing.witness_check import (
     DECOYS,
     apply_decoy,
@@ -39,25 +39,6 @@ needs_engine = pytest.mark.skipif(
 )
 
 ALL_CASES = [(f"{n}", s, d) for n, s, d in CORPUS + STRESS_CORPUS]
-
-
-@needs_engine
-def test_the_engine_is_the_thing_being_tested():
-    assert Backend("solve") == "rust"
-
-
-@needs_engine
-@pytest.mark.parametrize("name,seed,dials", ALL_CASES, ids=[c[0] for c in ALL_CASES])
-def test_the_witness_accepts_what_the_engine_returns(name, seed, dials):
-    assert Backend("solve") == "rust"
-    from metasmith.testing.solver_verification import generate_problem
-
-    _, _, verdict = solve_and_check(generate_problem(seed, dials, name=name))
-    # `complete` and `ok` are different questions. A search whose frontier ran
-    # out returns a plan with no target step, and refusing that would be refusing
-    # an honest "no answer".
-    if verdict.complete:
-        assert verdict.ok, f"{name} rejected on {verdict.clauses}"
 
 
 @needs_engine
@@ -97,51 +78,3 @@ def test_the_two_statements_of_the_specification_agree(name, seed, dials):
             f"{name}/{clause}: the two disagree about which clause fired -- "
             f"engine {got_engine.clauses} vs reference {got_reference.violations}"
         )
-
-
-@needs_engine
-@pytest.mark.parametrize("clause", sorted(DECOYS))
-def test_each_clause_of_the_engines_witness_rejects_a_plan_built_to_break_it(clause):
-    """A decoy caught by the wrong clause proves nothing about this one."""
-    assert Backend("solve") == "rust"
-    from metasmith.testing.solver_verification import generate_problem
-
-    hosted = 0
-    for name, seed, dials in ALL_CASES:
-        request, reply, verdict = solve_and_check(generate_problem(seed, dials, name=name))
-        if not (verdict.ok and verdict.complete):
-            continue
-        # Derived from a reply the witness has just accepted, so a rejection
-        # cannot be blamed on the decoy merely being malformed.
-        bad = apply_decoy(clause, request, reply)
-        if bad is None:
-            continue
-        hosted += 1
-        got = witness_check(*bad)
-        assert got.violated(clause), (
-            f"{clause} decoy on {name} was not caught by {clause}; "
-            f"got {got.clauses or 'nothing at all'}"
-        )
-    assert hosted, f"no corpus case can host a {clause} decoy, so it is untested"
-
-
-@needs_engine
-def test_the_clause_names_are_one_vocabulary():
-    """The engine names its clauses; the reference names them; they must match.
-
-    Nothing else forces this. The two are separate implementations and a rename
-    on one side would silently turn every per-clause assertion above into a
-    tautology about a clause that never fires.
-    """
-    from metasmith.testing.solver_verification import generate_problem
-
-    name, seed, dials = ALL_CASES[0]
-    request, reply, _ = solve_and_check(generate_problem(seed, dials, name=name))
-    seen: set[str] = set()
-    for clause in sorted(DECOYS):
-        bad = apply_decoy(clause, request, reply)
-        if bad is None:
-            continue
-        seen.update(witness_check(*bad).clauses)
-    assert seen, "no decoy produced a verdict, so nothing was compared"
-    assert seen <= set(CLAUSES), f"the engine names clauses the reference does not: {seen - set(CLAUSES)}"

@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-import pytest
-
 from .conftest import (
     build_fan_out_plan,
     run_and_load,
 )
 
 
-def test_f1_products_share_one_group_with_distinct_ids(tmp_path):
+def test_f1_products_share_one_group_with_distinct_ids_and_slot_dtypes(tmp_path):
     bp = build_fan_out_plan(tmp_path, n_products=2)
     assert len(bp.plan.steps) == 1
     step = bp.plan.steps[0]
@@ -26,6 +24,12 @@ def test_f1_products_share_one_group_with_distinct_ids(tmp_path):
     assert a.instance_id != b.instance_id, (
         "two products of one group collapsed onto a single instance_id"
     )
+    for i, inst in enumerate(step.produces[0]):
+        dtype_name = getattr(inst, "dtype_name", "") or ""
+        if dtype_name:
+            assert dtype_name.endswith(f"slot_{i}"), (
+                f"product index {i} produced dtype {dtype_name!r}"
+            )
 
 
 def test_f2_product_ids_stable_across_builds(tmp_path):
@@ -40,20 +44,6 @@ def test_f2_product_ids_stable_across_builds(tmp_path):
     ids1 = [inst.instance_id for inst in s1.produces[0]]
     ids2 = [inst.instance_id for inst in s2.produces[0]]
     assert ids1 == ids2, f"product instance_ids drifted across builds: {ids1} vs {ids2}"
-
-
-@pytest.mark.parametrize("slot_idx", [0, 1, 2])
-def test_f3_product_routing(tmp_path, slot_idx):
-    step = build_fan_out_plan(tmp_path, n_products=3).plan.steps[0]
-    group = step.produces[0]
-    assert len(group) == 3
-    for i, inst in enumerate(group):
-        dtype_name = getattr(inst, "dtype_name", "") or ""
-        if dtype_name:
-            assert dtype_name.endswith(f"slot_{i}"), (
-                f"product index {i} produced dtype {dtype_name!r}"
-            )
-    assert slot_idx < len(group)
 
 
 def test_f5_one_group_end_to_end(tmp_path, virtual_runtime):

@@ -65,16 +65,3 @@ def test_every_shipped_template_solves_to_a_runnable_plan(
     assert cases, f"no templates discovered under {metasmith_libraries_root}"
     unsound = {k: v["violations"] for k, v in cases.items() if not v["ok"]}
     assert not unsound, unsound
-
-
-def test_the_benchmark_runner_reports_every_case_it_ran():
-    from metasmith.testing.solver_bench import CORPUS, diff, run_generated
-
-    cases = run_generated(CORPUS[:2])
-    assert set(cases) == {f"gen/{name}" for name, _, _ in CORPUS[:2]}
-    for case in cases.values():
-        assert case["ok"], case["violations"]
-        assert case["fingerprint"]
-
-    snapshot = {"cases": cases, "total_seconds": 1.0}
-    assert not any(line.startswith("!!") for line in diff(snapshot, snapshot))

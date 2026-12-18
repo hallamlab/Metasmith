@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import functools
+import threading
 from pathlib import Path
 
 from ..models.libraries import (
@@ -21,6 +23,22 @@ def load_data_lib(path: str | Path) -> DataInstanceLibrary:
 
 def load_transform_lib(path: str | Path) -> TransformInstanceLibrary:
     return TransformInstanceLibrary.Load(Path(path).resolve())
+
+
+_library_locks: dict[Path, threading.RLock] = {}
+
+
+# The GUI resyncs every workflow's library in the background while requests edit
+# them. Each side loads, changes and saves the whole index, so without this the
+# later save drops the other's rows.
+def edits_library(fn):
+    @functools.wraps(fn)
+    def locked(library_path, *args, **kwargs):
+        key = Path(library_path).resolve()
+        with _library_locks.setdefault(key, threading.RLock()):
+            return fn(library_path, *args, **kwargs)
+
+    return locked
 
 
 def collect_types(

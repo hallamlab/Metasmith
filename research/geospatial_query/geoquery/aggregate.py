@@ -14,11 +14,21 @@ def gap_reason(status, reason):
     return "no_hits" if reason.startswith("LookupError") else "failed"
 
 
+def drop_empty(t):
+    """Without the found rows that hold no value. A source left with none for an AOI and query time becomes a gap."""
+    empty = (t.status == "found") & (t.value.fillna("").str.strip() == "")
+    kept, lost = t[~empty], t[empty].drop_duplicates([*KEY, "source"])
+    index = lambda d: pd.MultiIndex.from_frame(d[[*KEY, "source"]])
+    lost = lost[~index(lost).isin(index(kept))]
+    gap = lost.assign(status="unavailable", reason="LookupError: every value the source returned was empty")
+    return pd.concat([kept, gap], ignore_index=True)
+
+
 def aggregate(tables):
     # every column as text: sources disagree on type (native_res_m is metres or "vector")
     t = pd.concat([pd.read_csv(p, dtype=str) for p in tables], ignore_index=True)
     t["value_num"] = pd.to_numeric(t.value_num, errors="coerce")
-    """The driver writes it from the source tables, so the workflow needs no product type for it."""
+    t = drop_empty(t)
     found = t[t.status == "found"]
     long_ = found.drop(columns=["status", "reason"]).reset_index(drop=True)
     return long_, widen(found), coverage(t), gaps(t)

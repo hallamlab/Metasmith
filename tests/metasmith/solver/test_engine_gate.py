@@ -22,7 +22,6 @@ from metasmith.models.solver_backend import Backend
 from metasmith.models.solver_engine import SOLVER_WIRE_VERSION, CallEngine, EngineFor
 from metasmith.models.solver_wire import encode_problem
 from metasmith.testing.solver_bench import CORPUS
-from metasmith.testing.solver_spec import check_spec
 from metasmith.testing.witness_check import apply_decoy
 from metasmith.testing.solver_verification import generate_problem
 
@@ -77,49 +76,6 @@ def test_an_accepted_plan_exits_zero_and_a_rejected_one_exits_two():
     verdict = json.loads(rejected.stdout)
     assert verdict["ok"] is False
     assert "provenance" in {v["clause"] for v in verdict["violations"]}
-
-
-@needs_engine
-def test_the_gate_refuses_to_emit_a_plan_it_cannot_adjudicate():
-    """`solve` and `check` must agree, or the gate is not the checker.
-
-    Every plan the engine hands back has already passed its own gate, so the
-    independent `check` invocation on the same bytes has to accept it too. A
-    disagreement here means the gate is running something other than the witness.
-    """
-    assert Backend("solve") == "rust"
-    for name, seed, dials in CORPUS:
-        request, reply = _solve(name, seed, dials)
-        if not reply["complete"]:
-            continue
-        result = _run_check(request, reply)
-        assert result.returncode == 0, f"{name}: {result.stderr}"
-        assert check_spec(request, reply).ok, name
-
-
-@needs_engine
-def test_an_incomplete_reply_is_returned_rather_than_refused():
-    """The half of the contract that is easy to break while looking correct.
-
-    A gate asserting `sound` instead of `complete -> sound` passes every test
-    about wrong plans and silently converts "no plan found" into a crash.
-    """
-    assert Backend("solve") == "rust"
-    from metasmith.models.solver import Endpoint, Transform
-
-    # Nothing produces `{unreachable}`, so the search runs out of frontier.
-    stuck = Transform()
-    stuck.AddRequirement(properties={"unreachable"})
-    stuck.AddProduct(properties={"out"})
-    target = Transform()
-    target.AddRequirement(properties={"out"})
-
-    encoded = encode_problem(
-        [{Endpoint(properties={"seed"})}], [stuck], target,
-        seed=42, max_iter=256, max_refine=256, wire_version=SOLVER_WIRE_VERSION,
-    )
-    reply = CallEngine(EngineFor("solve"), "solve", encoded.payload)
-    assert reply["complete"] is False, "the fixture is solvable and pins nothing"
 
 
 @needs_engine

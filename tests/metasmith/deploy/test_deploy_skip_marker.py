@@ -19,10 +19,6 @@ def test_no_home_dir_short_circuit():
     assert '[[ -e "{self.home.GetPath()}" ]]' not in block, (
         "Deploy() must not skip purely because the home directory exists"
     )
-
-
-def test_no_marker_file_short_circuit():
-    block = _deploy_block()
     marker = AgentPaths.to_definition(Path("/probe"))
     assert marker == Path("/probe/lib/agent.yml"), \
         "AgentPaths.to_definition contract changed; update this test"
@@ -44,10 +40,6 @@ def test_relay_extraction_is_artifact_gated():
     )
     assert "deploy_from_container" in block, \
         "this test pins the relay-extract step; if it's gone, re-think the gate"
-
-
-def test_assertive_overrides_relay_gate():
-    block = _deploy_block()
     assert "not assertive" in block, (
         "assertive flag must still be consulted alongside the relay-present check"
     )

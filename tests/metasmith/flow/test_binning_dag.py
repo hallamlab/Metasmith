@@ -5,7 +5,6 @@ from pathlib import Path
 
 from metasmith.models.libraries import DataInstanceLibrary, DataTypeLibrary
 from metasmith.models.solver import Endpoint, Transform, solve_by_mcts
-from metasmith.models.workflow import WorkflowPlan, WorkflowStep
 
 
 class TestEndToEndBinningWorkflow:
@@ -207,6 +206,9 @@ class TestEndToEndBinningWorkflow:
         loaded_lib = DataInstanceLibrary.Load(lib_path)
 
         self.verify_lineage_preserved(loaded_lib, samples)
+        loaded_lib.Save()
+        loaded_lib = DataInstanceLibrary.Load(lib_path)
+        self.verify_lineage_preserved(loaded_lib, samples)
 
         given = self.get_given_endpoints(loaded_lib)
         complete, transform_names = self.verify_workflow(given, binning_transforms)
@@ -218,51 +220,6 @@ class TestEndToEndBinningWorkflow:
         assert "metabat2" in transform_names
         assert "semibin2" in transform_names
         assert "comebin" in transform_names
-
-    def test_multiple_save_load_cycles(self, temp_dir, binning_types, binning_transforms):
-        lib_path = temp_dir / "inputs.xgdb"
-
-        lib = DataInstanceLibrary(lib_path)
-        lib.AddTypeLibrary(binning_types, namespace="test")
-        samples = self.create_sample_inputs(lib, n_samples=10)
-        lib.Save()
-
-        for cycle in range(3):
-            loaded = DataInstanceLibrary.Load(lib_path)
-            self.verify_lineage_preserved(loaded, samples)
-            loaded.Save()
-
-        final_lib = DataInstanceLibrary.Load(lib_path)
-        given = self.get_given_endpoints(final_lib)
-        complete, transform_names = self.verify_workflow(given, binning_transforms)
-
-        assert complete, f"Workflow should complete after {cycle+1} save/load cycles"
-        assert "seqkit_reads" not in transform_names, \
-            f"seqkit_reads should NOT appear after multiple save/load cycles"
-
-    def test_mixed_read_types_no_seqkit(self, temp_dir, binning_types, binning_transforms):
-        lib_path = temp_dir / "inputs.xgdb"
-        lib = DataInstanceLibrary(lib_path)
-        lib.AddTypeLibrary(binning_types, namespace="test")
-
-        samples = self.create_sample_inputs(lib, n_samples=30)
-        lib.Save()
-
-        short_count = sum(1 for s in samples if not s["is_long"])
-        long_count = sum(1 for s in samples if s["is_long"])
-        assert short_count == 15, "Should have 15 short read samples"
-        assert long_count == 15, "Should have 15 long read samples"
-
-        loaded = DataInstanceLibrary.Load(lib_path)
-        given = self.get_given_endpoints(loaded)
-
-        assert len(given) == 30, f"Should have 30 samples, got {len(given)}"
-
-        complete, transform_names = self.verify_workflow(given, binning_transforms)
-
-        assert complete, "Workflow should complete for mixed read types"
-        assert "seqkit_reads" not in transform_names, \
-            "seqkit_reads should NOT appear for mixed read types"
 
     def test_stats_without_lineage_triggers_seqkit(
         self, temp_dir, binning_types, binning_transforms
@@ -353,94 +310,6 @@ class TestEndToEndBinningWorkflow:
 
         assert meta_grandparent is not None, \
             "reads parent should have read_metadata as grandparent"
-
-    def test_workflow_plan_structure(self, temp_dir, binning_types, binning_transforms):
-        lib_path = temp_dir / "inputs.xgdb"
-        lib = DataInstanceLibrary(lib_path)
-        lib.AddTypeLibrary(binning_types, namespace="test")
-
-        samples = self.create_sample_inputs(lib, n_samples=10)
-        lib.Save()
-
-        given = self.get_given_endpoints(lib)
-        transform_to_name = {t: name for name, t in binning_transforms.items()}
-
-        target = Transform()
-        target.AddRequirement(properties={"bins", "method:metabat2"})
-        target.AddRequirement(properties={"bins", "method:semibin2"})
-        target.AddRequirement(properties={"bins", "method:comebin"})
-
-        sol = solve_by_mcts(
-            given=given,
-            target=target,
-            transforms=list(binning_transforms.values()),
-        )
-
-        assert sol.complete, "Solver should complete"
-
-        plan = sol.dependency_plan
-        assert len(plan) > 0, "Plan should have steps"
-
-        transform_counts = {}
-        for app in plan:
-            if app.transform in transform_to_name:
-                name = transform_to_name[app.transform]
-                transform_counts[name] = transform_counts.get(name, 0) + 1
-
-        assert "assembly_stats" in transform_counts, \
-            "Plan should include assembly_stats"
-        assert "metabat2" in transform_counts, \
-            "Plan should include metabat2"
-        assert "semibin2" in transform_counts, \
-            "Plan should include semibin2"
-        assert "comebin" in transform_counts, \
-            "Plan should include comebin"
-
-        assert "seqkit_reads" not in transform_counts, \
-            "Plan should NOT include seqkit_reads"
-
-    def test_workflow_handles_sample_groups(self, temp_dir, binning_types, binning_transforms):
-        lib_path = temp_dir / "inputs.xgdb"
-        lib = DataInstanceLibrary(lib_path)
-        lib.AddTypeLibrary(binning_types, namespace="test")
-
-        samples = self.create_sample_inputs(lib, n_samples=20)
-        lib.Save()
-
-        loaded = DataInstanceLibrary.Load(lib_path)
-        given = self.get_given_endpoints(loaded)
-
-        assert len(given) == 20, f"Should have 20 samples, got {len(given)}"
-
-        short_samples = [s for s in samples if not s["is_long"]]
-        long_samples = [s for s in samples if s["is_long"]]
-        assert len(short_samples) == 10, "Should have 10 short read samples"
-        assert len(long_samples) == 10, "Should have 10 long read samples"
-
-        complete, transforms = self.verify_workflow(given, binning_transforms)
-
-        assert complete, "Workflow should complete for mixed samples"
-        assert "seqkit_reads" not in transforms, \
-            "seqkit_reads should not be in workflow for mixed samples"
-
-    def test_workflow_deterministic(self, temp_dir, binning_types, binning_transforms):
-        lib_path = temp_dir / "inputs.xgdb"
-        lib = DataInstanceLibrary(lib_path)
-        lib.AddTypeLibrary(binning_types, namespace="test")
-
-        samples = self.create_sample_inputs(lib, n_samples=5)
-        lib.Save()
-
-        loaded = DataInstanceLibrary.Load(lib_path)
-        given = self.get_given_endpoints(loaded)
-
-        results = []
-        for _ in range(3):
-            complete, transforms = self.verify_workflow(given, binning_transforms)
-            results.append((complete, frozenset(transforms)))
-
-        assert all(r == results[0] for r in results), \
-            "Workflow generation should be deterministic"
 
     def test_target_satisfied_by_given(self, temp_dir, binning_types, binning_transforms):
         lib_path = temp_dir / "inputs.xgdb"

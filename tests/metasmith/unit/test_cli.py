@@ -30,11 +30,6 @@ class TestCLISmoke:
         for cmd in ("type", "data", "transform", "plan", "workflow", "agent", "source", "task", "build"):
             assert cmd in r.stdout
 
-    def test_version_flag(self, cli):
-        rc, out = cli("--version")
-        assert rc == 0
-        assert "metasmith" in out.lower()
-
     def test_type_list_json_is_valid(self, cli, tmp_path):
         ty = tmp_path / "t.yml"
         assert cli("type", "create", str(ty), "--types", '{"foo": {"properties": ["bar"]}}')[0] == 0

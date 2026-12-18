@@ -196,19 +196,3 @@ def test_the_cache_record_reaches_the_work_dir_under_scratch(staged):
     assert [e.status for e in trace.events] == ["miss"], [e.to_dict() for e in trace.events]
     assert trace.events[0].produces[0].parents == ["1e20aaaa"]
 
-
-def _probe_context(workspace: Path, cache_root: Path):
-    from metasmith.constants import AgentPaths
-    from metasmith.env import Runtime
-    from metasmith.models.workflow import NextflowGenContext
-
-    return NextflowGenContext(
-        workflow_file=AgentPaths.NXF_WORKFLOW,
-        work_dir=workspace,
-        external_work=workspace,
-        home_dir=AgentPaths.HOME_ROOT,
-        external_home=AgentPaths.HOME_ROOT,
-        runtime=Runtime.DOCKER,
-        resources_file=AgentPaths.NXF_RES,
-        cache_root=cache_root,
-    )

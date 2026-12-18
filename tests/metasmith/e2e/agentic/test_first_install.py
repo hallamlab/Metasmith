@@ -5,11 +5,7 @@ from pathlib import Path
 import pytest
 
 from tests.metasmith.e2e.agentic import first_install as fi
-from tests.metasmith.e2e.agentic.hosts import HOSTS, run_tag
-
-
-def test_run_tag_keys_host() -> None:
-    assert run_tag(4, "sockeye") == "run-4-sockeye"
+from tests.metasmith.e2e.agentic.hosts import HOSTS
 
 
 def test_hosts_do_not_collide() -> None:
@@ -33,3 +29,12 @@ def test_read_subset_drops_comments(tmp_path: Path) -> None:
     f = tmp_path / "t.txt"
     f.write_text("# c\ntaxonomy::gtdbtk\n\n sequences::orfs \n")
     assert fi.read_subset(f) == "taxonomy::gtdbtk\nsequences::orfs\n"
+
+
+def test_the_channel_is_copied_whole(tmp_path: Path) -> None:
+    (tmp_path / "src" / "noarch").mkdir(parents=True)
+    (tmp_path / "src" / "noarch" / "repodata.json").write_text("{}")
+    (tmp_path / "src" / "channeldata.json").write_text("{}")
+    fi.hardlink_channel(tmp_path / "src", tmp_path / "a" / "hallamlab")
+    assert (tmp_path / "a" / "hallamlab" / "noarch" / "repodata.json").samefile(tmp_path / "src" / "noarch" / "repodata.json")
+    assert (tmp_path / "a" / "hallamlab" / "channeldata.json").exists()

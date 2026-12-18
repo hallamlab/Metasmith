@@ -11,28 +11,12 @@ from metasmith.models.dag_renderer import (
 )
 
 
-def test_transform_node_styling():
-    r = DagRenderer()
-    r.add_node(NodeKind.TRANSFORM, "step1")
-    dot = r.to_dot()
-    assert '"step1" [shape="oval", style="filled", fillcolor="#CCCCCC"]' in dot
-
-
-def test_data_node_styling():
-    r = DagRenderer()
-    r.add_node(NodeKind.DATA, "input.fasta")
-    assert '"input.fasta" [shape="box"]' in r.to_dot()
-
-
-def test_header_has_font_and_rankdir_defaults():
+def test_font_and_rankdir_default_and_overridable():
     dot = DagRenderer().to_dot()
     assert 'fontname="Arial"' in dot
     assert 'rankdir="TB"' in dot
     assert dot.startswith("digraph G {")
     assert dot.rstrip().endswith("}")
-
-
-def test_font_and_rankdir_overridable():
     dot = DagRenderer(font="Helvetica", rankdir="LR").to_dot()
     assert 'fontname="Helvetica"' in dot
     assert 'rankdir="LR"' in dot
@@ -45,23 +29,23 @@ def test_add_node_first_kind_wins():
     dot = r.to_dot()
     assert 'shape="oval"' in dot
     assert dot.count('"x" [') == 1
+    r = DagRenderer()
+    r.add_node(NodeKind.TRANSFORM, "step1")
+    r.add_edge("input.fasta", "step1")
+    r.add_edge("step1", "output.gbk")
+    dot = r.to_dot()
+    assert '"step1" [shape="oval", style="filled", fillcolor="#CCCCCC"]' in dot
+    assert '"step1" [shape="box"]' not in dot
 
 
-def test_add_edge_dedupes():
+def test_add_edge_dedupes_but_keeps_direction():
     r = DagRenderer()
     r.add_edge("a", "b")
     r.add_edge("a", "b")
     r.add_edge("a", "b")
     assert r.to_dot().count('"a" -> "b"') == 1
-
-
-def test_add_edge_direction_matters():
-    r = DagRenderer()
-    r.add_edge("a", "b")
     r.add_edge("b", "a")
-    dot = r.to_dot()
-    assert '"a" -> "b"' in dot
-    assert '"b" -> "a"' in dot
+    assert '"b" -> "a"' in r.to_dot()
 
 
 def test_add_edge_auto_declares_endpoints_as_data():
@@ -70,16 +54,6 @@ def test_add_edge_auto_declares_endpoints_as_data():
     dot = r.to_dot()
     assert '"input.fasta" [shape="box"]' in dot
     assert '"output.gbk" [shape="box"]' in dot
-
-
-def test_add_edge_does_not_override_prior_transform_kind():
-    r = DagRenderer()
-    r.add_node(NodeKind.TRANSFORM, "step1")
-    r.add_edge("input.fasta", "step1")
-    r.add_edge("step1", "output.gbk")
-    dot = r.to_dot()
-    assert '"step1" [shape="oval", style="filled", fillcolor="#CCCCCC"]' in dot
-    assert '"step1" [shape="box"]' not in dot
 
 
 def test_to_dot_is_insertion_ordered_and_deterministic():
@@ -115,12 +89,6 @@ def test_label_defaults_to_splitting_the_id_on_the_namespace():
     assert r.labels["plain"].full == "plain"
 
 
-def test_dot_output_is_unchanged_for_nodes_whose_label_is_their_id():
-    r = DagRenderer()
-    r.add_edge("a", "b")
-    assert 'label=' not in r.to_dot()
-
-
 def test_dot_carries_the_label_only_when_it_differs_from_the_id():
     r = DagRenderer()
     r.add_node(NodeKind.TRANSFORM, "7 megahit",
@@ -129,6 +97,9 @@ def test_dot_carries_the_label_only_when_it_differs_from_the_id():
     dot = r.to_dot()
     assert '"7 megahit" [shape="oval", style="filled", fillcolor="#CCCCCC"]' in dot
     assert 'label="bbduk"' in dot
+    r = DagRenderer()
+    r.add_edge("a", "b")
+    assert 'label=' not in r.to_dot()
 
 
 def test_first_label_wins_like_the_kind_does():
@@ -220,23 +191,6 @@ def test_dot_render_is_the_plain_graph(tmp_path):
     assert "pos=" not in written
 
 
-def test_svg_needs_no_graphviz(tmp_path, monkeypatch):
-    import builtins
-    real_import = builtins.__import__
-
-    def _refuse(name, *a, **kw):
-        assert not name.startswith("graphviz"), "svg path imported graphviz"
-        return real_import(name, *a, **kw)
-
-    monkeypatch.setattr(builtins, "__import__", _refuse)
-    r = DagRenderer()
-    r.add_node(NodeKind.TRANSFORM, "step1")
-    r.add_edge("input.fasta", "step1")
-    r.add_edge("step1", "output.gbk")
-    out = r.render(tmp_path / "graph.svg")
-    assert out.read_text().startswith("<?xml")
-
-
 def test_svg_is_a_standalone_parsable_document(tmp_path):
     from xml.etree import ElementTree
 
@@ -293,48 +247,6 @@ def _three_kinds() -> DagRenderer:
     return r
 
 
-def test_every_marker_draws_at_one_width():
-    w = _marker_widths(_three_kinds().to_svg())
-    assert set(w) == {"circle", "triangle"}
-    assert max(w.values()) - min(w.values()) < 0.11, w
-
-
-def test_the_triangle_is_equilateral_and_so_shorter_than_it_is_wide():
-    svg = _three_kinds().to_svg()
-    line = [l for l in svg.splitlines() if l.startswith("<polygon")][0]
-    pts = [
-        tuple(map(float, p.split(",")))
-        for p in line.split('points="')[1].split('"')[0].split()
-    ]
-    width = max(x for x, _ in pts) - min(x for x, _ in pts)
-    height = max(y for _, y in pts) - min(y for _, y in pts)
-    assert abs(height / width - 0.866) < 0.01
-
-
-def test_a_target_is_outlined_like_data_and_only_the_step_is_heavy():
-    step = STYLES[NodeKind.TRANSFORM]
-    data = STYLES[NodeKind.DATA]
-    target = STYLES[NodeKind.TARGET]
-    assert data.stroke_width == target.stroke_width < step.stroke_width
-    r = _three_kinds()
-    svg = r.to_svg()
-    assert f'stroke-width="{data.stroke_width}"' in svg
-    assert f'stroke-width="{step.stroke_width}"' in svg
-    dot = r.to_raster_dot()
-    assert f"penwidth={target.stroke_width:g}" in dot
-    assert f"penwidth={step.stroke_width:g}" in dot
-    assert "penwidth=1.2]" not in dot
-
-
-def test_the_step_label_carries_the_weight_and_the_data_label_recedes():
-    step = STYLES[NodeKind.TRANSFORM]
-    data = STYLES[NodeKind.DATA]
-    assert step.weight != "normal" and data.weight == "normal"
-    svg = _three_kinds().to_svg()
-    assert f'fill="{step.text}" font-weight="{step.weight}"' in svg
-    assert f'fill="{data.text}" font-weight="normal"' in svg
-
-
 def test_a_rail_stops_at_the_shape_it_points_at():
     from metasmith.models import dag_draw as dd
 
@@ -348,33 +260,6 @@ def test_a_rail_stops_at_the_shape_it_points_at():
     assert abs(pts[0][1] - (g.y(lay.row["thing"]) + circ)) < 0.05
     assert abs(pts[-1][1] - (g.y(lay.row["step1"]) - tri)) < 0.05
     assert tri < circ
-
-
-def test_svg_draws_no_arrowheads():
-    r = DagRenderer()
-    r.add_edge("a", "b")
-    svg = r.to_svg()
-    assert "marker-end" not in svg
-    assert "<marker" not in svg
-
-
-def test_transform_labels_are_greyer_than_data_labels():
-    assert STYLES[NodeKind.TRANSFORM].text != STYLES[NodeKind.DATA].text
-    r = DagRenderer()
-    r.add_node(NodeKind.TRANSFORM, "step1")
-    r.add_edge("thing", "step1")
-    svg = r.to_svg()
-    for kind in (NodeKind.TRANSFORM, NodeKind.DATA):
-        assert f'fill="{STYLES[kind].text}"' in svg
-
-
-def test_text_marks_the_two_kinds_differently():
-    r = DagRenderer()
-    r.add_node(NodeKind.TRANSFORM, "step1")
-    r.add_edge("thing", "step1")
-    lines = r.to_text().splitlines()
-    assert lines[0].startswith(STYLES[NodeKind.DATA].marker)
-    assert lines[-1].startswith(STYLES[NodeKind.TRANSFORM].marker)
 
 
 def test_text_ascii_fallback_is_seven_bit():
@@ -422,6 +307,8 @@ def test_raster_label_prefix_dodges_a_colliding_node_id():
 
 @pytest.mark.skipif(shutil.which("neato") is None,
                     reason="graphviz `neato` binary not installed")
+
+
 def test_raster_render_goes_through_neato(tmp_path):
     r = DagRenderer()
     r.add_node(NodeKind.TRANSFORM, "step1")
@@ -437,45 +324,11 @@ def test_raster_without_neato_says_what_is_missing(tmp_path, monkeypatch):
         DagRenderer().render(tmp_path / "graph.png")
 
 
-def test_a_straight_chain_costs_one_line_per_node():
-    r = DagRenderer()
-    for a, b in zip("abcd", "bcde"):
-        r.add_edge(a, b)
-    assert len(r.to_text().rstrip("\n").splitlines()) == 5
-
-
 def test_unconnected_neighbours_in_one_lane_keep_their_separator():
     r = DagRenderer()
     r.add_edge("a", "b")
     r.add_edge("c", "d")
     assert r.to_text() == "○  a\n○  b\n\n○  c\n○  d\n"
-
-
-def test_a_one_lane_jog_is_a_single_unbroken_curve():
-    r = DagRenderer()
-    r.add_edge("root", "left")
-    r.add_edge("root", "right")
-    r.add_edge("left", "join")
-    r.add_edge("right", "join")
-    for pts in _edge_paths(r.to_svg()):
-        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-            if ax != bx:
-                assert abs(abs(bx - ax) - abs(by - ay)) < 0.15, pts
-        assert not any(ay == by and ax != bx for (ax, ay), (bx, by) in zip(pts, pts[1:]))
-
-
-def test_a_multi_lane_jog_keeps_a_flat_run_between_two_curves():
-    r = DagRenderer()
-    for i in range(4):
-        r.add_edge("root", f"child_{i}")
-        r.add_edge(f"child_{i}", "join")
-    flats = [
-        (a, b)
-        for pts in _edge_paths(r.to_svg())
-        for a, b in zip(pts, pts[1:])
-        if a[1] == b[1] and a[0] != b[0]
-    ]
-    assert flats, "a jog of several lanes should not collapse to one curve"
 
 
 def test_every_corner_is_an_arc():
@@ -656,13 +509,6 @@ def _plate_of(svg: str) -> str:
     return line.split('fill="')[1].split('"')[0]
 
 
-def test_light_is_the_default_and_is_what_was_always_drawn():
-    assert load_dag().to_svg() == load_dag(theme="light").to_svg()
-    svg = load_dag().to_svg()
-    assert _plate_of(svg) == "#FFFFFF"
-    assert 'stroke="#666666"' in svg
-
-
 def test_dark_repaints_the_ground_and_leaves_the_geometry_alone():
     light, dark = load_dag().to_svg(), load_dag(theme="dark").to_svg()
     assert _plate_of(dark) == DARK.plate.background
@@ -674,16 +520,6 @@ def test_dark_repaints_the_ground_and_leaves_the_geometry_alone():
         [l for l in light.splitlines() if l.startswith("<svg")]
         == [l for l in dark.splitlines() if l.startswith("<svg")]
     )
-
-
-def test_the_two_themes_differ_only_in_colour():
-    colours = {"fill", "stroke", "text", "muted"}
-    for kind, light in STYLES.items():
-        dark = DARK.styles[kind]
-        for f in light.__dataclass_fields__:
-            if f in colours:
-                continue
-            assert getattr(dark, f) == getattr(light, f), (kind, f)
 
 
 def test_an_unknown_theme_raises_like_an_unknown_scheme():

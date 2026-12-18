@@ -23,6 +23,7 @@ import pytest
 
 import metasmith.agents.workflow_ops as _agents
 from metasmith.agents import Agent
+from metasmith.agents.ceiling import ResourceCeilingError
 from metasmith.constants import AgentPaths
 from metasmith.coms.terminals import ShellResult
 from metasmith.models.libraries import Duration, Resources, Size
@@ -166,7 +167,7 @@ def roomy_ceiling():
 def test_a_request_over_the_local_ceiling_is_refused_before_launching(
     launch, local_ceiling,
 ):
-    with pytest.raises(Exception) as e:
+    with pytest.raises(ResourceCeilingError) as e:
         shell = launch("local", params=local_ceiling)
         assert not shell.launched, (
             "the launch went ahead; nextflow will abort the run an hour in "
@@ -177,17 +178,9 @@ def test_a_request_over_the_local_ceiling_is_refused_before_launching(
     assert "interproscan" in message, message
     assert "64" in message, f"the refusal does not name the request: {message}"
     assert str(CEILING_GB) in message, f"the refusal does not name the ceiling: {message}"
+    assert "params.executor" in message, f"the refusal offers no way past it: {message}"
 
 
-def test_the_refusal_names_the_override_that_lifts_it(launch, local_ceiling):
-    # A box that is merely small is a hard stop otherwise, so the message has to
-    # carry the way out.
-    with pytest.raises(Exception) as e:
-        launch("local", params=local_ceiling)
-    message = str(e.value)
-    assert "executor" in message or "--" in message, (
-        f"the refusal offers no way past it: {message}"
-    )
 
 
 def test_a_scheduler_queues_the_same_request(launch):

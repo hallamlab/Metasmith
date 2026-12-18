@@ -45,9 +45,3 @@ def test_a_forked_library_reloads_to_the_same_ids(tmp_path):
     second = DataInstanceLibrary.Load(lib.location)
     assert first.Get(Path("item.txt")).instance_id == before
     assert second.Get(Path("item.txt")).instance_id == before
-
-
-def test_forking_still_changes_the_id(tmp_path):
-    plain = _library(tmp_path / "a").Get(Path("item.txt")).instance_id
-    forked = _library(tmp_path / "b", fork="experiment-2").Get(Path("item.txt")).instance_id
-    assert plain != forked

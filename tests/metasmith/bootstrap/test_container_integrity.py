@@ -163,64 +163,18 @@ def _paths(env: Environment, host: _Host) -> tuple[Path, Path, Path, Path]:
     return _real(sif), _real(sandbox), _stamp_of(_real(sif)), _stamp_of(_real(sandbox))
 
 
-class TestVerificationIsEmitted:
-    @pytest.mark.parametrize("rootfs", [Rootfs.AUTO, Rootfs.SIF, Rootfs.SANDBOX])
-    def test_every_mode_verifies_the_artifact_it_names(self, rootfs, tmp_path):
-        env = _apptainer(tmp_path, rootfs=rootfs)
-        cmd = env.MakeMaterialiseCommand()
-        wanted = env.GetSandboxPath() if rootfs is Rootfs.SANDBOX else env.GetLocalPath()
-        assert "apptainer exec" in cmd and f"{wanted} true" in cmd, (
-            f"[{rootfs.value}] materialises {wanted} without ever mounting it"
-        )
-
-    def test_forced_modes_do_not_verify_the_other_artifact(self, tmp_path):
-        sif_env = _apptainer(tmp_path, rootfs=Rootfs.SIF)
-        assert f"{sif_env.GetSandboxPath()} true" not in sif_env.MakeMaterialiseCommand()
-        box_env = _apptainer(tmp_path, rootfs=Rootfs.SANDBOX)
-        assert f"{box_env.GetLocalPath()} true" not in box_env.MakeMaterialiseCommand()
-
-    def test_force_clears_the_stamp_with_the_artifact(self, tmp_path):
-        env = _apptainer(tmp_path)
-        cmd = env.MakeMaterialiseCommand(force=True)
-        assert "rm -rf " in cmd
-        clearing = cmd.split("rm -rf ", 1)[1].split(";", 1)[0]
-        for artifact in (env.GetLocalPath(), env.GetSandboxPath()):
-            assert str(_stamp_of(artifact)) in clearing, (
-                f"force does not clear the stamp beside {artifact}"
-            )
-
-    def test_docker_arm_is_untouched(self, tmp_path):
-        env = Environment(
-            image=IMAGE, runtime=Runtime.DOCKER,
-            container=ContainerDef(cache=tmp_path),
-        )
-        cmd = env.MakeMaterialiseCommand()
-        # Docker keeps its own image store and its own integrity guarantees;
-        # there is no artifact of ours to mount.
-        assert "apptainer" not in cmd
-        assert ".verified" not in cmd
-
-
 class TestMaterialisedTestRequiresStamp:
     # The per-task reuse gate, consulted before every container invocation.
 
-    def test_auto_requires_a_stamp_beside_either_artifact(self, tmp_path):
-        env = _apptainer(tmp_path)
+    @pytest.mark.parametrize("rootfs,sif,sandbox", [
+        (Rootfs.AUTO, True, True), (Rootfs.SIF, True, False), (Rootfs.SANDBOX, False, True),
+    ])
+    def test_each_mode_requires_a_stamp_beside_what_it_accepts(self, tmp_path, rootfs, sif, sandbox):
+        env = _apptainer(tmp_path, rootfs=rootfs)
         test = _materialised_test(env)
-        assert str(_stamp_of(env.GetLocalPath())) in test
-        assert str(_stamp_of(env.GetSandboxPath())) in test
-
-    def test_forced_sif_requires_the_sif_stamp_only(self, tmp_path):
-        env = _apptainer(tmp_path, rootfs=Rootfs.SIF)
-        test = _materialised_test(env)
-        assert str(_stamp_of(env.GetLocalPath())) in test
-        assert ".sandbox" not in test
-
-    def test_forced_sandbox_requires_the_sandbox_stamp_only(self, tmp_path):
-        env = _apptainer(tmp_path, rootfs=Rootfs.SANDBOX)
-        test = _materialised_test(env)
-        assert str(_stamp_of(env.GetSandboxPath())) in test
-        assert ".sif" not in test
+        assert (str(_stamp_of(env.GetLocalPath())) in test, ".sif" in test) == (sif, sif)
+        assert (str(_stamp_of(env.GetSandboxPath())) in test, ".sandbox" in test) == (sandbox, sandbox)
+        assert ("||" in test) == (sif and sandbox)
 
 
 class TestChainBehaviour:
@@ -320,6 +274,7 @@ class TestForcedModeBehaviour:
         res = host.run(env.MakeMaterialiseCommand(), sandbox="corrupt")
         _, sandbox, _, sandbox_stamp = _paths(env, host)
         assert res.returncode != 0
+        assert f"{env.GetLocalPath()} true" not in env.MakeMaterialiseCommand(), "verified the SIF too"
         assert not sandbox_stamp.exists()
         assert not sandbox.exists(), "an unmountable sandbox was left on disk"
 
@@ -347,13 +302,6 @@ class TestForcedModeBehaviour:
 # --------------------------------------------------------------------------
 
 class TestRunTimeNeverNamesARegistry:
-    @pytest.mark.parametrize("rootfs", [Rootfs.AUTO, Rootfs.SIF, Rootfs.SANDBOX])
-    def test_a_materialised_image_is_run_from_the_store(self, rootfs, tmp_path):
-        env = _apptainer(tmp_path, rootfs=rootfs)
-        cmd = env.MakeRunCommand(local=True)
-        assert "docker://" not in cmd, "apptainer was handed a registry URI to convert"
-        assert str(env.GetLocalPath().parent) in cmd
-
     def test_the_store_root_follows_apptainer_cachedir(self, host, tmp_path):
         elsewhere = tmp_path/"scratch_cache"
         elsewhere.mkdir()

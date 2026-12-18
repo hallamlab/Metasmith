@@ -63,8 +63,6 @@ def test_parse_csv_keeps_cells_as_written():
     assert t["rows"][0] == {"sample": "007", "n": ""}
     assert t["row_count"] == 2
 
-
-def test_parse_sniffs_a_tab_delimited_sheet():
     t = op_samples.parse_table(b"a\tb\n1\t2\n", filename="s.txt")
     assert t["columns"] == ["a", "b"]
     assert t["rows"] == [{"a": "1", "b": "2"}]
@@ -95,8 +93,8 @@ def test_a_rows_fields_are_the_columns_it_binds():
 
 
 def test_array_rows_order_parents_first():
-    order = [t["id"] for t in op_samples.order_array_rows(_rows())]
-    assert order[0] == "a"
+    order = [t["id"] for t in op_samples.order_array_rows(list(reversed(_rows())))]
+    assert order.index("a") < order.index("b") and order.index("a") < order.index("c")
 
 
 def _table():
@@ -108,18 +106,18 @@ def test_validate_accepts_the_ordinary_shape(tmp_path):
     assert op_samples.validate(str(lib), _table(), _rows())["problems"] == []
 
 
-def test_validate_accepts_ordinary_dag_rows_with_no_index_field(tmp_path):
-    lib = _library(tmp_path)
-    rows = _rows(a={"parents": []})
-    for r in rows:
-        assert "index" not in r
-    assert op_samples.validate(str(lib), _table(), rows)["problems"] == []
-
-
 def test_validate_refuses_a_binding_the_sheet_cannot_honour(tmp_path):
     lib = _library(tmp_path)
     problems = op_samples.validate(str(lib), _table(), _rows(b={"column": "nope"}))["problems"]
     assert any("does not have" in p["message"] for p in problems)
+
+    rows = [{
+        "id": "v", "mode": "value", "path": "", "name": "", "dtype": "mock::marker",
+        "values": _val(("of", "sample"), ("depth", "nope")),
+        "parents": [],
+    }]
+    (problem,) = op_samples.validate(str(lib), _table(), rows)["problems"]
+    assert "[nope]" in problem["message"] and "in its [depth]" in problem["message"]
 
 
 def test_a_row_that_binds_nothing_is_reported_rather_than_refused(tmp_path):
@@ -241,6 +239,10 @@ def test_a_rows_grouping_follows_the_columns_it_binds(tmp_path):
 
 def test_clear_then_reexpand_a_grouped_shape_round_trips(tmp_path):
     lib_path = _library(tmp_path)
+    op_inputs.sync(str(lib_path), _rows(), _table())
+    assert len(op_inputs.sync(str(lib_path), [])["removed"]) == 6
+    assert DataInstanceLibrary.Load(lib_path).manifest == {}
+
     op_inputs.sync(str(lib_path), _grouped_rows(), _grouped_table())
     before = {str(p) for p in DataInstanceLibrary.Load(lib_path).manifest}
     removed = op_inputs.sync(str(lib_path), [])["removed"]
@@ -278,14 +280,6 @@ def test_re_expanding_takes_back_exactly_what_it_put_down(tmp_path):
     for path in lib.manifest:
         for meta in lib.parents.get(path, []):
             assert meta.path in lib.manifest
-
-
-def test_clear_unregisters_the_generation(tmp_path):
-    lib_path = _library(tmp_path)
-    op_inputs.sync(str(lib_path), _rows(), _table())
-    removed = op_inputs.sync(str(lib_path), [])["removed"]
-    assert len(removed) == 6
-    assert DataInstanceLibrary.Load(lib_path).manifest == {}
 
 
 def test_reordering_the_sheet_changes_nothing(tmp_path):
@@ -395,17 +389,6 @@ def test_a_literal_below_a_bound_row_is_one_item_per_sample(tmp_path):
     for fwd, m in zip(out["generated"]["b"], metas):
         assert up(fwd)[0] == m
     assert out["generated"]["b"] == ["/data/a_R1.fq", "/data/b_R1.fq"]
-
-
-def test_a_field_binding_a_missing_column_is_named_by_its_key(tmp_path):
-    lib = _library(tmp_path)
-    rows = [{
-        "id": "v", "mode": "value", "path": "", "name": "", "dtype": "mock::marker",
-        "values": _val(("of", "sample"), ("depth", "nope")),
-        "parents": [],
-    }]
-    (problem,) = op_samples.validate(str(lib), _table(), rows)["problems"]
-    assert "[nope]" in problem["message"] and "in its [depth]" in problem["message"]
 
 
 def test_a_value_row_is_labelled_by_its_first_field():

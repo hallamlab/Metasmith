@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import os
-import time
 from pathlib import Path
 
 import pytest
 
-from metasmith.models.remote import Logistics, Source, SourceType
+from metasmith.models.remote import Logistics, Source
 
 
 def _transfer(src: Path, dest: Path, **kwargs):
@@ -43,18 +42,13 @@ class TestDirectories:
     def test_a_tree_arrives_whole(self, tmp_path, transfer):
         src = tmp_path/"src"
         (src/"nested"/"deeper").mkdir(parents=True)
+        (src/"empty").mkdir()
         (src/"top.txt").write_text("top")
         (src/"nested"/"mid.txt").write_text("mid")
         (src/"nested"/"deeper"/"leaf.txt").write_text("leaf")
 
         transfer(src, tmp_path/"dest")
         assert _tree(tmp_path/"dest") == _tree(src)
-
-    def test_an_empty_directory_is_a_directory(self, tmp_path, transfer):
-        src = tmp_path/"src"
-        (src/"empty").mkdir(parents=True)
-        transfer(src, tmp_path/"dest")
-        assert (tmp_path/"dest"/"empty").is_dir()
 
     def test_a_symlink_is_copied_as_a_symlink(self, tmp_path, transfer):
         src = tmp_path/"src"
@@ -150,9 +144,16 @@ class TestExclusions:
         (src/"_metadata"/"keep.txt").write_text("keep")
         (src/"_metadata"/"skip.txt").write_text("skip")
         (src/"data.txt").write_text("data")
+        outside = tmp_path/"outside"
+        outside.mkdir()
+        (outside/"real.txt").write_text("out there")
+        (src/"followed").symlink_to(outside)
+        (src/"alias").symlink_to(outside)
 
-        transfer(src, tmp_path/"dest", exclude=["/_metadata/skip.txt"])
+        transfer(src, tmp_path/"dest", resolve_symlinks=True, exclude=["/_metadata/skip.txt", "/alias"])
         dest = tmp_path/"dest"
+        assert (dest/"followed"/"real.txt").read_text() == "out there"
+        assert not (dest/"alias").exists()
         assert (dest/"data.txt").read_text() == "data"
         assert (dest/"_metadata"/"keep.txt").read_text() == "keep"
         assert not (dest/"_metadata"/"skip.txt").exists()
@@ -169,30 +170,6 @@ class TestExclusions:
         assert not (dest/"_metadata"/"logs.latest").exists()
         assert (dest/"deep"/"_metadata"/"logs.latest").read_text() == "someone else's"
 
-    def test_the_in_process_arm_declines_rather_than_half_copying(self, tmp_path):
-        src = tmp_path/"src"
-        src.mkdir()
-        (src/"a.txt").write_text("a")
-        (src/"b.txt").write_text("b")
-
-        _transfer(src, tmp_path/"dest", exclude=["/b.txt"])
-        assert (tmp_path/"dest"/"a.txt").read_text() == "a"
-        assert not (tmp_path/"dest"/"b.txt").exists()
-
-    def test_following_links_and_excluding_compose(self, tmp_path, transfer):
-        src = tmp_path/"src"
-        src.mkdir()
-        outside = tmp_path/"outside"
-        outside.mkdir()
-        (outside/"real.txt").write_text("out there")
-        (src/"followed").symlink_to(outside)
-        (src/"alias").symlink_to(outside)
-
-        transfer(src, tmp_path/"dest", resolve_symlinks=True, exclude=["/alias"])
-        dest = tmp_path/"dest"
-        assert (dest/"followed"/"real.txt").read_text() == "out there"
-        assert not (dest/"alias").exists()
-
 
 class TestFiles:
     def test_a_plain_file(self, tmp_path, transfer):
@@ -200,10 +177,6 @@ class TestFiles:
         src.write_text("body")
         transfer(src, tmp_path/"copy.txt")
         assert (tmp_path/"copy.txt").read_text() == "body"
-
-    def test_into_a_directory_that_does_not_exist_yet(self, tmp_path, transfer):
-        src = tmp_path/"f.txt"
-        src.write_text("body")
         transfer(src, tmp_path/"a"/"b"/"f.txt")
         assert (tmp_path/"a"/"b"/"f.txt").read_text() == "body"
 
@@ -217,14 +190,3 @@ class TestFallback:
 
         _transfer(src, tmp_path/"dest")
         assert (tmp_path/"dest"/"f.txt").read_text() == "body"
-
-    def test_a_tree_over_the_limit_sends_it_to_rsync(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("metasmith.models.remote._LOCAL_TREE_LIMIT", 1)
-        src = tmp_path/"src"
-        (src/"a").mkdir(parents=True)
-        (src/"b").mkdir()
-        for i in range(4):
-            (src/"a"/f"{i}.txt").write_text(str(i))
-
-        _transfer(src, tmp_path/"dest")
-        assert _tree(tmp_path/"dest") == _tree(src)

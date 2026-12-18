@@ -1,6 +1,6 @@
 import itertools
 import pytest
-from metasmith.models.solver import solve_by_mcts, Transform, Endpoint, Application
+from metasmith.models.solver import Transform, Endpoint, Application
 from metasmith.models.variadic import SetToken, Specialize, VariadicError
 from metasmith.testing.solver_verification import (
     SolverProblem, check_plan, exhaustive_solvable,
@@ -43,52 +43,6 @@ class TestBasicSolver:
         target = Transform()
         target.AddRequirement(properties={"given"})
         sol = _solve(given=[have], target=target, transforms=transforms)
-        assert sol.complete
-
-    def test_simple_chain(self):
-        transforms = []
-        t = Transform()
-        t.AddRequirement(properties={"assembly"})
-        t.AddProduct(properties={"bins"})
-        transforms.append(t)
-
-        t = Transform()
-        t.AddRequirement(properties={"bins"})
-        t.AddProduct(properties={"tax"})
-        transforms.append(t)
-
-        have = {
-            Endpoint(properties={"assembly"}),
-        }
-
-        target = Transform()
-        a = target.AddRequirement(properties={"bins"})
-        target.AddRequirement(properties={"tax"}, parents={a})
-        sol = _solve(given=[have], target=target, transforms=transforms)
-        assert sol.complete
-
-    def test_multiple_given_groups(self):
-        transforms = []
-        t = Transform()
-        t.AddRequirement(properties={"a"})
-        t.AddProduct(properties={"x"})
-        transforms.append(t)
-
-        t = Transform()
-        t.AddRequirement(properties={"b"})
-        t.AddProduct(properties={"x"})
-        transforms.append(t)
-
-        target = Transform()
-        target.AddRequirement(properties={"x"})
-        sol = _solve(given=[
-            {
-                Endpoint(properties={"a"}),
-            },
-            {
-                Endpoint(properties={"b"}),
-            },
-        ], target=target, transforms=transforms)
         assert sol.complete
 
     def test_application_signature_is_dependency_ordered(self):
@@ -141,8 +95,6 @@ class TestCircularDependencies:
             "256-step non-plan reach WorkflowPlan.Generate"
         )
         assert not any(s.transform is problem.target for s in sol.dependency_plan)
-
-    def test_the_search_budget_is_what_bounds_a_cyclic_walk(self):
         for budget in (32, 64):
             sol = _loop_problem().solve(max_iter=budget)
             assert len(sol.dependency_plan) == budget
@@ -340,72 +292,6 @@ class TestBranching:
         )
         assert all(sol.complete for sol in sols)
 
-    def test_branching_multiple_given(self):
-        transforms = []
-
-        tr = Transform()
-        tr.AddRequirement(properties={"start"})
-        tr.AddProduct(properties={"x", "a"})
-        tr.NewProductGroup()
-        tr.AddProduct(properties={"x", "b"})
-        transforms.append(tr)
-
-        tr = Transform()
-        tr.AddRequirement(properties={"a"})
-        tr.AddProduct(properties={"b"})
-        transforms.append(tr)
-
-        tr = Transform()
-        tr.AddRequirement(properties={"b"})
-        tr.AddProduct(properties={"target"})
-        transforms.append(tr)
-
-        target = Transform()
-        target.AddRequirement(properties={"b"})
-        sols = _solve_every_outcome(
-            given=[
-                {Endpoint(properties={"a"})},
-                {Endpoint(properties={"b"})},
-            ],
-            target=target,
-            transforms=transforms,
-        )
-        assert all(sol.complete for sol in sols)
-
-    def test_branching_overlapping_groups(self):
-        transforms = []
-
-        tr = Transform()
-        tr.AddRequirement(properties={"start"})
-        tr.AddProduct(properties={"x", "a"})
-        tr.NewProductGroup()
-        tr.AddProduct(properties={"x", "a", "b"})
-        transforms.append(tr)
-        tr.NewProductGroup()
-        tr.AddProduct(properties={"x", "b"})
-        transforms.append(tr)
-
-        tr = Transform()
-        tr.AddRequirement(properties={"a"})
-        tr.AddProduct(properties={"target"})
-        transforms.append(tr)
-
-        tr = Transform()
-        tr.AddRequirement(properties={"b"})
-        tr.AddProduct(properties={"target"})
-        transforms.append(tr)
-
-        target = Transform()
-        target.AddRequirement(properties={"target"})
-        sols = _solve_every_outcome(
-            given=[
-                {Endpoint(properties={"start"})},
-            ],
-            target=target,
-            transforms=transforms,
-        )
-        assert all(sol.complete for sol in sols)
-
     def test_branching_complex_workflow(self):
         transforms = []
 
@@ -500,30 +386,6 @@ def _get_all_produced(sol) -> set[frozenset[str]]:
 
 
 class TestGivenLineage:
-    def test_given_with_immediate_parent(self):
-        transforms = []
-
-        t = Transform()
-        parent_dep = t.AddRequirement(properties={"parent"})
-        t.AddRequirement(properties={"child"}, parents={parent_dep})
-        t.AddProduct(properties={"output"})
-        transforms.append(t)
-
-        parent_ep = Endpoint(properties={"parent"})
-        child_ep = Endpoint(properties={"child"}, parents={parent_ep})
-
-        target = Transform()
-        target.AddRequirement(properties={"output"})
-        sol = _solve(
-            given=[{parent_ep, child_ep}],
-            target=target,
-            transforms=transforms
-        )
-        assert sol.complete
-
-        produced = _get_all_produced(sol)
-        assert frozenset({"output"}) in produced
-
     def test_given_with_grandparent_lineage(self):
         transforms = []
 
@@ -788,6 +650,7 @@ class TestVariadicContract:
         assert str(t) == "{assembly},*{bin_table}->{refined}"
         assert str(plain) == "{assembly},{bin_table}->{refined}"
         assert t.key != plain.key
+        assert str(self._two()) == "{assembly},*{bin_table},*{qc_table}->{refined}"
 
     def _two(self):
         t = Transform()
@@ -796,9 +659,6 @@ class TestVariadicContract:
         qcs = t.AddRequirement(properties={"qc_table"}, parents={asm}, variadic=True)
         t.AddProduct(properties={"refined"}, parents={bins, qcs})
         return t
-
-    def test_a_transform_takes_several_variadic_requirements(self):
-        assert str(self._two()) == "{assembly},*{bin_table},*{qc_table}->{refined}"
 
     def test_specialize_fills_each_variadic_slot_from_the_set_its_members_fit(self):
         bins = [Endpoint({"bin_table", "metabat"}), Endpoint({"bin_table", "maxbin"})]

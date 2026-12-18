@@ -11,6 +11,7 @@ from __future__ import annotations
 import subprocess
 import tarfile
 import time as _real_time
+from uuid import uuid4
 
 import pytest
 
@@ -92,7 +93,7 @@ def case(tmp_path, monkeypatch, runtime, base_image):
     (recipe / "apptainer.def").write_text(DEF)
 
     image_dep = Dependency(properties={"fake.env"}, parents=set())
-    image = tmp_path / "fake.env"
+    image = tmp_path / f"fake-{uuid4().hex}.env"
     data = ContextData(input_group=[_cp(image)], endpoint=Endpoint(properties={"fake.env"}), type_name="fake.env")
 
     shell = LiveShell().__enter__()
@@ -108,7 +109,7 @@ def case(tmp_path, monkeypatch, runtime, base_image):
     shell.__exit__(None, None, None)
     if runtime == Runtime.DOCKER:
         subprocess.run(
-            "docker images -q 'msm-built/fake.env' | xargs -r docker rmi -f",
+            f"docker images -q 'msm-built/{image.name}' | xargs -r docker rmi -f",
             shell=True, capture_output=True,
         )
 

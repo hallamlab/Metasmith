@@ -396,6 +396,26 @@ merged plan has no witness. Its only guard is `_Merge.problems`, which requires 
 reads to have exactly one source for that case, and a plan that fails it is refused with the
 samples named in `dropped_samples`.
 
+**`cached_solve.yml` is a cache, not a lock.** `Template.Plan` keeps each solve beside the
+`spec.yml` it came from. The spec stays the source of truth, and deleting the file is always safe.
+A saved solve is used whenever it satisfies the actual inputs, so a more specific or more general
+type still fits, and a library that gains a transform does not displace a plan that still passes.
+The cost is that a better route goes unused until somebody asks for a fresh solve. An input that
+could fill two places solves again, because the witness would also pass the plan with the two
+swapped.
+
+The witness covers the rebuilt plan and leaves three things to `solve_cache.py`:
+
+- It does not check fork pins, so the cache matches them itself.
+- `Transform.key` omits the lineage between a transform's slots, so the cache has its own contract
+  digest.
+- Products are not stored. The witness holds a product to exactly its step's inputs and their
+  parents, so the loader derives them.
+
+**CAUTION** The rebuilt plan must go through `decode_plan`. `case_merge` tells slots apart by object
+identity, and a plan built from each transform's own slots is valid but stages other step ids,
+which loses every earlier result.
+
 **A fork outcome is a case, pushed onto the same stack as the declared ones.** `PlanCases` pops
 cases from a stack seeded with the declared cases, first declared on top, and merges each solved
 plan at once. Each fork in a solved plan that the case did not pin pushes one case per other

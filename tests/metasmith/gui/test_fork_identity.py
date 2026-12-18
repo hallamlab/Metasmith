@@ -57,10 +57,6 @@ def _instance_ids(lib: DataInstanceLibrary) -> set[str]:
 
 
 class TestUnforkedIsUnchanged:
-    def test_pack_omits_fork_id(self, fixed_lib):
-        assert fixed_lib.fork_id is None
-        assert "fork_id" not in fixed_lib.Pack()
-
     def test_key_is_stable_across_reloads(self, fixed_lib):
         # No golden constant to compare against: a library's key folds in its
         # instance ids, and those are the paths and mtimes of this machine's
@@ -156,15 +152,10 @@ class TestForkLibraryOp:
         assert reloaded.GetKey() == r["key"]
         assert set(reloaded.manifest.keys()) == set(fixed_lib.manifest.keys())
 
-    def test_explicit_fork_id(self, tmp_path, fixed_lib):
-        dest = tmp_path / "forked.xgdb"
-        r = op_data.fork_library(str(fixed_lib.location), str(dest), fork_id="mine")
-        assert r["fork_id"] == "mine"
-
-    def test_two_forks_differ(self, tmp_path, fixed_lib):
-        a = op_data.fork_library(str(fixed_lib.location), str(tmp_path / "f1.xgdb"))
-        b = op_data.fork_library(str(fixed_lib.location), str(tmp_path / "f2.xgdb"))
-        assert a["key"] != b["key"]
+        other = op_data.fork_library(str(fixed_lib.location), str(tmp_path / "f2.xgdb"))
+        assert other["key"] != r["key"]
+        named = op_data.fork_library(str(fixed_lib.location), str(tmp_path / "f3.xgdb"), fork_id="mine")
+        assert named["fork_id"] == "mine"
 
     def test_absolute_path_items_are_not_copied(self, tmp_path, fixed_lib):
         external = tmp_path / "big.fa"

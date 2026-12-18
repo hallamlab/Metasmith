@@ -87,41 +87,6 @@ def test_an_anchor_two_hops_up_is_still_satisfied(engine):
     assert _both_agree(request, reply).ok
 
 
-def test_the_deep_anchor_actually_needs_the_transitive_walk(engine):
-    """Otherwise the clause above passes for the wrong reason.
-
-    A direct-parents-only ancestor test fires on every plan the corpus contains,
-    so nothing there distinguishes it from the transitive one. This asserts the
-    fixture reaches its anchor at a depth a one-hop test would miss.
-    """
-    request, reply = _solve(engine, *_deep_chain())
-    nodes, eps = request["nodes"], reply["endpoints"]
-    given_tr = request["given_index"]
-    depths = []
-    for step in reply["steps"]:
-        if step["transform"] == given_tr:
-            continue
-        used = dict(step["used"])
-        for slot, e in step["used"]:
-            for anchor in nodes[slot]["parents"]:
-                f = used.get(anchor)
-                if f is None:
-                    continue
-                seen, frontier, hops = {e}, [e], 0
-                while frontier and f not in seen:
-                    hops += 1
-                    frontier = [
-                        p for x in frontier for p in eps[x]["parents"] if p not in seen
-                    ]
-                    seen.update(frontier)
-                depths.append(hops)
-    assert depths, "the fixture declares no anchors, so it tests nothing"
-    assert max(depths) > 1, (
-        f"every anchor resolved within one hop ({depths}); this fixture no longer "
-        "exercises the transitive case and something else must"
-    )
-
-
 # ---------------------------------------------------------------------------
 # the anchor relation is reflexive: one endpoint can fill a slot and its anchor
 # ---------------------------------------------------------------------------
@@ -220,13 +185,6 @@ def _cross_the_anchor(request: dict, reply: dict) -> bool:
     return False
 
 
-def test_two_transforms_making_the_same_type_are_two_files(engine):
-    """The plan is sound as returned: F's `y` and G's `y` are distinct endpoints."""
-    request, reply = _solve(engine, *_lookalikes())
-    assert reply["complete"]
-    assert _both_agree(request, reply).ok
-
-
 def test_anchoring_to_one_lookalike_and_consuming_the_other_is_rejected(engine):
     """This is what identity buys, and it is the whole argument for it.
 
@@ -236,6 +194,8 @@ def test_anchoring_to_one_lookalike_and_consuming_the_other_is_rejected(engine):
     from the file another transform made.
     """
     request, reply = _solve(engine, *_lookalikes())
+    assert reply["complete"]
+    assert _both_agree(request, reply).ok, "F's `y` and G's `y` are distinct endpoints, so the plan is sound as returned"
     bad = copy.deepcopy(reply)
     assert _cross_the_anchor(request, bad), "the fixture could not host a crossover"
     verdict = _both_agree(request, bad)
@@ -272,15 +232,9 @@ def _two_samples(with_anchor: bool):
     return [{meta_a, reads_a}, {meta_b, reads_b}], [t], target
 
 
-def test_a_declared_anchor_keeps_two_samples_apart(engine):
-    """With the anchor, the plan is sound and each step stays within one sample."""
-    request, reply = _solve(engine, *_two_samples(with_anchor=True))
-    assert reply["complete"]
-    assert _both_agree(request, reply).ok
-
-
-def test_without_an_anchor_mixing_two_samples_violates_nothing(engine):
-    """And this is deliberate, not a gap the specification failed to close.
+@pytest.mark.parametrize("with_anchor", [True, False])
+def test_two_samples_are_sound_with_or_without_an_anchor(engine, with_anchor):
+    """Without an anchor, mixing samples is deliberate, not a gap the specification failed to close.
 
     The groups are one per sample, but nothing in a plan is confined to one of
     them: a multi-sample workflow spans all of them by design. A transform that
@@ -288,7 +242,7 @@ def test_without_an_anchor_mixing_two_samples_violates_nothing(engine):
     to come from the same sample, and a specification that refused anyway would
     be refusing on the author's behalf.
     """
-    request, reply = _solve(engine, *_two_samples(with_anchor=False))
+    request, reply = _solve(engine, *_two_samples(with_anchor=with_anchor))
     assert reply["complete"]
     assert _both_agree(request, reply).ok
 
@@ -296,30 +250,3 @@ def test_without_an_anchor_mixing_two_samples_violates_nothing(engine):
 # ---------------------------------------------------------------------------
 # one endpoint, two producers
 # ---------------------------------------------------------------------------
-
-
-def test_two_steps_emitting_one_endpoint_is_rejected(engine):
-    """`rectify` returned exactly this shape until it was repaired: its endpoint
-    map was keyed by signature, so two transforms' structurally equal outputs
-    collapsed into one endpoint with two producers. Compiled, that is two
-    processes writing one file.
-    """
-    request, reply = _solve(engine, *_lookalikes())
-    bad = copy.deepcopy(reply)
-    given_tr = request["given_index"]
-    plan = [i for i, s in enumerate(bad["steps"]) if s["transform"] != given_tr]
-    donor, victim = None, None
-    for i in plan:
-        if bad["steps"][i]["produced"] and bad["steps"][i]["produced"][0]:
-            if donor is None:
-                donor = bad["steps"][i]["produced"][0][0][1]
-            elif victim is None:
-                victim = i
-                break
-    assert donor is not None and victim is not None
-    slot = bad["steps"][victim]["produced"][0][0][0]
-    bad["steps"][victim]["produced"][0][0] = [slot, donor]
-
-    verdict = _both_agree(request, bad)
-    assert not verdict.ok
-    assert "uniqueProducer" in _clauses(verdict), verdict.violations

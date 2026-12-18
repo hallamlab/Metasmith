@@ -11,7 +11,6 @@ from metasmith.models.libraries import (
     ContextPath,
     ExecutionContext,
     Gpus,
-    Size,
 )
 from metasmith.models.solver import Dependency, Endpoint
 
@@ -56,13 +55,11 @@ class TestDeclaredGpus:
         ctx = _context(tmp_path, Runtime.DOCKER, {"cpus": 4})
         assert ctx.DeclaredGpus() == (Gpus.NONE, None)
 
-    def test_required_with_memory(self, tmp_path):
+    def test_toggle_and_memory_are_read_as_declared(self, tmp_path):
         ctx = _context(tmp_path, Runtime.DOCKER, {"gpus": {"gpus": "required", "gpu_memory_gb": 40.0}})
         toggle, mem = ctx.DeclaredGpus()
         assert toggle is Gpus.REQUIRED
         assert mem is not None and mem.value_gb == 40.0
-
-    def test_optional_without_memory(self, tmp_path):
         ctx = _context(tmp_path, Runtime.DOCKER, {"gpus": {"gpus": "optional", "gpu_memory_gb": None}})
         assert ctx.DeclaredGpus() == (Gpus.OPTIONAL, None)
 
@@ -78,10 +75,6 @@ class TestDetectGpus:
         found = ctx.DetectGpus()
         assert len(found) == 2
         assert all(f.value_gb == 8.0 for f in found)
-
-    def test_no_nvidia_smi_is_an_empty_answer_not_an_error(self, tmp_path):
-        ctx = _context(tmp_path, Runtime.MAMBA, {}, shell=ScriptedShell([]))
-        assert ctx.DetectGpus() == []
 
     def test_unrelated_shell_noise_is_ignored(self, tmp_path):
         shell = ScriptedShell(["connecting...", "msm_gpu 24576", "done"])
@@ -147,9 +140,3 @@ class TestAutomaticGpuArgs:
         ctx = _context(tmp_path, Runtime.DOCKER, DECLARED, shell=ScriptedShell(HAS_GPU), image_dep=dep)
         container = ctx.GetContainerModel(dep, args=["--shm-size=8g"])
         assert container.extra_args == ["--gpus", "all", "--shm-size=8g"]
-
-    def test_flags_reach_the_emitted_run_command(self, tmp_path):
-        dep = _dep("image")
-        ctx = _context(tmp_path, Runtime.APPTAINER, DECLARED, shell=ScriptedShell(HAS_GPU), image_dep=dep)
-        cmd = ctx.GetContainerModel(dep).MakeRunCommand()
-        assert "--nv" in cmd

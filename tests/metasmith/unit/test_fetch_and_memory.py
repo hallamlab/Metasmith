@@ -47,11 +47,7 @@ def test_a_second_fetch_into_the_same_dir_fetches_nothing(tmp_path):
 
 
 @pytest.mark.parametrize("text, gb", [
-    ("180 GB", 180), ("1.5 GB", 1), ("1 TB", 1024), ("512 MB", 1), ("750 GB", 750), ("64", 64),
+    ("180 GB", 180), ("1.5 GB", 1), ("1 TB", 1024), ("512 MB", 1), ("750 GB", 750), ("64", 64), ("lots", None),
 ])
 def test_task_memory_is_read_in_gb(text, gb):
     assert _memory_gb(text) == gb
-
-
-def test_unreadable_task_memory_is_dropped():
-    assert _memory_gb("lots") is None

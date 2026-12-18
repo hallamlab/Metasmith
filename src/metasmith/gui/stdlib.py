@@ -133,6 +133,12 @@ def update_stdlib(root: Path) -> dict:
     ) | ({"source": out["source"]} if "source" in out else {})
 
 
+def current_stdlib(root: Path) -> dict:
+    src = library_module_root()
+    stale = src is not None and (Path(root) / STDLIB_NAME).exists() and stdlib_commit(root) != _stamp(src)
+    return update_stdlib(root) if stale else clone_stdlib(root)
+
+
 def stdlib_commit(root: Path) -> str | None:
     stamp = Path(root) / STDLIB_NAME / LIBRARY_STAMP
     try:

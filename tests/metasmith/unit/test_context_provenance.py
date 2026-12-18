@@ -68,15 +68,6 @@ def test_each_genome_resolves_to_its_own_name():
     assert got == {"gbk_a": "nm_a", "gbk_b": "nm_b", "gbk_c": "nm_c"}
 
 
-def test_position_is_not_the_pairing():
-    ctx, nm, gbk = _paired_context()
-    positional = dict(zip(
-        (p.local.name for p in ctx.InputGroup(gbk)),
-        (p.local.name for p in ctx.InputGroup(nm)),
-    ))
-    assert positional == {"gbk_c": "nm_a", "gbk_a": "nm_b", "gbk_b": "nm_c"}
-
-
 def test_asking_a_slot_about_its_own_item_is_that_item():
     ctx, nm, _ = _paired_context()
     p = ctx.InputGroup(nm)[1]

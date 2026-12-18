@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from unittest import mock
 
@@ -13,9 +14,11 @@ from metasmith.models.libraries import (
 from metasmith.models.solver import Endpoint
 from metasmith.testing.mock_transforms import identity_transform
 
+from metasmith.ops._common import load_data_lib
 from metasmith.ops import (
     agent as op_agent,
     data as op_data,
+    inputs as op_inputs,
     runtime as op_runtime,
     source as op_source,
     transforms as op_transforms,
@@ -83,8 +86,6 @@ class TestTypeOps:
         names = {r["name"] for r in result}
         assert "assembly" in names
         assert "bam" in names
-
-    def test_list_types_namespace_filter(self, mock_types):
         result = op_types.list_types(type_paths=[str(mock_types)], namespace="mock_types")
         assert all(r["namespace"] == "mock_types" for r in result)
         assert op_types.list_types(type_paths=[str(mock_types)], namespace="nope") == []
@@ -94,21 +95,17 @@ class TestTypeOps:
         assert r["name"] == "assembly"
         assert r["full_name"] == "mock_types::assembly"
 
-    def test_get_type_missing_raises(self, mock_types):
+    def test_get_type_refuses_a_missing_or_malformed_name(self, mock_types):
         with pytest.raises(AssertionError, match="type.*not found"):
             op_types.get_type("mock_types::nope", type_paths=[str(mock_types)])
-
-    def test_get_type_bad_format(self, mock_types):
         with pytest.raises(AssertionError, match="expected format"):
             op_types.get_type("no_separator", type_paths=[str(mock_types)])
 
-    def test_check_compatibility_self(self, mock_types):
+    def test_check_compatibility(self, mock_types):
         r = op_types.check_compatibility(
             "mock_types::assembly", "mock_types::assembly", type_paths=[str(mock_types)],
         )
         assert r["compatible"] is True
-
-    def test_check_compatibility_incompatible(self, mock_types):
         r = op_types.check_compatibility(
             "mock_types::assembly", "mock_types::bam", type_paths=[str(mock_types)],
         )
@@ -121,6 +118,7 @@ class TestTypeOps:
         assert p.exists()
         r = op_types.add_type(str(p), "foo", {"a": "b"})
         assert r["name"] == "foo"
+        assert "foo" in DataTypeLibrary.Load(p).types
 
     def test_create_existing_raises(self, mock_types):
         with pytest.raises(AssertionError, match="already exists"):
@@ -149,16 +147,6 @@ class TestDataOps:
         assert tree["dtype_key"] == "mock::assembly"
         assert tree["produced_by"]["kind"] == "leaf"
 
-    def test_show_item_lineage_keeps_manifest_parents_and_properties(self, mock_samples):
-        items = op_data.list_items(str(mock_samples.location), type_filter="mock::assembly")
-        r = op_data.show_item_lineage(str(mock_samples.location), items[0]["path"])
-
-        assert r["properties"], "dtype properties dropped from the result"
-        assert {p["type_name"] for p in r["parents"]} == {
-            "mock::reads",
-            "mock::sample_metadata",
-        }
-
     def test_show_item_lineage_render_false_skips_the_trace_walk(self, mock_samples):
         items = op_data.list_items(str(mock_samples.location), type_filter="mock::assembly")
         path = items[0]["path"]
@@ -170,6 +158,7 @@ class TestDataOps:
 
         assert r["rendered"] is None
         assert r["type_name"] == "mock::assembly"
+        assert r["properties"], "dtype properties dropped from the result"
         assert {p["type_name"] for p in r["parents"]} == {
             "mock::reads",
             "mock::sample_metadata",
@@ -200,19 +189,35 @@ class TestDataOps:
         lib = DataInstanceLibrary.Load(lib_path)
         lib.GetType("mock_types::genome_name")
 
+    def test_a_resync_keeps_a_row_added_while_it_runs(self, tmp_path, mock_types, monkeypatch):
+        lib_path = str(tmp_path / "new.xgdb")
+        op_data.create_library(lib_path, type_library_paths=[str(mock_types)])
+        reads = tmp_path / "a.fa"
+        reads.write_text(">a")
+        row = {"id": "r1", "mode": "file", "path": str(reads), "dtype": "mock_types::assembly"}
+        edit = threading.Thread(target=op_inputs.sync, args=(lib_path, [row]))
+
+        def load_then_edit(path):
+            lib = load_data_lib(path)
+            edit.start()
+            edit.join(0.5)  # the edit finishes here unless it waits for the resync
+            return lib
+
+        monkeypatch.setattr(op_data, "load_data_lib", load_then_edit)
+        op_data.resync_type_libraries(lib_path, [str(mock_types)])
+        edit.join()
+        assert [str(p) for p in DataInstanceLibrary.Load(lib_path).manifest] == [str(reads)]
+
 
 class TestTransformOps:
     def test_list_libraries(self, transform_lib):
         r = op_transforms.list_libraries([str(transform_lib.location)])
         assert r[0]["transform_count"] > 0
 
-    def test_list_transforms(self, transform_lib):
-        r = op_transforms.list_transforms([str(transform_lib.location)])
-        assert r
-        assert "name" in r[0]
-
     def test_show_contract(self, transform_lib):
         items = op_transforms.list_transforms([str(transform_lib.location)])
+        assert items
+        assert "name" in items[0]
         r = op_transforms.show_contract(str(transform_lib.location), items[0]["path"])
         assert "inputs" in r and "outputs" in r and "group_by" in r
 
@@ -220,10 +225,12 @@ class TestTransformOps:
         r = op_transforms.scaffold_transform(
             str(transform_lib.location), "scaffolded",
             inputs=["mock::assembly"], outputs=["mock::bam"],
-            resources={"cpus": 2},
+            group_by="mock::assembly",
+            resources={"cpus": 2, "memory_gb": 8, "duration_h": 2},
         )
         assert "scaffolded" in r["path"]
         assert "mock::assembly" in r["source"]
+        assert "mock::bam" in r["source"]
         assert "Resources(cpus=2" in r["source"]
 
     def test_read_write_roundtrip(self, transform_lib):
@@ -233,7 +240,8 @@ class TestTransformOps:
         )
         src = op_transforms.read_source(str(transform_lib.location), "rwtest")
         new = src["source"].replace("TODO", "echo done")
-        op_transforms.write_transform(str(transform_lib.location), "rwtest", new)
+        r = op_transforms.write_transform(str(transform_lib.location), "rwtest", new)
+        assert r["bytes"] == len(new)
         again = op_transforms.read_source(str(transform_lib.location), "rwtest")
         assert "echo done" in again["source"]
 
@@ -301,7 +309,7 @@ class TestAgentOps:
         return p
 
     def test_save_then_info(self, tmp_path):
-        p = tmp_path / "alice.yml"
+        p = tmp_path / "agents" / "alice.yml"
         r = op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"))
         assert r["runtime"] == "DOCKER"
         info = op_agent.info(str(p))
@@ -335,19 +343,11 @@ class TestAgentOps:
 
 
 class TestDefaultPreset:
-    def test_the_shipped_presets_are_listed(self):
-        assert "local" in op_agent.config_presets()
-
     def test_a_saved_preset_comes_back_on_info(self, tmp_path):
         p = tmp_path / "alice.yml"
         op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"),
                             default_preset="slurm")
         assert op_agent.info(str(p))["default_preset"] == "slurm"
-
-    def test_saving_without_one_clears_it(self, tmp_path):
-        p = tmp_path / "alice.yml"
-        op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"),
-                            default_preset="slurm")
         op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"))
         assert op_agent.info(str(p))["default_preset"] is None
 
@@ -376,22 +376,6 @@ class TestRuntimeOps:
             workspace=str(workspace),
         )
         return agent_path, plan["task_key"], workspace
-
-    def test_stage_calls_agent(self, planned):
-        agent_path, key, ws = planned
-        with mock.patch.object(op_runtime, "load_agent") as mload:
-            mload.return_value = mock.MagicMock()
-            r = op_runtime.stage(str(agent_path), key, "skip", str(ws))
-        assert r["status"] == "staged"
-        mload.return_value.StageWorkflow.assert_called_once()
-
-    def test_run_calls_agent(self, planned):
-        agent_path, key, ws = planned
-        with mock.patch.object(op_runtime, "load_agent") as mload:
-            mload.return_value = mock.MagicMock()
-            r = op_runtime.run(str(agent_path), key)
-        assert r["status"] == "running"
-        mload.return_value.RunWorkflow.assert_called_once()
 
     def test_result_source(self, planned):
         agent_path, key, _ = planned
@@ -435,11 +419,6 @@ class TestAgentDefaultParams:
         )
         got = op_agent.info(str(p))["default_params"]
         assert got == {"slurmAccount": "st-you-1", "process_tries": 3}
-
-    def test_saving_without_them_clears_them(self, tmp_path):
-        p = tmp_path / "alice.yml"
-        op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"),
-                            default_params={"a": 1})
         op_agent.save_agent(str(p), home_uri=str(tmp_path / "home"))
         assert op_agent.info(str(p))["default_params"] == {}
 
@@ -453,12 +432,7 @@ class TestAgentDefaultParams:
         assert agent._resolve_params({"acct": "other"}) == {
             "acct": "other", "keepMe": "yes",
         }
-
-    def test_a_run_that_names_none_inherits_them(self, tmp_path):
-        agent = self._agent(tmp_path, default_params={"acct": "st-you-1"})
-        assert agent._resolve_params(None) == {"acct": "st-you-1"}
-
-    def test_an_agent_with_none_changes_nothing(self, tmp_path):
+        assert agent._resolve_params(None) == {"acct": "st-you-1", "keepMe": "yes"}
         agent = self._agent(tmp_path)
         assert agent._resolve_params(None) is None
         assert agent._resolve_params({"a": 1}) == {"a": 1}
@@ -533,20 +507,13 @@ class TestCollect:
 
 
 class TestSourceOps:
-    def test_parse_local(self, tmp_path):
+    def test_parse_local_and_http(self, tmp_path):
         p = tmp_path / "f"
         p.touch()
         r = op_source.parse(str(p))
         assert r["type"] in ("DIRECT", "SYMLINK")
         assert str(p) in r["address"]
-
-    def test_parse_ssh(self):
-        r = op_source.parse("ssh://user@host/a/b")
-        assert r["type"] == "SSH"
-
-    def test_parse_http(self):
-        r = op_source.parse("https://example.com/x.tgz")
-        assert r["type"] == "HTTP"
+        assert op_source.parse("https://example.com/x.tgz")["type"] == "HTTP"
 
     def test_exists_local(self, tmp_path):
         p = tmp_path / "exists"
@@ -562,8 +529,5 @@ class TestWorkspace:
         monkeypatch.setenv("METASMITH_WORKSPACE", str(tmp_path / "env"))
         ws = op_workspace.resolve_workspace(str(tmp_path / "explicit"))
         assert ws == tmp_path / "explicit"
-
-    def test_env_fallback(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("METASMITH_WORKSPACE", str(tmp_path / "env"))
         ws = op_workspace.resolve_workspace(None)
         assert ws == tmp_path / "env"

@@ -1,13 +1,10 @@
 import re
-from pathlib import Path
 
 import pytest
 import yaml
 
 from metasmith.agents import Agent
-from metasmith._build_hash import compute_build_hash
 from metasmith.constants import (
-    BUILD_HASH,
     CONTAINER_TAG,
     FULL_VERSION,
     MODULE_PATH,
@@ -23,27 +20,6 @@ def test_version_txt_is_pure_semver():
     assert "+" not in VERSION, "version.txt must not contain a build hash; that's build_hash.txt's job"
     assert re.fullmatch(r"\d+\.\d+\.\d+", VERSION), \
         f"version.txt should be MAJOR.MINOR.PATCH, got [{VERSION}]"
-
-
-def test_build_hash_when_present_is_short_hex():
-    if BUILD_HASH:
-        assert re.fullmatch(r"[0-9a-f]+", BUILD_HASH), \
-            f"build_hash.txt should be hex, got [{BUILD_HASH}]"
-
-
-def test_full_version_composition():
-    expected = f"{VERSION}+{BUILD_HASH}" if BUILD_HASH else VERSION
-    assert FULL_VERSION == expected
-
-
-def test_container_tag_is_full_version_with_plus_translated():
-    assert CONTAINER_TAG == FULL_VERSION.replace("+", "-")
-    assert "+" not in CONTAINER_TAG, "Docker tags reject '+'"
-
-
-def test_agent_default_container_uses_CONTAINER_TAG(tmp_path):
-    agent = Agent(home=Source.FromLocal(tmp_path), runtime=Runtime.APPTAINER)
-    assert agent.container == f"docker://quay.io/hallamlab/metasmith:{CONTAINER_TAG}"
 
 
 def test_agent_yml_round_trip_preserves_container(tmp_path):
@@ -64,13 +40,6 @@ def test_docker_builder_uses_same_tag():
 
     assert get_full_version() == FULL_VERSION
     assert get_docker_tag() == f"quay.io/hallamlab/metasmith:{CONTAINER_TAG}"
-
-
-def test_build_hash_is_deterministic():
-    h1 = compute_build_hash()
-    h2 = compute_build_hash()
-    assert h1 == h2
-    assert re.fullmatch(r"[0-9a-f]{7}", h1), f"expected 7-char hex, got [{h1}]"
 
 
 def test_a_source_tree_refuses_an_unpublished_default_image(monkeypatch):

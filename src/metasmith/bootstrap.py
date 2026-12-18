@@ -89,19 +89,6 @@ def _memory_gb(text: str) -> int | None:
     return max(1, int(float(m.group(1)) * _MEMORY_UNITS[m.group(2) or "GB"]))
 
 
-def _parse_path(
-    p: Path,
-    *,
-    agent_home: str,
-    external_cwd: Path,
-    task_key: str,
-    container_override: Path | None = None,
-) -> ContextPath:
-    _ = external_cwd
-    path_map = PathMap(extern_home=Path(agent_home), task_key=task_key)
-    return path_map.Parse(p, container_override=container_override)
-
-
 def _as_home_rooted(path_map: PathMap, p: Path) -> Path | None:
     if not p.is_absolute() or path_map.host_local:
         return None

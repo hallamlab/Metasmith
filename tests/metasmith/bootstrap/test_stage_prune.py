@@ -73,15 +73,9 @@ def test_image_holds_the_masked_entries_and_no_others(tmp_path, stdlib):
     assert (image/"assemble.py").is_file()
     assert not (image/"call_orfs.py").exists()
     assert not (image/"annotate.py").exists()
-
-
-def test_a_non_manifest_sibling_rides_along(tmp_path, stdlib):
-    lib, lib_dir = stdlib
-    assert Path("_helper.py") not in lib.manifest
-    image = _image(lib, {Path("assemble.py")}, tmp_path/"image")
-
-    # `assemble.py` copies it out by Path(__file__).parent, so selecting from
+    # `assemble.py` copies this out by Path(__file__).parent, so selecting from
     # the manifest would drop a real runtime dependency. The image subtracts.
+    assert Path("_helper.py") not in lib.manifest
     assert (image/"_helper.py").read_text() == "SENTINEL = 1\n"
 
 
@@ -154,6 +148,9 @@ def test_a_directory_entry_is_reproduced_whole_or_not_at_all(tmp_path):
     kept = _image(lib, {Path("bundle")}, tmp_path/"kept")
     assert (kept/"bundle"/"nested"/"b.txt").read_text() == "b"
     assert not (kept/"reads.fq").exists()
+    # A pinned directory entry's witness is its mtime, and writing a child bumps
+    # the parent -- so the image restores it once the children are in place.
+    assert (kept/"bundle").stat().st_mtime_ns == (lib.location/"bundle").stat().st_mtime_ns
 
     dropped = _image(lib, {Path("reads.fq")}, tmp_path/"dropped")
     assert not (dropped/"bundle").exists()
@@ -221,15 +218,6 @@ def test_a_pruned_bundle_reloads_to_the_same_plan(tmp_path, stdlib):
     assert [s.transform.name for s in pruned.plan.steps] \
         == [s.transform.name for s in full.plan.steps]
 
-    n_full = sum(1 for p in (tmp_path/"full").rglob("*") if p.is_file())
-    n_pruned = sum(1 for p in (tmp_path/"pruned").rglob("*") if p.is_file())
-    assert n_pruned < n_full
-
-
-def test_pruning_ships_the_used_sample_entry_and_not_the_others(tmp_path, stdlib):
-    task = _plan_task(tmp_path, stdlib)
-    task.SaveAs(Source.FromLocal(tmp_path/"pruned"), prune=True)
-
     staged = {
         p.name for p in (tmp_path/"pruned"/"data").rglob("*")
         if p.is_file() and "_metadata" not in p.parts
@@ -252,13 +240,3 @@ def test_a_pinned_library_images_without_rewriting_its_index(tmp_path):
     assert reloaded.is_pinned
     assert reloaded.GetKey() == lib.GetKey()
     assert not (image/"notes.txt").exists()
-
-
-def test_a_directory_entry_keeps_its_mtime(tmp_path):
-    lib = _data_lib(tmp_path/"lib", tmp_path/"mock.yml")
-    image = _image(lib, {Path("bundle")}, tmp_path/"image")
-
-    # A pinned directory entry's witness is its mtime, and writing a child bumps
-    # the parent -- so the image restores it once the children are in place.
-    assert (image/"bundle").stat().st_mtime_ns \
-        == (lib.location/"bundle").stat().st_mtime_ns

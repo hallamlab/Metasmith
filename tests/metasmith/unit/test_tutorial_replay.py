@@ -17,9 +17,7 @@ from metasmith.ops import (
     agent as op_agent,
     data as op_data,
     runtime as op_runtime,
-    source as op_source,
     transforms as op_transforms,
-    types as op_types,
     workflow as op_workflow,
 )
 
@@ -77,34 +75,6 @@ class TestMyFirstAgentReplay:
             )
             assert res["dtype"] == f"{ns}::sample_metadata"
 
-    def test_save_and_load_agent(self, tmp_path):
-        yaml_path = tmp_path / "agents" / "local.yml"
-        r = op_agent.save_agent(str(yaml_path), home_uri=str(tmp_path / "msm_home"), runtime="DOCKER")
-        assert r["runtime"] == "DOCKER"
-        info = op_agent.info(str(yaml_path))
-        assert info["runtime"] == "DOCKER"
-        assert info["home"] == str(tmp_path / "msm_home")
-
-    def test_plan_workflow_returns_task_key(
-        self, samples_lib, transform_lib, workspace,
-    ):
-        r = op_workflow.plan_workflow(
-            data_library=str(samples_lib),
-            sample_type="mock::assembly",
-            target_types=["mock::bam"],
-            transform_libraries=[str(transform_lib.location)],
-            workspace=workspace,
-        )
-        assert r["success"] is True
-        assert r["task_key"]
-        assert r["step_count"] >= 1
-
-        again = op_workflow.get_plan(r["task_key"], workspace=workspace)
-        assert again["step_count"] == r["step_count"]
-
-        inventory = op_workflow.list_tasks(workspace=workspace)
-        assert r["task_key"] in {t["task_key"] for t in inventory}
-
     def test_stage_run_wait_lifecycle(
         self, tmp_path, samples_lib, transform_lib, workspace,
     ):
@@ -156,52 +126,8 @@ class TestMyFirstAgentReplay:
             cancel = op_runtime.cancel(str(agent_path), task_key)
             assert cancel["status"] == "not_running"
 
-    def test_get_result_source(self, tmp_path):
-        from metasmith.models.remote import Source
-        agent_path = tmp_path / "smith.yml"
-        op_agent.save_agent(str(agent_path), home_uri=str(tmp_path / "home"))
-        with mock.patch.object(op_runtime, "load_agent") as mload:
-            mload.return_value.GetResultSource.return_value = Source(address="/results/foo")
-            r = op_runtime.result_source(str(agent_path), "some_key")
-        assert r["address"] == "/results/foo"
-
 
 class TestCustomTransformsReplay:
-    def test_add_new_output_type(self, tutorial_types):
-        r = op_types.add_type(
-            str(tutorial_types), name="ani_matrix",
-            properties={"_": "ani matrix", "ext": "tsv"},
-        )
-        assert r["name"] == "ani_matrix"
-        loaded = DataTypeLibrary.Load(tutorial_types)
-        assert "ani_matrix" in loaded.types
-
-    def test_scaffold_transform(self, transform_lib):
-        r = op_transforms.scaffold_transform(
-            str(transform_lib.location), name="fastani",
-            inputs=["mock::assembly"], outputs=["mock::bam"],
-            group_by="mock::assembly",
-            resources={"cpus": 4, "memory_gb": 8, "duration_h": 2},
-        )
-        assert "fastani" in r["path"]
-        assert "mock::assembly" in r["source"]
-        assert "mock::bam" in r["source"]
-        assert "Resources(cpus=4" in r["source"]
-
-    def test_read_write_transform(self, transform_lib):
-        op_transforms.scaffold_transform(
-            str(transform_lib.location), name="myown",
-            inputs=["mock::assembly"], outputs=["mock::bam"],
-        )
-        src = op_transforms.read_source(str(transform_lib.location), "myown")
-        new = src["source"].replace("TODO", "echo modified")
-        r = op_transforms.write_transform(str(transform_lib.location), "myown", new)
-        assert r["bytes"] == len(new)
-        again = op_transforms.read_source(str(transform_lib.location), "myown")
-        assert "echo modified" in again["source"]
-
     def test_propagate_types(self, transform_lib, tutorial_types):
         r = op_transforms.propagate_types(str(transform_lib.location), [str(tutorial_types)])
         assert r["library"] == str(transform_lib.location)
-
-

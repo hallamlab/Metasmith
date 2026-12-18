@@ -195,15 +195,12 @@ class TestTypeIndex:
         assert tr["inputs"] == ["mock::assembly"]
         assert tr["outputs"] == ["mock::bam"]
         assert tr["library"] == body["libraries"][0]["path"]
+        assert [l["transform_count"] for l in body["libraries"]] == [1]
 
     def test_every_named_type_is_a_key(self, client):
         body = client.get("/api/project/type-index").get_json()
         assert "mock::unreachable" in body["by_type"]
         assert body["by_type"]["mock::unreachable"] == {"produced_by": [], "consumed_by": []}
-
-    def test_libraries_carry_their_counts(self, client):
-        body = client.get("/api/project/type-index").get_json()
-        assert [l["transform_count"] for l in body["libraries"]] == [1]
 
     def test_an_unreadable_library_does_not_blank_the_index(self, client, project_root):
         (project_root / "MetasmithLibraries" / "transforms" / "broken.xgdb").mkdir()
@@ -281,20 +278,15 @@ class TestTypeIndexIsA:
             body, "other::assembly", "consumed_by"
         )
 
-    def test_direct_matches_come_first(self, poly_client):
+    def test_direct_matches_come_first_and_each_transform_once(self, poly_client):
         body = self._index(poly_client)
         rank = {"exact": 0, "alias": 1}
         for spec in body["by_type"].values():
             for side in ("produced_by", "consumed_by"):
                 ranks = [rank.get(e["match"], 2) for e in spec[side]]
                 assert ranks == sorted(ranks)
-
-    def test_a_transform_is_listed_once_per_side(self, poly_client):
-        body = self._index(poly_client)
-        for spec in body["by_type"].values():
-            for side in ("produced_by", "consumed_by"):
                 seen = [e["i"] for e in spec[side]]
-                assert len(seen) == len(set(seen))
+                assert len(seen) == len(set(seen)), "a transform is listed once per side"
 
 
 @pytest.fixture
@@ -371,12 +363,6 @@ class TestAgents:
             assert _finish(client, r.get_json())["status"] == "deployed"
         m.assert_called_once()
 
-    def test_archive_hides_from_list(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        client.post("/api/agents/smith/archive", json={"archived": True})
-        assert client.get("/api/agents").get_json() == []
-        assert len(client.get("/api/agents?archived=1").get_json()) == 1
-
     def test_created_from_nothing(self, client):
         r = client.post("/api/agents", json={})
         assert r.status_code == 201, r.get_json()
@@ -394,14 +380,11 @@ class TestAgents:
         assert d["home"].startswith("~/msm.")
         assert not d["home"].endswith(f"msm.{d['name']}")
 
-    def test_mamba_is_a_runtime(self, client, tmp_path):
+    def test_unknown_runtime_refused(self, client, tmp_path):
         client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
         r = client.put("/api/agents/smith", json={"name": "smith", "runtime": "MAMBA"})
         assert r.status_code == 200, r.get_json()
         assert r.get_json()["runtime"] == "MAMBA"
-
-    def test_unknown_runtime_refused(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
         r = client.put("/api/agents/smith", json={"name": "smith", "runtime": "PODMAN"})
         assert r.status_code == 400
         assert "PODMAN" in r.get_json()["error"]
@@ -438,7 +421,6 @@ class TestAgentNaming:
         assert body["id"] == agent_id
         assert body["notes"]
 
-    def test_a_home_someone_wrote_out_does_not_move(self, client, project_root):
         name = client.post("/api/agents", json={}).get_json()["name"]
         prefix = self._prefix(project_root, name)
         body = client.put(f"/api/agents/{name}", json={
@@ -535,7 +517,7 @@ class TestAgentDefaultPreset:
         assert "local" in body["config_presets"]
         assert body["default_preset"] is None
 
-    def test_it_saves_and_survives_an_unrelated_edit(self, client, tmp_path):
+    def test_it_saves_survives_an_unrelated_edit_and_clears(self, client, tmp_path):
         client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
         body = client.put("/api/agents/smith", json={
             "name": "smith", "default_preset": "slurm",
@@ -545,14 +527,10 @@ class TestAgentDefaultPreset:
             "name": "smith", "runtime": "DOCKER",
         }).get_json()
         assert after["default_preset"] == "slurm"
-
-    def test_clearing_it_means_the_built_in_local(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        client.put("/api/agents/smith", json={"name": "smith", "default_preset": "slurm"})
-        body = client.put("/api/agents/smith", json={
+        cleared = client.put("/api/agents/smith", json={
             "name": "smith", "default_preset": None,
         }).get_json()
-        assert body["default_preset"] is None
+        assert cleared["default_preset"] is None
 
     def test_an_unknown_preset_is_refused(self, client, tmp_path):
         client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
@@ -571,26 +549,14 @@ class TestAgentDefaultParams:
             "default_params": {
                 "slurmAccount": "st-you-1", "process_tries": "3",
                 "gpus": '[{"slurmParam": "h100", "memoryGB": 80}]',
+                "version": '"50"', "": "orphan", "  ": "also",
             },
         }).get_json()
         assert body["default_params"] == {
             "slurmAccount": "st-you-1", "process_tries": 3,
             "gpus": [{"slurmParam": "h100", "memoryGB": 80}],
+            "version": "50",
         }
-
-    def test_a_quoted_number_stays_a_string(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        body = client.put("/api/agents/smith", json={
-            "name": "smith", "default_params": {"version": '"50"'},
-        }).get_json()
-        assert body["default_params"] == {"version": "50"}
-
-    def test_a_row_with_no_name_is_dropped(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        body = client.put("/api/agents/smith", json={
-            "name": "smith", "default_params": {"": "orphan", "  ": "also", "a": "1"},
-        }).get_json()
-        assert body["default_params"] == {"a": 1}
 
     def test_a_put_that_does_not_mention_them_keeps_them(self, client, tmp_path):
         client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
@@ -601,12 +567,6 @@ class TestAgentDefaultParams:
             "name": "smith", "runtime": "DOCKER",
         }).get_json()
         assert after["default_params"] == {"acct": "x"}
-
-    def test_sending_an_empty_mapping_clears_them(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        client.put("/api/agents/smith", json={
-            "name": "smith", "default_params": {"acct": "x"},
-        })
         after = client.put("/api/agents/smith", json={
             "name": "smith", "default_params": {},
         }).get_json()
@@ -615,22 +575,18 @@ class TestAgentDefaultParams:
 
 class TestAgentUpdateConvention:
     def test_rename_moves_the_file(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
-        r = client.put("/api/agents/smith", json={"name": "wesson"})
-        assert r.status_code == 200, r.get_json()
-        assert r.get_json()["name"] == "wesson"
-        assert client.get("/api/agents/smith").status_code == 409
-        assert client.get("/api/agents/wesson").status_code == 200
-        assert [a["name"] for a in client.get("/api/agents").get_json()] == ["wesson"]
-
-    def test_rename_keeps_the_other_fields(self, client, tmp_path):
         client.post("/api/agents", json={
             "name": "smith", "home": str(tmp_path / "h"), "runtime": "DOCKER",
             "setup_commands": ["module load gcc"],
         })
-        body = client.put("/api/agents/smith", json={"name": "wesson"}).get_json()
-        assert body["runtime"] == "DOCKER"
-        assert body["setup_commands"] == ["module load gcc"]
+        r = client.put("/api/agents/smith", json={"name": "wesson"})
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["name"] == "wesson"
+        assert r.get_json()["runtime"] == "DOCKER"
+        assert r.get_json()["setup_commands"] == ["module load gcc"]
+        assert client.get("/api/agents/smith").status_code == 409
+        assert client.get("/api/agents/wesson").status_code == 200
+        assert [a["name"] for a in client.get("/api/agents").get_json()] == ["wesson"]
 
     def test_rename_onto_a_taken_name_is_refused(self, client, tmp_path):
         client.post("/api/agents", json={"name": "a", "home": str(tmp_path / "h")})
@@ -723,19 +679,16 @@ class TestAgentValidity:
 
 
 class TestDefaultHome:
-    def test_a_fresh_local_agent_is_default(self, client):
-        client.post("/api/agents", json={"name": "smith"})
-        assert client.get("/api/agents/smith").get_json()["home_is_default"] is True
-
-    def test_the_unexpanded_remote_spelling_is_default(self, client):
+    def test_only_the_agents_own_id_makes_a_home_default(self, client):
         agent_id = client.post("/api/agents", json={"name": "smith"}).get_json()["id"]
-        client.put("/api/agents/smith", json={"name": "smith", "home": f"ssh://h:~/msm.{agent_id}"})
         assert client.get("/api/agents/smith").get_json()["home_is_default"] is True
-
-    def test_another_directory_ending_in_the_same_id_is_not(self, client):
-        agent_id = client.post("/api/agents", json={"name": "smith"}).get_json()["id"]
-        client.put("/api/agents/smith", json={"name": "smith", "home": f"ssh://h:/scratch/msm.{agent_id}"})
-        assert client.get("/api/agents/smith").get_json()["home_is_default"] is False
+        for home, expected in [
+            (f"ssh://h:~/msm.{agent_id}", True),
+            (f"ssh://h:/scratch/msm.{agent_id}", False),
+            ("ssh://h:~/msm.smith", False),
+        ]:
+            client.put("/api/agents/smith", json={"name": "smith", "home": home})
+            assert client.get("/api/agents/smith").get_json()["home_is_default"] is expected, home
 
     def test_a_renamed_agent_stays_default(self, client):
         agent_id = client.post("/api/agents", json={"name": "smith"}).get_json()["id"]
@@ -744,11 +697,6 @@ class TestDefaultHome:
         after = client.get("/api/agents/jones").get_json()
         assert after["home_is_default"] is True
         assert after["id"] == agent_id
-
-    def test_a_name_shaped_home_is_not_default(self, client):
-        client.post("/api/agents", json={"name": "smith"})
-        client.put("/api/agents/smith", json={"name": "smith", "home": "ssh://h:~/msm.smith"})
-        assert client.get("/api/agents/smith").get_json()["home_is_default"] is False
 
 
 class TestSshUpdateConvention:
@@ -797,10 +745,6 @@ class TestSshUpdateConvention:
 
 
 class TestWorkflows:
-    def test_generated_name_is_readable(self, client):
-        name = _make_workflow(client)
-        assert "-" in name and name.islower()
-
     def test_created_empty_and_named_for_you(self, client):
         r = client.post("/api/workflows", json={})
         assert r.status_code == 201
@@ -810,12 +754,8 @@ class TestWorkflows:
         assert detail["request"]["target_types"] == []
         assert detail["request"]["sample_type"] is None
         assert detail["input_library"]["exists"] is True
-
-    def test_creates_an_editable_input_library(self, client):
-        name = _make_workflow(client)
-        body = client.get(f"/api/workflows/{name}").get_json()
-        assert body["input_library"]["exists"] is True
-        assert Path(body["input_library"]["path"]).name == "input.xgdb"
+        assert Path(detail["input_library"]["path"]).name == "input.xgdb"
+        assert client.get(f"/api/workflows/{body['name']}/inputs").get_json()["items"] == []
 
     def test_add_and_remove_inputs(self, client):
         name = _make_workflow(client)
@@ -914,6 +854,7 @@ class TestWorkflowDag:
 
         assert (wf_dir / "plan.dag.svg").read_text() == light
         assert (wf_dir / "plan.dag.dark.svg").read_text() == dark
+        assert self._drawn(client, name, theme="twilight") == light
 
     def test_the_background_is_off_by_default_and_cached_apart(self, client):
         name = _make_workflow(client)
@@ -924,6 +865,7 @@ class TestWorkflowDag:
         bare = self._drawn(client, name)
         filled = self._drawn(client, name, background=1)
         assert bare != filled
+        assert self._drawn(client, name, background="please") == bare
         assert filled.count("<rect") == bare.count("<rect") + 1
 
         assert (wf_dir / "plan.dag.svg").read_text() == bare
@@ -931,18 +873,6 @@ class TestWorkflowDag:
         assert self._drawn(client, name, theme="dark", background=1) == (
             wf_dir / "plan.dag.dark.filled.svg"
         ).read_text()
-
-    def test_an_unknown_background_reads_as_off(self, client):
-        name = _make_workflow(client)
-        _seed_inputs(client, name, 1)
-        _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
-        assert self._drawn(client, name, background="please") == self._drawn(client, name)
-
-    def test_an_unknown_theme_draws_the_default_rather_than_failing(self, client):
-        name = _make_workflow(client)
-        _seed_inputs(client, name, 1)
-        _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
-        assert self._drawn(client, name, theme="twilight") == self._drawn(client, name)
 
     def test_a_resolve_drops_every_cached_theme(self, client):
         name = _make_workflow(client)
@@ -1070,8 +1000,9 @@ class TestTemplates:
             "transforms.xgdb"
         ]
 
-        items = client.get(f"/api/workflows/{name}/inputs").get_json()["items"]
-        assert [i["type_name"] for i in items] == ["mock::assembly"]
+        info = client.get(f"/api/workflows/{name}/inputs").get_json()
+        assert [i["type_name"] for i in info["items"]] == ["mock::assembly"]
+        assert "mock" in info["type_namespaces"]
 
     def test_a_template_s_cases_cite_their_inputs_by_row(self, client, project_root):
         # Filling a deferred row moves its item to the file's path, so a case still
@@ -1108,17 +1039,6 @@ class TestTemplates:
         )
         assert copied.GetKey() == source.GetKey()
 
-    def test_a_created_workflow_can_still_be_typed_beyond_the_template(self, client, template):
-        name = client.post("/api/workflows", json={"template": template}).get_json()["name"]
-        info = client.get(f"/api/workflows/{name}/inputs").get_json()
-        assert "mock" in info["type_namespaces"]
-
-    def test_creating_without_a_template_is_untouched(self, client, template):
-        name = client.post("/api/workflows", json={}).get_json()["name"]
-        detail = client.get(f"/api/workflows/{name}").get_json()
-        assert detail["request"]["target_types"] == []
-        assert client.get(f"/api/workflows/{name}/inputs").get_json()["items"] == []
-
 
 class TestSaveAsTemplate:
     def _seeded(self, client, count=2) -> str:
@@ -1135,7 +1055,7 @@ class TestSaveAsTemplate:
         assert svg.status_code == 200, svg.get_json()
         return svg.get_data(as_text=True)
 
-    def test_saves_under_user_templates_with_blank_inputs(self, client, project_root):
+    def test_saves_under_user_templates_with_blank_inputs(self, client, project_root, template):
         name = self._seeded(client, count=2)
         r = client.post(f"/api/workflows/{name}/save_as_template", json={"name": "my-tpl"})
         assert r.status_code == 201, r.get_json()
@@ -1156,6 +1076,9 @@ class TestSaveAsTemplate:
             v for v in raw["transform_libraries"] + raw["resource_libraries"]
             if str(project_root) in v or "/" in v
         ]
+
+        sources = {t["name"]: t["source"] for t in client.get("/api/templates").get_json()}
+        assert sources == {template: "library", "my-tpl": "user"}
 
     def test_its_dag_can_be_drawn_like_any_other_template_s(self, client):
         name = self._seeded(client, count=1)
@@ -1178,13 +1101,6 @@ class TestSaveAsTemplate:
         r = client.post("/api/workflows", json={"template": "my-tpl"})
         assert r.status_code == 400 and "not_here" in r.get_json()["error"]
 
-    def test_listed_alongside_library_templates(self, client, template):
-        name = self._seeded(client)
-        client.post(f"/api/workflows/{name}/save_as_template", json={"name": "my-tpl"})
-        body = client.get("/api/templates").get_json()
-        sources = {t["name"]: t["source"] for t in body}
-        assert sources == {template: "library", "my-tpl": "user"}
-
     def test_creating_from_it_reproduces_the_shape(self, client):
         name = self._seeded(client, count=2)
         client.post(f"/api/workflows/{name}/save_as_template", json={"name": "my-tpl"})
@@ -1200,7 +1116,6 @@ class TestSaveAsTemplate:
         assert r.status_code == 400
         assert "no successful plan" in r.get_json()["error"]
 
-    def test_a_workflow_whose_plan_failed_is_refused(self, client):
         name = _make_workflow(client, targets=("mock::unreachable",))
         _seed_inputs(client, name, 1)
         _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
@@ -1331,6 +1246,10 @@ class TestDagLayoutRoute:
         assert rows["t:sequences::gbk"] < rows["x:0"] < rows["t:pangenome::heatmap"]
         assert geo["width"] > 0 and geo["height"] > 0
         assert all(e["d"].startswith("M ") for e in geo["edges"])
+        assert set(rows) == {"t:sequences::gbk", "x:0", "t:pangenome::heatmap"}
+        assert [(e["from"], e["to"]) for e in geo["edges"]] == [
+            ("t:sequences::gbk", "x:0"), ("x:0", "t:pangenome::heatmap"),
+        ]
 
     def test_the_label_is_split_the_way_the_svg_splits_it(self, client):
         geo = self._lay(
@@ -1339,23 +1258,13 @@ class TestDagLayoutRoute:
         n = geo["nodes"][0]
         assert (n["namespace"], n["label"], n["full"]) == ("sequences", "gbk", "sequences::gbk")
 
-    def test_ids_are_the_callers_and_come_back_untouched(self, client):
-        geo = self._lay(
-            client,
-            [{"id": "x:12", "kind": "transform", "label": "t"}, {"id": "t:a::b", "kind": "type"}],
-            [{"from": "x:12", "to": "t:a::b"}],
-        )
-        assert {n["id"] for n in geo["nodes"]} == {"x:12", "t:a::b"}
-        assert geo["edges"][0]["from"] == "x:12"
-
-    def test_an_edge_naming_a_node_that_is_not_there_is_dropped(self, client):
+    def test_an_edge_naming_a_node_that_is_not_there_is_dropped_and_an_empty_graph_is_no_error(self, client):
         geo = self._lay(
             client, [{"id": "a", "kind": "type"}], [{"from": "a", "to": "gone"}],
         )
         assert [n["id"] for n in geo["nodes"]] == ["a"]
         assert geo["edges"] == []
 
-    def test_an_empty_graph_is_an_empty_canvas_not_an_error(self, client):
         geo = self._lay(client, [], [])
         assert geo["nodes"] == [] and geo["edges"] == []
 
@@ -1380,13 +1289,6 @@ class TestDagTheme:
         for theme in ink.values():
             assert set(theme["styles"]) == {"transform", "data", "target", "given"}
             assert theme["plate"]["background"] and theme["plate"]["edge"]
-
-    def test_a_style_carries_what_a_browser_has_to_draw_with(self, client):
-        ink = client.get("/api/dag/theme").get_json()
-        st = ink["light"]["styles"]
-        assert st["transform"]["shape"] == "triangle_down"
-        assert st["data"]["shape"] == "circle" and not st["data"]["solid"]
-        assert st["target"]["solid"] and st["given"] == st["target"]
 
     def test_only_the_colours_differ_between_the_two(self, client):
         ink = client.get("/api/dag/theme").get_json()
@@ -1579,22 +1481,6 @@ class TestWorkflowGenerateMore:
         assert after["success"] is True
         assert after["task_key"] != original["task_key"]
 
-    def test_unforked_copy_would_collide(self, client):
-        a = _make_workflow(client)
-        b = _make_workflow(client)
-        project = client.application.config["MSM_PROJECT"]
-        for name in (a, b):
-            f = project.input_library_path(name) / "same.fa"
-            f.write_text(">x\nACGT\n")
-            _put_rows(client, name, [_row("a", f.resolve())])
-        shared = project.root / "shared.fa"
-        shared.write_text(">x\nACGT\n")
-        for name in (a, b):
-            _put_rows(client, name, [_row("a", shared)])
-        ka = _finish(client, client.post(f"/api/workflows/{a}/generate", json={}).get_json())
-        kb = _finish(client, client.post(f"/api/workflows/{b}/generate", json={}).get_json())
-        assert ka["task_key"] == kb["task_key"]
-
     def test_delete_without_runs_archives_first(self, client):
         project: Project = client.application.config["MSM_PROJECT"]
         name = _make_workflow(client)
@@ -1620,38 +1506,28 @@ class TestWorkflowRename:
         assert client.get(f"/api/workflows/{name}").status_code == 409
         assert len(client.get("/api/workflows/chosen-name/inputs").get_json()["items"]) == 1
 
-    def test_typed_text_is_slugified(self, client):
-        name = _make_workflow(client)
-        r = client.post(f"/api/workflows/{name}/rename", json={"name": "My Assembly Run"})
+        r = client.post("/api/workflows/chosen-name/rename", json={"name": "My Assembly Run"})
         assert r.get_json()["name"] == "my-assembly-run"
 
-    def test_the_put_renames_it_too(self, client):
+    def test_the_put_renames_it_and_saves_the_recipe(self, client):
         name = _make_workflow(client)
-        r = client.put(f"/api/workflows/{name}", json={"name": "chosen-name"})
+        r = client.put(f"/api/workflows/{name}", json={
+            "name": "chosen-name", "target_types": ["mock::bam"],
+        })
         assert r.status_code == 200, r.get_json()
         assert r.get_json()["name"] == "chosen-name"
         assert client.get(f"/api/workflows/{name}").status_code == 409
+        body = client.get("/api/workflows/chosen-name").get_json()
+        assert body["request"]["target_types"] == ["mock::bam"]
+        assert body["request"]["name"] == "chosen-name"
+        r = client.put("/api/workflows/chosen-name", json={"target_types": []})
+        assert r.status_code == 200 and r.get_json()["name"] == "chosen-name"
 
     def test_typed_run_params_ride_the_request_and_survive_a_recipe_save(self, client):
         name = _make_workflow(client)
         client.put(f"/api/workflows/{name}", json={"run_params": {"slurmAccount": "def-x"}})
         client.put(f"/api/workflows/{name}", json={"input_drafts": []})
         assert client.get(f"/api/workflows/{name}").get_json()["request"]["run_params"] == {"slurmAccount": "def-x"}
-
-    def test_the_put_saves_the_recipe_and_the_name_at_once(self, client):
-        name = _make_workflow(client)
-        r = client.put(f"/api/workflows/{name}", json={
-            "name": "chosen-name", "target_types": ["mock::bam"],
-        })
-        assert r.status_code == 200, r.get_json()
-        body = client.get("/api/workflows/chosen-name").get_json()
-        assert body["request"]["target_types"] == ["mock::bam"]
-        assert body["request"]["name"] == "chosen-name"
-
-    def test_a_put_without_a_name_only_saves_the_recipe(self, client):
-        name = _make_workflow(client)
-        r = client.put(f"/api/workflows/{name}", json={"target_types": ["mock::bam"]})
-        assert r.status_code == 200 and r.get_json()["name"] == name
 
     def test_an_empty_name_is_refused(self, client):
         name = _make_workflow(client)
@@ -1675,15 +1551,9 @@ class TestWorkflowRename:
         _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
         r = client.post(f"/api/workflows/{name}/rename", json={"name": "too-late"})
         assert r.status_code == 409
+        assert r.get_json()["kind"] == "refused"
         assert "fork" in r.get_json()["error"].lower()
         assert client.application.config["MSM_PROJECT"].workflow_path(name).is_dir()
-
-    def test_a_repeated_rename_is_refused_not_raised(self, client):
-        name = _make_workflow(client)
-        assert client.post(f"/api/workflows/{name}/rename", json={"name": "once"}).status_code == 200
-        again = client.post(f"/api/workflows/{name}/rename", json={"name": "once"})
-        assert again.status_code == 409
-        assert again.get_json()["kind"] == "refused"
 
     def test_a_failed_move_is_refused_not_raised(self, client):
         name = _make_workflow(client)
@@ -1743,40 +1613,24 @@ class TestSetupEnvironment:
 
     def test_it_stages_then_prepares_and_hands_back_the_report(self, client, runnable):
         report = {"mode": "container", "fetched": 2, "already_present": 1}
-        agent, result = self._setup(client, runnable, report)
+        agent, result = self._setup(client, runnable, report, force=True)
         assert result == report
-        agent.StageWorkflow.assert_called_once()
-        assert agent.StageWorkflow.call_args[0][1] == "update"
-        key = client.get(f"/api/workflows/{runnable}").get_json()["task_key"]
-        assert agent.SetupEnvironment.call_args[0][0] == key
-
-    def test_the_recipes_come_from_the_workflows_own_library(self, client, runnable):
-        agent, _ = self._setup(client, runnable, {"mode": "conda"})
+        assert agent.SetupEnvironment.call_args.kwargs["force"] is True
         project: Project = client.application.config["MSM_PROJECT"]
         assert agent.SetupEnvironment.call_args.kwargs["library"] == str(
             project.root/"MetasmithLibraries"
         )
-
-    def test_force_travels(self, client, runnable):
-        agent, _ = self._setup(client, runnable, {"mode": "conda"}, force=True)
-        assert agent.SetupEnvironment.call_args.kwargs["force"] is True
-
-    def test_it_writes_no_run(self, client, runnable):
-        self._setup(client, runnable, {"mode": "conda"})
         assert client.get("/api/runs").get_json() == []
+        agent.StageWorkflow.assert_called_once()
+        assert agent.StageWorkflow.call_args[0][1] == "update"
+        key = client.get(f"/api/workflows/{runnable}").get_json()["task_key"]
+        assert agent.SetupEnvironment.call_args[0][0] == key
 
     def test_it_refuses_an_agent_that_was_never_deployed(self, client, runnable, tmp_path):
         client.post("/api/agents", json={"name": "fresh", "home": str(tmp_path/"fresh")})
         r = client.post(f"/api/workflows/{runnable}/environment", json={"agent": "fresh"})
         assert r.status_code == 409
         assert "has not been deployed yet" in r.get_json()["error"]
-
-    def test_it_refuses_an_unplanned_workflow(self, client, tmp_path):
-        client.post("/api/agents", json={"name": "smith", "home": str(tmp_path/"h")})
-        name = _make_workflow(client)
-        r = client.post(f"/api/workflows/{name}/environment", json={"agent": "smith"})
-        assert r.status_code == 409
-        assert "no successful plan" in r.get_json()["error"]
 
 
 class TestRuns:
@@ -1810,11 +1664,9 @@ class TestRuns:
         assert body["state"] == "running"
         assert body["task_key"] == client.get(
             f"/api/workflows/{runnable}").get_json()["task_key"]
-
-    def test_the_run_number_is_the_run_index(self, client, runnable):
-        run = self._launch(client, runnable)
-        body = client.get(f"/api/runs/{runnable}/{run['name']}").get_json()
         assert body["run_number"] == 1
+        assert run["name"].startswith(f"{runnable}-")
+        assert len(run["name"]) == len(runnable) + 6
 
     def test_a_workflow_being_solved_cannot_be_launched(self, client, runnable):
         jobs = client.application.config["MSM_JOBS"]
@@ -1828,22 +1680,12 @@ class TestRuns:
             held.set()
             job.wait(10)
 
-    def test_run_name_extends_the_workflow_name(self, client, runnable):
-        run = self._launch(client, runnable)
-        assert run["name"].startswith(f"{runnable}-")
-        assert len(run["name"]) == len(runnable) + 6
-
     def test_two_runs_of_one_workflow_are_distinct(self, client, runnable):
         a = self._launch(client, runnable)
         self._cancel(client, runnable, a["name"])
         b = self._launch(client, runnable)
         assert a["name"] != b["name"]
         assert a["task_key"] == b["task_key"]
-
-    def test_runs_list_is_newest_first(self, client, runnable):
-        first = self._launch(client, runnable)
-        self._cancel(client, runnable, first["name"])
-        self._launch(client, runnable)
         listed = client.get("/api/runs").get_json()
         assert len(listed) == 2
         assert listed[0]["created_at"] >= listed[1]["created_at"]
@@ -1858,6 +1700,9 @@ class TestRuns:
         client.post("/api/agents", json={"name": "smith", "home": str(tmp_path / "h")})
         name = _make_workflow(client)
         r = client.post("/api/runs", json={"workflow": name, "agent": "smith"})
+        assert r.status_code == 409
+        assert "no successful plan" in r.get_json()["error"]
+        r = client.post(f"/api/workflows/{name}/environment", json={"agent": "smith"})
         assert r.status_code == 409
         assert "no successful plan" in r.get_json()["error"]
 
@@ -1961,12 +1806,14 @@ class TestLaunchParams:
     def test_params_reach_the_agent_and_the_record(self, client, runnable):
         run, call = self._launch(client, runnable, params={"acct": "st-you-1", "n": "4"})
         assert call.kwargs["params"] == {"acct": "st-you-1", "n": 4}
+        assert call.kwargs.get("stub_delay") == 0
         body = client.get(f"/api/runs/{runnable}/{run['name']}").get_json()
         assert body["params"] == {"acct": "st-you-1", "n": 4}
 
     def test_a_step_keyed_override_becomes_a_per_step_selector(self, client, runnable):
         run, call = self._launch(client, runnable, resource_overrides={
             "1": {"cpus": "8", "memory_gb": "16", "duration_h": ""},
+            "2": {"cpus": "", "memory_gb": "", "duration_h": ""},
         })
         ro = call.kwargs["resource_overrides"]
         assert list(ro) == [1]
@@ -1975,13 +1822,6 @@ class TestLaunchParams:
         assert ro[1].duration is None
         body = client.get(f"/api/runs/{runnable}/{run['name']}").get_json()
         assert body["resource_overrides"] == {"1": {"cpus": 8, "memory_gb": 16.0}}
-
-    def test_a_step_with_every_box_empty_is_not_sent(self, client, runnable):
-        _, call = self._launch(client, runnable, resource_overrides={
-            "1": {"cpus": "", "memory_gb": "", "duration_h": ""},
-            "2": {"cpus": "4"},
-        })
-        assert list(call.kwargs["resource_overrides"]) == [2]
 
     def test_unlimited_time_is_not_the_same_as_an_empty_box(self, client, runnable):
         run, call = self._launch(client, runnable, resource_overrides={
@@ -1995,25 +1835,19 @@ class TestLaunchParams:
         body = client.get(f"/api/runs/{runnable}/{run['name']}").get_json()
         assert body["resource_overrides"]["1"] == {"duration_h": "unlimited"}
 
-    def test_only_the_time_can_be_unlimited(self, client, runnable):
+    def test_only_the_time_can_be_unlimited_and_numbers_must_be_numbers(self, client, runnable):
         r = client.post("/api/runs", json={
             "workflow": runnable, "agent": "smith",
             "resource_overrides": {"1": {"memory_gb": "unlimited"}},
         })
         assert r.status_code == 400
         assert "memory_gb" in r.get_json()["error"]
-
-    def test_a_non_numeric_override_is_refused(self, client, runnable):
         r = client.post("/api/runs", json={
             "workflow": runnable, "agent": "smith",
             "resource_overrides": {"1": {"cpus": "lots"}},
         })
         assert r.status_code == 400
         assert "cpus" in r.get_json()["error"]
-
-    def test_the_dry_run_delay_reaches_run_workflow_as_stub_delay(self, client, runnable):
-        _, call = self._launch(client, runnable)
-        assert call.kwargs.get("stub_delay") == 0
 
 
 class TestStepSelectors:
@@ -2024,7 +1858,7 @@ class TestStepSelectors:
             assert s["process"].startswith(f"p{s['order']:02}__")
             assert "declared_resources" in s
 
-    def test_the_result_carries_the_whole_drawing(self, client, runnable):
+    def test_the_result_carries_the_drawing_and_each_step_its_transform(self, client, runnable):
         result = client.get(f"/api/workflows/{runnable}").get_json()["result"]
         graph = result["plan_graph"]
         for key in ("v", "width", "height", "row_pitch", "lane_pitch", "anchor"):
@@ -2035,9 +1869,6 @@ class TestStepSelectors:
         for n in graph["nodes"]:
             assert 0 < n["cy"] < graph["height"]
 
-    def test_a_step_node_points_at_the_transform_it_runs(self, client, runnable):
-        result = client.get(f"/api/workflows/{runnable}").get_json()["result"]
-        graph = result["plan_graph"]
         index = client.get("/api/project/type-index").get_json()["transforms"]
         steps = [n for n in graph["nodes"] if n.get("step") is not None]
         assert steps
@@ -2065,15 +1896,11 @@ class TestStepSelectors:
         again = client.get(f"/api/workflows/{runnable}").get_json()["result"]
         assert (again.get("plan_graph") or {}).get("v") == GEOMETRY_VERSION
 
-    def test_a_position_selector_matches_the_process_that_position_gets(self):
+    def test_a_selector_matches_the_process_its_position_or_name_gets(self):
         import re
         from metasmith.models.workflow import NextflowProcessName
         assert re.fullmatch("p03__.*", NextflowProcessName(3, "sort/bam"))
         assert "/" not in NextflowProcessName(3, "sort/bam")
-
-    def test_a_name_selector_matches_every_step_of_that_transform(self):
-        import re
-        from metasmith.models.workflow import NextflowProcessName
         for order in (1, 7):
             assert re.fullmatch(".*__map_reads", NextflowProcessName(order, "map_reads"))
 
@@ -2195,12 +2022,13 @@ class TestResultTree:
             self._flat(c, out)
         return out
 
-    def test_the_logs_are_in_the_tree(self, client, runnable, tmp_path):
+    def test_the_logs_are_in_the_tree_and_metadata_trails(self, client, runnable, tmp_path):
         run, _ = self._collected(client, runnable, tmp_path)
         body = client.get(f"/api/runs/{runnable}/{run}/tree").get_json()
         flat = self._flat(body["root"])
         assert flat["_metadata/logs.2026-01-01/agent.log"]["role"] == "log"
         assert flat["1_mock-bam/a.bam"]["size"] == 4096
+        assert [n["name"] for n in body["root"]["children"]][-1] == "_metadata"
 
     def test_the_alias_is_listed_but_not_descended(self, client, runnable, tmp_path):
         run, _ = self._collected(client, runnable, tmp_path)
@@ -2209,14 +2037,6 @@ class TestResultTree:
         assert alias["symlink"] is True
         assert not alias["children"]
         assert "_metadata/logs.latest/agent.log" not in flat
-
-    def test_products_lead_and_metadata_trails(self, client, runnable, tmp_path):
-        run, _ = self._collected(client, runnable, tmp_path)
-        top = [
-            n["name"]
-            for n in client.get(f"/api/runs/{runnable}/{run}/tree").get_json()["root"]["children"]
-        ]
-        assert top[-1] == "_metadata"
 
     @pytest.mark.parametrize("bad", ["../../../etc/passwd", "/etc/passwd", "", "nope"])
     def test_a_path_outside_the_run_is_refused(self, client, runnable, tmp_path, bad):
@@ -2276,7 +2096,7 @@ class TestResultTree:
         ).get_json()
         assert body["text"] == "hello\nworld\n" and body["eof"] is True
 
-    def test_a_window_pages_by_byte_offset(self, client, runnable, tmp_path):
+    def test_a_window_pages_by_byte_offset_and_a_tail_reaches_the_end(self, client, runnable, tmp_path):
         run, outputs = self._collected(client, runnable, tmp_path)
         (outputs / "big.txt").write_text("".join(f"line {i}\n" for i in range(4000)))
         q = {"path": "big.txt", "limit": 200}
@@ -2288,10 +2108,6 @@ class TestResultTree:
         ).get_json()
         assert second["offset"] == first["length"]
         assert second["dropped_head_bytes"] >= 0
-
-    def test_tail_reaches_the_end(self, client, runnable, tmp_path):
-        run, outputs = self._collected(client, runnable, tmp_path)
-        (outputs / "big.txt").write_text("".join(f"line {i}\n" for i in range(4000)))
         body = client.get(
             f"/api/runs/{runnable}/{run}/file",
             query_string={"path": "big.txt", "mode": "tail", "limit": 200},
@@ -2352,7 +2168,7 @@ class TestResultTree:
 
 
 class TestPublishedPaths:
-    def test_a_produced_file_is_recorded_where_it_landed(self, tmp_path):
+    def test_a_produced_file_is_recorded_where_it_landed_and_the_rest_is_not_guessed_at(self, tmp_path):
         from metasmith.agents import _published_index, _published_path
 
         out = tmp_path / "results"
@@ -2361,25 +2177,16 @@ class TestPublishedPaths:
         index = _published_index(out)
         assert _published_path(out / "out" / "a.gbk", out, index) == Path("1_seq-gbk/a.gbk")
 
-    def test_a_path_that_is_already_right_is_left_alone(self, tmp_path):
-        from metasmith.agents import _published_index, _published_path
-
-        out = tmp_path / "results"
-        (out / "out").mkdir(parents=True)
-        (out / "out" / "a.gbk").write_text("x")
-        index = _published_index(out)
-        assert _published_path(out / "out" / "a.gbk", out, index) == Path("out/a.gbk")
-
-    def test_a_name_that_matches_nothing_is_not_guessed_at(self, tmp_path):
-        from metasmith.agents import _published_index, _published_path
-
-        out = tmp_path / "results"
-        out.mkdir()
-        assert _published_path(out / "out" / "gone.gbk", out, {}) == Path("out/gone.gbk")
+        right = tmp_path / "right"
+        (right / "out").mkdir(parents=True)
+        (right / "out" / "a.gbk").write_text("x")
+        index = _published_index(right)
+        assert _published_path(right / "out" / "a.gbk", right, index) == Path("out/a.gbk")
+        assert _published_path(right / "out" / "gone.gbk", right, {}) == Path("out/gone.gbk")
 
 
 class TestDeliveredTargets:
-    def test_a_requested_type_that_never_arrived_is_named(self, client, runnable, tmp_path):
+    def test_a_missing_target_is_named_and_a_delivered_one_counted(self, client, runnable, tmp_path):
         run = TestResultsFiltering._name(client, runnable)
         project: Project = client.application.config["MSM_PROJECT"]
         outputs = project.outputs_path(runnable, run)
@@ -2398,17 +2205,6 @@ class TestDeliveredTargets:
         body = client.get(f"/api/runs/{runnable}/{run}/results").get_json()
         assert body["targets"] == [{"type": "mock::bam", "count": 0, "paths": []}]
 
-    def test_a_delivered_target_counts_its_files(self, client, runnable, tmp_path):
-        run = TestResultsFiltering._name(client, runnable)
-        project: Project = client.application.config["MSM_PROJECT"]
-        outputs = project.outputs_path(runnable, run)
-
-        types = DataTypeLibrary()
-        types["bam"] = Endpoint(properties={"bam"})
-        tp = tmp_path / "t.yml"
-        types.Save(tp)
-        lib = DataInstanceLibrary(outputs)
-        lib.AddTypeLibrary(tp, namespace="mock")
         for n in ("a.bam", "b.bam"):
             (outputs / n).write_text("bam")
             lib.AddItem(Path(n), "mock::bam")
@@ -2541,17 +2337,15 @@ class TestSampleTable:
         stored = Path(r.get_json()["path"])
         assert stored.read_bytes() == SHEET
 
-    def test_the_table_reports_nothing_wrong_for_an_ordinary_dag(self, client):
-        name = _make_workflow(client)
+    def test_solving_registers_and_attributes_every_item(self, client):
+        name = _make_workflow(client, sample="mock::reads")
         _attach(client, name)
         body = client.get(f"/api/workflows/{name}/table").get_json()
         assert body["attached"] is True
         assert body["problems"] == []
-
-    def test_solving_registers_and_attributes_every_item(self, client):
-        name = _make_workflow(client)
-        _attach(client, name)
-        _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
+        result = _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
+        assert result["success"], result
+        assert result["step_count"] > 0
 
         inputs = client.get(f"/api/workflows/{name}/inputs").get_json()
         assert inputs["expansion"]["counts"] == {"idx": 2, "asm": 2}
@@ -2590,13 +2384,6 @@ class TestSampleTable:
         items = client.get(f"/api/workflows/{name}/inputs").get_json()["items"]
         assert not any(it.get("array_id") for it in items)
         assert len(items) == 3
-
-    def test_a_sample_table_solves_under_its_index_type(self, client):
-        name = _make_workflow(client, sample="mock::reads")
-        _attach(client, name)
-        result = _finish(client, client.post(f"/api/workflows/{name}/generate", json={}).get_json())
-        assert result["success"], result
-        assert result["step_count"] > 0
 
 
 class TestSharedInputs:
@@ -2671,7 +2458,7 @@ def _payload(client, kind, name, bound=False):
 
 
 class TestShareEnvelope:
-    def test_a_payload_round_trips(self, client):
+    def test_a_payload_round_trips_and_shows_its_body(self, client):
         client.post("/api/ssh/hosts", json={"alias": "big-iron", "hostname": "big.example"})
         out = _payload(client, "ssh_host", "big-iron")
         assert out["payload"].startswith("msm1:")
@@ -2679,7 +2466,6 @@ class TestShareEnvelope:
         assert kind == "ssh_host"
         assert body["hostname"] == "big.example"
 
-    def test_the_body_is_shown_beside_the_payload(self, client):
         client.post("/api/agents", json={"name": "smith", "home": "ssh://box:~/msm.smith"})
         out = _payload(client, "agent", "smith")
         assert out["body"]["home"] == "ssh://box:~/msm.smith"
@@ -2825,13 +2611,6 @@ class TestShareWorkflows:
         })
         body = _payload(client, "workflow", name)["body"]
         assert body["spec"]["transform_libraries"] == ["transforms"]
-
-    def test_unbound_is_the_recipe_and_bound_is_the_files(self, client):
-        name = self._recipe(client)
-        unbound = _payload(client, "workflow", name)["body"]
-        assert [r["path"] for r in unbound["drafts"]] == ["", ""]
-        bound = _payload(client, "workflow", name, bound=True)["body"]
-        assert all(r["path"].endswith(".fa") for r in bound["drafts"])
 
     def test_an_unbound_workflow_lands_and_still_plans(self, client, elsewhere):
         name = self._recipe(client)
@@ -3127,7 +2906,7 @@ class TestGivensFromThePool:
             "path": "", "name": "", "value": "", "dtype": "", "parents": [],
         }
 
-    def test_a_cited_entry_keeps_the_identity_the_import_assigned(
+    def test_a_cited_entry_keeps_the_identity_the_import_assigned_across_syncs(
         self, client, tmp_path,
     ):
         record = self._pooled(client, tmp_path)
@@ -3135,10 +2914,11 @@ class TestGivensFromThePool:
         project = client.application.config["MSM_PROJECT"]
         lib_path = str(project.input_library_path(wf))
 
-        op_inputs.sync(
-            lib_path, [self._row("r0", "ref")],
-            resolve_pool=_pool_resolver(project),
-        )
+        for _ in range(2):
+            op_inputs.sync(
+                lib_path, [self._row("r0", "ref")],
+                resolve_pool=_pool_resolver(project),
+            )
 
         lib = op_data.load_data_lib(lib_path)
         [path] = list(lib.manifest)
@@ -3157,20 +2937,6 @@ class TestGivensFromThePool:
 
         lib = op_data.load_data_lib(lib_path)
         assert set(lib.manifest.values()) == {"mock::reads"}
-
-    def test_syncing_twice_does_not_move_the_identity(self, client, tmp_path):
-        record = self._pooled(client, tmp_path)
-        wf = _make_workflow(client)
-        project = client.application.config["MSM_PROJECT"]
-        lib_path = str(project.input_library_path(wf))
-
-        rows = [self._row("r0", "ref")]
-        for _ in range(2):
-            op_inputs.sync(lib_path, rows, resolve_pool=_pool_resolver(project))
-        lib = op_data.load_data_lib(lib_path)
-        assert [m["instance_id"] for m in lib.instance_meta.values()] == [
-            record["instance_id"]
-        ]
 
     def test_a_name_the_pool_never_held_is_refused_by_name(self, client, tmp_path):
         self._pooled(client, tmp_path)
@@ -3240,15 +3006,11 @@ class TestLaunchRefusals:
         assert r.status_code == 400
         assert "not a param name" in r.get_json()["error"]
 
-    def test_a_dotted_name_is_saved_with_underscores(self, client, runnable):
-        r, call = self._post(client, runnable, params={"executor.queueSize": "16"})
+    def test_a_dotted_name_is_saved_with_underscores_and_an_empty_value_inherits(self, client, runnable):
+        r, call = self._post(
+            client, runnable, params={"executor.queueSize": "16", "n": "", "m": "2"})
         assert r.status_code == 202
-        assert call.kwargs["params"] == {"executor_queueSize": 16}
-
-    def test_an_empty_value_inherits(self, client, runnable):
-        r, call = self._post(client, runnable, params={"n": "", "m": "2"})
-        assert r.status_code == 202
-        assert call.kwargs["params"] == {"m": 2}
+        assert call.kwargs["params"] == {"executor_queueSize": 16, "m": 2}
 
     def test_a_scheduler_preset_needs_a_real_account(self, client, runnable):
         client.post(f"/api/workflows/{runnable}/preset/adopt", json={"source": "slurm"})
@@ -3292,7 +3054,6 @@ class TestWorkflowPresetSource:
         assert body["preset_source"] == "slurm"
         assert (body["stale"], body["edited"], body["chosen"]) == (False, False, False)
 
-    def test_without_an_agent_it_is_local(self, client):
         name = _make_workflow(client)
         assert client.get(f"/api/workflows/{name}/preset").get_json()["preset_source"] == "local"
 

@@ -38,14 +38,11 @@ def _nominal(geo: dict, margin: float = 1.5 * 13.0) -> dict[str, float]:
 
 
 def test_an_edge_is_a_path_and_nothing_else(geo):
+    assert geo["v"] == GEOMETRY_VERSION
     assert "lane_x" not in geo and "margin" not in geo
     for e in geo["edges"]:
         assert set(e) <= {"from", "to", "back", "d", "hue"}
         assert e["back"] or e["d"]
-
-
-def test_the_payload_says_which_shape_it_is(geo):
-    assert geo["v"] == GEOMETRY_VERSION
 
 
 FORK = [{"id": f"#{i}", "kind": "data"} for i in "abcd"]

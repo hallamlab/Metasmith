@@ -46,9 +46,9 @@ solver internals:
   density, duplicate transforms, product groups and multiple given groups.
   These dials exist because nobody has a list of the solver's edge cases; the
   generator covers the space they live in instead.
-- **`forward_closure_solvable` / `exhaustive_solvable`** — oracles for "should
-  this have been solvable at all". The second answers `None` at its cap rather
-  than guessing, and a `None` must never be read as a `False`.
+- **`exhaustive_solvable`** — the oracle for "should this have been solvable at
+  all". It answers `None` at its cap rather than guessing, and a `None` must
+  never be read as a `False`.
 
 ## Traps
 

@@ -106,19 +106,6 @@ def test_discover_finds_nothing_in_a_repository_without_templates(tmp_path: Path
 
 
 @pytest.mark.slow
-def test_every_shipped_template_still_solves(metasmith_libraries_root: Path):
-    templates = Template.Discover(metasmith_libraries_root)
-    if not templates:
-        pytest.skip(f"no templates in {metasmith_libraries_root}")
-    for template in templates:
-        task = template.Plan()
-        assert task.ok, (
-            f"[{template.name}] dropped {sorted(task.plan.dropped_targets)}"
-        )
-        assert template.description, f"[{template.name}] has no description to show"
-
-
-@pytest.mark.slow
 def test_every_shipped_template_still_solves_once_the_gui_owns_it(
     metasmith_libraries_root: Path, tmp_path: Path,
 ):
@@ -131,6 +118,7 @@ def test_every_shipped_template_still_solves_once_the_gui_owns_it(
         pytest.skip(f"no templates in {metasmith_libraries_root}")
     types = sorted(str(p) for p in (metasmith_libraries_root / "data_types").glob("*.yml"))
     for template in templates:
+        assert template.description, f"[{template.name}] has no description to show"
         lib_path = str(tmp_path / template.name / "input.xgdb")
         op_data.materialize_template(
             template.input_library, lib_path, type_library_paths=types,

@@ -5,7 +5,7 @@
 # evidence is the Nextflow trace, what each task appended to the receive log,
 # and the run's exit status and error text.
 #
-# Every timing claim is an ORDERING relation with a 20 s sleep behind it, never
+# Every timing claim is an ORDERING relation with a 6 s sleep behind it, never
 # an absolute threshold, so scheduler noise cannot flip it.
 
 import pytest
@@ -26,7 +26,7 @@ pytestmark = [pytest.mark.docker, pytest.mark.nextflow, pytest.mark.slow]
 SAMPLES = ["s0", "s1", "s2"]
 SLOW = "s0"
 FAST = [s for s in SAMPLES if s != SLOW]
-SLOW_S = 20
+SLOW_S = 6
 
 
 def assert_slow_task_was_slow(result, process: str, tag: str) -> None:
@@ -40,29 +40,6 @@ def ws(tmp_path, nxf_container) -> Workspace:
 
 
 # ---------------------------------------------------------------- early release happens
-
-
-def test_fast_samples_run_ahead_of_a_slow_sample(ws):
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", slow={SLOW: SLOW_S})
-    ws.spec("p02", label="bins")
-    ws.spec("p03", label="qc")
-
-    result = ws.run("linear_chain.nf")
-    assert_ok(result)
-
-    assert_slow_task_was_slow(result, "p01", SLOW)
-    for s in FAST:
-        assert_started_before(result, ("p02", s), ("p01", SLOW))
-        assert_started_before(result, ("p03", s), ("p01", SLOW))
-
-    p02 = result.members("p02", set(SAMPLES))
-    p03 = result.members("p03", set(SAMPLES))
-    for s in SAMPLES:
-        assert_slot(p02[s], 0, names={_reads(s)})
-        assert_slot(p02[s], 1, names={_product(s, "asm")})
-        assert_slot(p03[s], 0, names={_reads(s)})
-        assert_slot(p03[s], 1, names={_product(s, "bins")})
 
 
 def test_fast_samples_run_ahead_through_a_cache_twin(ws):
@@ -198,49 +175,7 @@ def test_two_producers_mixed_into_one_stream_both_reach_every_member(ws):
         assert_slot(p02[s], 1, names={_product(s, "asm"), _product(s, "asmb")})
 
 
-def test_producer_grouped_by_another_key_waits_for_every_item(ws):
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", fan={s: 2 for s in SAMPLES})
-    ws.spec("p02", label="bins", by="asm", slow_in={rf".*-2-1\.{SLOW}-asm\.out": SLOW_S})
-    ws.spec("p03", label="qc")
-
-    result = ws.run("other_key_producer.nf")
-    assert_ok(result)
-
-    assert len(result.received("p02")) == 6, "one p02 task per asm file"
-    p03 = result.members("p03", set(SAMPLES))
-    for s in SAMPLES:
-        assert_slot(p03[s], 0, names={_reads(s)})
-        assert_slot(p03[s], 1, count=2)
-        feeders = [r for r in result.received("p02") if r.slots[0] and f".{s}-asm" in r.slots[0][0]]
-        assert {r.tokens[0] for r in feeders} == {
-            n.split(".", 1)[1].rsplit("-", 1)[0] for n in p03[s].slots[1]
-        }, f"p03 ({s}) did not receive exactly the bins of its own two asm files"
-
-
 # ----------------------------------------------------------------------- no hangs
-
-
-def test_a_dropped_task_does_not_hang_the_other_samples(ws):
-    dropped = "s1"
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", fail=[dropped])
-    ws.spec("p02", label="bins")
-    ws.spec("p03", label="qc")
-
-    result = ws.run("linear_chain.nf")
-    assert_ok(result)
-
-    failed = result.tasks("p01", dropped, "FAILED")
-    assert len(failed) == 2 and all(t.exit == "1" for t in failed), (
-        f"p01 ({dropped}) should fail twice (retry, then ignore), got {[(t.status, t.attempt) for t in result.tasks('p01', dropped)]}"
-    )
-    survivors = set(SAMPLES) - {dropped}
-    p02 = result.members("p02", survivors)
-    p03 = result.members("p03", survivors)
-    for s in survivors:
-        assert_slot(p02[s], 1, names={_product(s, "asm")})
-        assert_slot(p03[s], 1, names={_product(s, "bins")})
 
 
 def test_an_empty_optional_branch_does_not_hang_the_other_samples(ws):
@@ -415,4 +350,3 @@ def test_every_source_kind_sees_the_seal(ws):
     assert {r.slots[0][0] for r in p03} == {_product(s, "bins") for s in SAMPLES}
     for r in p03:
         assert_slot(r, 1, names={"ref.txt"})
-

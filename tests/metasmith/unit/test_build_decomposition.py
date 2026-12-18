@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from metasmith.models.build_libraries import (
@@ -29,12 +27,7 @@ def type_dir(tmp_path):
 
 
 class TestLoadTypeLibraries:
-    def test_loads_good_skips_disabled(self, type_dir):
-        types = LoadTypeLibraries([type_dir])
-        assert "good" in types
-        assert "_disabled" not in types
-
-    def test_skips_dotfiles(self, type_dir):
+    def test_loads_good_skips_disabled_and_dotfiles(self, type_dir):
         (type_dir / ".hidden.yml").touch()
         types = LoadTypeLibraries([type_dir])
         assert "good" in types and len(types) == 1

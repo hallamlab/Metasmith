@@ -63,37 +63,6 @@ def iter_jsonl(path: Path) -> Iterable[dict]:
                 yield obj
 
 
-def parse_opencode_stream(path: Path) -> StreamSummary:
-    tokens_in = 0
-    tokens_out = 0
-    final_text = ""
-    raw = 0
-    for ev in iter_jsonl(path):
-        raw += 1
-        if "input_tokens" in ev or "output_tokens" in ev:
-            tokens_in += int(ev.get("input_tokens") or 0)
-            tokens_out += int(ev.get("output_tokens") or 0)
-        usage = ev.get("usage")
-        if isinstance(usage, dict):
-            tokens_in += int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
-            tokens_out += int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
-        role = ev.get("role") or (ev.get("message") or {}).get("role")
-        if role == "assistant":
-            content = ev.get("content") or ev.get("text")
-            if isinstance(content, str) and content:
-                final_text = content
-            elif isinstance(content, list):
-                parts = [c.get("text", "") for c in content if isinstance(c, dict)]
-                joined = "".join(parts)
-                if joined:
-                    final_text = joined
-        if ev.get("event") == "message.assistant":
-            text = ev.get("text")
-            if isinstance(text, str) and text:
-                final_text = text
-    return StreamSummary(tokens_in, tokens_out, final_text, raw)
-
-
 def _claude_usage(ev: dict) -> dict | None:
     u = ev.get("usage")
     if isinstance(u, dict):

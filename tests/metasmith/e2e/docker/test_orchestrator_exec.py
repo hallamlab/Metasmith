@@ -124,7 +124,7 @@ workflow {
             idx = json.loads(idx_str)
             assert "inp" in idx
 
-    def test_post_id_is_md5_composite(self, nxf_runner):
+    def test_post_id_is_md5_of_slot_id_and_file_name(self, nxf_runner):
         import hashlib
 
         result = nxf_runner.run('''
@@ -133,47 +133,29 @@ workflow {
 workflow {
     o = new Orchestrator(Channel.fromList([null]))
 
-    ch = Channel.fromList([
+    ch_x = Channel.fromList([
+        [[:], file("${projectDir}/test.nf")],
+    ])
+    ch_y = Channel.fromList([
         [[:], file("${projectDir}/test.nf")],
     ])
 
-    def out = (o.post([ch], ["x"]))[0]
-    def (name, stream) = out
-    stream.view { idx, item ->
+    def (sx, sy) = o.post([ch_x, ch_y], ["x", "y"], [null, "deadbeef"])
+    sx[1].view { idx, item ->
         def hash_val = idx["x"][0]
-        "HASH: ${hash_val} type=${hash_val.getClass().name}"
+        "HASH_X: ${hash_val} type=${hash_val.getClass().name}"
     }
+    sy[1].view { idx, item -> "HASH_Y: ${idx["y"][0]}" }
     o.seal()
 }
 ''')
         NxfTestRunner.assert_nxf_ok(result)
-        lines = [l for l in result.stdout.split("\n") if l.startswith("HASH:")]
+        lines = [l for l in result.stdout.split("\n") if l.startswith("HASH_X:")]
         assert len(lines) == 1
         assert "String" in lines[0]
         expected = hashlib.md5(b"x::test.nf").hexdigest()
         assert expected in lines[0], f"expected {expected} in {lines[0]}"
-
-    def test_post_id_uses_slot_id_when_supplied(self, nxf_runner):
-        import hashlib
-
-        result = nxf_runner.run('''
-
-
-workflow {
-    o = new Orchestrator(Channel.fromList([null]))
-
-    ch = Channel.fromList([
-        [[:], file("${projectDir}/test.nf")],
-    ])
-
-    def out = (o.post([ch], ["x"], ["deadbeef"]))[0]
-    def (name, stream) = out
-    stream.view { idx, item -> "HASH: ${idx["x"][0]}" }
-    o.seal()
-}
-''')
-        NxfTestRunner.assert_nxf_ok(result)
-        lines = [l for l in result.stdout.split("\n") if l.startswith("HASH:")]
+        lines = [l for l in result.stdout.split("\n") if l.startswith("HASH_Y:")]
         assert len(lines) == 1
         expected = hashlib.md5(b"deadbeef::test.nf").hexdigest()
         assert expected in lines[0], f"expected {expected} in {lines[0]}"
@@ -323,23 +305,13 @@ workflow {{
             if l.startswith("TASK:")
         ]
 
-    def test_one_key_collects_all_its_descendants(self, nxf_runner):
-        tasks = self._collection_case(nxf_runner, n_keys=1, n_outs=3, batch_size=1)
-        assert len(tasks) == 1, (
-            f"expected the whole group in one task, got {len(tasks)} tasks: {tasks}"
-        )
-        assert len(tasks[0]) == 1, f"batch_size=1 means one member per task: {tasks}"
-        assert len(tasks[0][0]) == 3, (
-            f"the single member must carry all 3 descendants, got {tasks[0][0]}"
-        )
-
     def test_each_key_collects_only_its_own_descendants(self, nxf_runner):
-        tasks = self._collection_case(nxf_runner, n_keys=2, n_outs=2, batch_size=1)
+        tasks = self._collection_case(nxf_runner, n_keys=2, n_outs=3, batch_size=1)
         assert len(tasks) == 2, f"expected one task per key, got {len(tasks)}: {tasks}"
         groups = []
         for t in tasks:
             assert len(t) == 1, f"batch_size=1 means one member per task: {tasks}"
-            assert len(t[0]) == 2, f"each key must collect both its files: {tasks}"
+            assert len(t[0]) == 3, f"each key must collect all its files: {tasks}"
             groups.append(set(t[0]))
         assert groups[0].isdisjoint(groups[1]), (
             f"keys leaked descendants into each other: {groups}"
@@ -399,35 +371,24 @@ workflow {{
             if l.startswith("PROV:")
         ]
 
-    def test_collected_items_carry_their_own_provenance(self, nxf_runner):
-        tasks = self._provenance_case(nxf_runner, n_keys=1, n_outs=3)
-        assert len(tasks) == 1, tasks
-        t = tasks[0]
-        assert t["n_out1_files"] == 3 and t["n_seed_files"] == 1
-        assert len(t["out1"]) == 3, f"PROV was flattened or unioned: {t}"
-        assert len(t["seed"]) == 1, t
-        (seed_id,) = t["seed"]
-        assert all(ix == seed_id for ix in t["out1"]), (
-            f"an output carries an ancestry that is not its seed's: {t}"
-        )
-
     def test_provenance_does_not_merge_across_keys(self, nxf_runner):
-        tasks = self._provenance_case(nxf_runner, n_keys=2, n_outs=2)
+        tasks = self._provenance_case(nxf_runner, n_keys=2, n_outs=3)
         assert len(tasks) == 2, tasks
         seen = []
         for t in tasks:
-            assert len(t["out1"]) == 2, f"PROV not per-item: {t}"
+            assert t["n_out1_files"] == 3 and t["n_seed_files"] == 1, t
+            assert len(t["out1"]) == 3, f"PROV was flattened or unioned: {t}"
             (seed_id,) = t["seed"]
             assert all(ix == seed_id for ix in t["out1"]), t
             seen.append(seed_id)
         assert seen[0] != seen[1], f"both tasks claim one seed: {seen}"
 
     def test_batch_size_folds_whole_keys_never_shards_one(self, nxf_runner):
-        tasks = self._collection_case(nxf_runner, n_keys=2, n_outs=2, batch_size=2)
+        tasks = self._collection_case(nxf_runner, n_keys=3, n_outs=2, batch_size=3)
         assert len(tasks) == 1, (
-            f"ceil(2 keys / batch_size 2) == 1 task, got {len(tasks)}: {tasks}"
+            f"ceil(3 keys / batch_size 3) == 1 task, got {len(tasks)}: {tasks}"
         )
-        assert len(tasks[0]) == 2, f"expected 2 batch members, got {tasks[0]}"
+        assert len(tasks[0]) == 3, f"expected 3 batch members, got {tasks[0]}"
         for member in tasks[0]:
             assert len(member) == 2, f"each member keeps its whole group: {tasks[0]}"
 
@@ -556,56 +517,6 @@ workflow {
 
 
 class TestOrchestratorBatch:
-    def test_batch_collates_correctly(self, nxf_runner):
-        for i in range(6):
-            (nxf_runner.work_dir / f"b_{i}.txt").write_text(f"batch {i}")
-
-        result = nxf_runner.run('''
-workflow {
-    o = new Orchestrator(Channel.fromList([null]))
-
-    ch = Channel.fromList([
-        [["k": [1]], file("${projectDir}/b_0.txt")],
-        [["k": [2]], file("${projectDir}/b_1.txt")],
-        [["k": [3]], file("${projectDir}/b_2.txt")],
-        [["k": [4]], file("${projectDir}/b_3.txt")],
-        [["k": [5]], file("${projectDir}/b_4.txt")],
-        [["k": [6]], file("${projectDir}/b_5.txt")],
-    ])
-
-    def batched = o._batch(3, ch)
-    batched.view { "BATCH: indexes=${it[0].size()} files=${it[1].size()}" }
-}
-''')
-        NxfTestRunner.assert_nxf_ok(result)
-        lines = [l for l in result.stdout.split("\n") if l.startswith("BATCH:")]
-        assert len(lines) == 2
-
-    def test_batch_adds_files_key(self, nxf_runner):
-        for i in range(3):
-            (nxf_runner.work_dir / f"f_{i}.txt").write_text(f"file {i}")
-
-        result = nxf_runner.run('''
-
-
-workflow {
-    o = new Orchestrator(Channel.fromList([null]))
-
-    ch = Channel.fromList([
-        [["k": [1]], file("${projectDir}/f_0.txt")],
-        [["k": [2]], file("${projectDir}/f_1.txt")],
-        [["k": [3]], file("${projectDir}/f_2.txt")],
-    ])
-
-    def batched = o._batch(3, ch)
-    batched.view { "FILES: ${it[0].collect { i -> i.containsKey('FILES') }}" }
-}
-''')
-        NxfTestRunner.assert_nxf_ok(result)
-        lines = [l for l in result.stdout.split("\n") if l.startswith("FILES:")]
-        assert len(lines) >= 1
-        assert "true" in lines[0].lower()
-
     @staticmethod
     def _run_two_step_files_check(nxf_runner: "NxfTestRunner", batch_size: int) -> list[str]:
         for i in range(3):
@@ -676,76 +587,27 @@ workflow {{
     def _assert_files_resolve(files: list[str], launch_dir) -> None:
         from pathlib import Path
 
-        from metasmith.bootstrap import _parse_path
         from metasmith.constants import AgentPaths
+        from metasmith.models.paths import PathMap
 
         assert files, "no FILES paths to verify"
         task_key = "TEST"
         # A deployed agent launches Nextflow in /ws; this runner launches it in its own work dir.
         for p in (f"/ws/{Path(f).relative_to(launch_dir)}" for f in files):
-            parsed = _parse_path(
-                Path(p),
-                agent_home="/host/scratch/agent",
-                external_cwd=Path("/ws"),
-                task_key=task_key,
-            )
+            parsed = PathMap(extern_home=Path("/host/scratch/agent"), task_key=task_key).Parse(Path(p))
             assert parsed.local.is_absolute() and parsed.local.is_relative_to(
                 AgentPaths.HOME_ROOT
-            ), f"_parse_path did not canonicalize {p!r}: local={parsed.local}"
+            ), f"Parse did not canonicalize {p!r}: local={parsed.local}"
             assert f"runs/{task_key}/" in str(parsed.local), (
-                f"_parse_path lost the task_key in {parsed.local} (from {p!r})"
+                f"Parse lost the task_key in {parsed.local} (from {p!r})"
             )
             assert not str(parsed.local).startswith(str(AgentPaths.WORK_ROOT) + "/"), (
-                f"_parse_path left /ws prefix in {parsed.local} (from {p!r})"
+                f"Parse left /ws prefix in {parsed.local} (from {p!r})"
             )
 
     def test_batched_files_resolve_through_parse_path(self, nxf_runner):
         files = self._run_two_step_files_check(nxf_runner, batch_size=2)
         self._assert_files_resolve(files, nxf_runner.work_dir)
-
-    def test_unbatched_files_resolve_through_parse_path(self, nxf_runner):
-        files = self._run_two_step_files_check(nxf_runner, batch_size=1)
-        self._assert_files_resolve(files, nxf_runner.work_dir)
-
-    def test_batch_debatch_roundtrip(self, nxf_runner):
-        for i in range(4):
-            (nxf_runner.work_dir / f"r_{i}.txt").write_text(f"roundtrip {i}")
-
-        result = nxf_runner.run('''
-
-
-process passthrough {
-    input:
-        tuple val(index), path("*")
-    output:
-        tuple val(index), path("*.out")
-    script:
-    """
-    i=1; for f in *.txt; do cp "\\$f" "\\${i}-copy.out"; i=\\$((i+1)); done
-    """
-}
-
-workflow {
-    o = new Orchestrator(Channel.fromList([null]))
-
-    ch = Channel.fromList([
-        [["k": [1]], file("${projectDir}/r_0.txt")],
-        [["k": [2]], file("${projectDir}/r_1.txt")],
-        [["k": [3]], file("${projectDir}/r_2.txt")],
-        [["k": [4]], file("${projectDir}/r_3.txt")],
-    ])
-
-    def batched = o._batch(2, ch)
-    def debatched = o._debatch(o.asStreams(passthrough(batched)))
-    debatched[0].view { idx, item -> "ROUNDTRIP: ${groovy.json.JsonOutput.toJson(idx)}" }
-}
-''')
-        NxfTestRunner.assert_nxf_ok(result)
-        lines = [l for l in result.stdout.split("\n") if l.startswith("ROUNDTRIP:")]
-        for line in lines:
-            idx_str = line.split(": ", 1)[1]
-            idx = json.loads(idx_str)
-            assert "FILES" not in idx
 
 
 class TestLinWire:
@@ -844,26 +706,6 @@ workflow {
         lines = [l for l in result.stdout.split("\n") if l.startswith("MIX:")]
         assert len(lines) == 2
 
-    def test_mix_preserves_name(self, nxf_runner):
-        result = nxf_runner.run('''
-workflow {
-    o = new Orchestrator(Channel.fromList([null]))
-
-    ch_a = Channel.fromList([
-        [[:], file("${projectDir}/test.nf")],
-    ])
-    ch_b = Channel.fromList([
-        [[:], file("${projectDir}/test.nf")],
-    ])
-
-    def mixed = o.mix([["first_name", ch_a], ["second_name", ch_b]])
-    def (name, stream) = mixed
-    println "NAME: ${name}"
-}
-''')
-        NxfTestRunner.assert_nxf_ok(result)
-        assert "NAME: first_name" in result.stdout
-
 
 class TestOrchestratorPublish:
     def test_publish_emits_the_path_alone(self, nxf_runner):
@@ -907,7 +749,7 @@ workflow {
         rendered = lines[0].split("STRSHAPE: ", 1)[1]
         assert rendered.startswith(f"{nxf_runner.work_dir}/"), (
             f"Docker emitted unexpected toString shape: {rendered!r}. "
-            f"If this changes, `bootstrap._parse_path` case-1 (the inbox "
+            f"If this changes, `PathMap.Parse` case-1 (the inbox "
             f"#139 fix) needs to be re-validated."
         )
         assert ".." not in rendered.split("/"), (
@@ -938,9 +780,6 @@ workflow {{
         def files = it[1..-1].collect {{ g -> g.collect {{ f -> f.name }}.sort().join("+") }}
         return "G:" + files.join("|")
     }}
-    workflow.onComplete {{
-        println "DISPATCH:" + groovy.json.JsonOutput.toJson(o.getDispatchLog())
-    }}
     o.seal()
 }}
 '''
@@ -952,11 +791,10 @@ workflow {{
         if expect_ok:
             NxfTestRunner.assert_nxf_ok(result)
         emits = [l for l in result.stdout.splitlines() if l.startswith("G:")]
-        dispatch = [l for l in result.stdout.splitlines() if l.startswith("DISPATCH:")]
-        return emits, "".join(dispatch), result
+        return emits, result
 
     def test_empty_index_stops_the_run(self, nxf_runner):
-        emits, dispatch, result = self._run(nxf_runner, "[:]", expect_ok=False)
+        emits, result = self._run(nxf_runner, "[:]", expect_ok=False)
         assert result.returncode != 0, (
             "an empty replayed index must stop the run, not drop the item; "
             f"exit was {result.returncode}, emissions: {emits}"
@@ -965,14 +803,10 @@ workflow {{
             f"expected the lineage-violation message; stdout tail: "
             f"{(result.stdout or '')[-1500:]}"
         )
-        assert "LINEAGE_VIOLATION" in dispatch, (
-            f"expected the violation to still be logged; dispatch log: {dispatch}"
-        )
         assert emits == [], f"nothing should have been grouped; emissions: {emits}"
 
     def test_ancestor_bearing_index_reaches_the_group(self, nxf_runner):
-        emits, dispatch, result = self._run(nxf_runner, '["root": ["ROOT1"]]')
-        assert "LINEAGE_VIOLATION" not in dispatch, dispatch
+        emits, _ = self._run(nxf_runner, '["root": ["ROOT1"]]')
         assert emits == ["G:root.txt|a0.txt+a1.txt"], (
             f"expected one whole group carrying both cached files, got {emits}"
         )

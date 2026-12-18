@@ -11,7 +11,7 @@ from ..models.paths import DEFERRED, is_deferred
 from ..models.remote import HttpSource, Logistics, Source
 from . import data as op_data
 from . import samples as op_samples
-from ._common import load_data_lib
+from ._common import edits_library, load_data_lib
 from .rows import column_of, entries, render_value, scalar  # noqa: F401  (re-exported)
 
 
@@ -325,6 +325,7 @@ def _array_plan(
     return plan, generated, minted
 
 
+@edits_library
 def sync(
     library_path: str,
     rows: list[dict],

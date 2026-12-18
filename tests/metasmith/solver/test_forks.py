@@ -54,23 +54,17 @@ def _fork_step(sol, fork):
 
 
 @needs_engine
-@pytest.mark.parametrize("group,via", [(0, "B"), (1, "C")])
-def test_a_fork_step_carries_the_group_its_solve_is_for(group, via):
+@pytest.mark.parametrize("asked,group,via", [(0, 0, "B"), (1, 1, "C"), (None, 0, "B")])
+def test_a_fork_step_carries_the_group_its_solve_is_for(asked, group, via):
     given, transforms, target = _overlapping_fork()
     fork = transforms[0]
-    sol = solve_by_mcts(given, transforms, target, fork_groups=[(fork, group)])
+    kw = {} if asked is None else {"fork_groups": [(fork, asked)]}
+    sol = solve_by_mcts(given, transforms, target, **kw)
     assert sol.complete
     step = _fork_step(sol, fork)
     assert step.group == group
     assert len(step.produced) == 1
     assert {next(iter(d.properties)) for d in step.produced[0]} == {"A", via}
-
-
-@needs_engine
-def test_a_fork_with_no_choice_takes_its_first_group():
-    given, transforms, target = _overlapping_fork()
-    sol = solve_by_mcts(given, transforms, target)
-    assert _fork_step(sol, transforms[0]).group == 0
 
 
 @needs_engine

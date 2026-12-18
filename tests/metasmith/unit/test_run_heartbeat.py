@@ -9,37 +9,7 @@ that hides everything else in the log.
 
 from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
-
-from metasmith.agents.runner import (
-    HEARTBEAT_GAPS_S, _heartbeat_line, _running_tasks, heartbeat_marks,
-)
-
-
-HOUR = 60 * 60
-
-
-def test_a_run_that_is_talking_never_beats():
-    assert heartbeat_marks(0) == []
-    assert heartbeat_marks(HEARTBEAT_GAPS_S[0] - 1) == []
-
-
-def test_the_first_word_comes_after_five_minutes():
-    assert heartbeat_marks(HEARTBEAT_GAPS_S[0]) == [HEARTBEAT_GAPS_S[0]]
-
-
-def test_twelve_silent_hours_cost_about_fifteen_lines():
-    marks = heartbeat_marks(12 * HOUR)
-    assert 10 <= len(marks) <= 20, [m / 60 for m in marks]
-
-
-def test_the_gaps_only_widen():
-    marks = heartbeat_marks(12 * HOUR)
-    gaps = [b - a for a, b in zip(marks, marks[1:])]
-    assert gaps == sorted(gaps), [g / 60 for g in gaps]
-    assert gaps[-1] == HEARTBEAT_GAPS_S[-1]
+from metasmith.agents.runner import _heartbeat_line, _running_tasks
 
 
 class _Plan:

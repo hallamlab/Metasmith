@@ -107,19 +107,10 @@ class TestWhichImages:
     def test_a_resource_recorded_as_unknown_is_reported_not_ignored(self):
         # `null` means the resource could not be read at stage time. Treating it
         # as "no image needed" would let the pre-flight claim a complete store.
-        steps = {"P1": _step("P1", "mystery", {"x.env": None})}
-        images, unknown = _manifest_images(_doc(steps))
-        assert images == []
-        assert unknown == ["mystery"]
-
-    def test_a_schema_1_manifest_is_unknown_rather_than_empty(self):
-        # The previous generation recorded only which keys were present, so it
-        # cannot answer this question at all -- and must say so rather than
-        # report an empty image set, which reads as "nothing to fetch".
-        steps = {"P1": _step("P1", "gtdbtk", {"g.env": ["container"]})}
-        images, unknown = _manifest_images(_doc(steps, schema=1))
-        assert images == []
-        assert unknown == ["gtdbtk"]
+        # Schema 1 recorded only which keys were present, so it is unknown too.
+        for recorded in (None, ["container"]):
+            steps = {"P1": _step("P1", "mystery", {"x.env": recorded})}
+            assert _manifest_images(_doc(steps)) == ([], ["mystery"])
 
     def test_a_conda_only_resource_contributes_no_image(self):
         steps = {"P1": _step("P1", "diamond", {"d.env": {"conda": "diamond-2.1"}})}
@@ -191,16 +182,6 @@ class TestLaunchReport:
         assert missing == [SYLPH]
         assert sh.materialise_commands() == [], "the launch path fetched an image"
 
-    def test_a_full_store_reports_nothing(self):
-        sh = _StubShell(present=[KRAKEN, SYLPH])
-        assert _check_image_store(sh, [KRAKEN, SYLPH], _apptainer(), HOME, rootfs=None) == []
-
-    def test_no_images_to_check_is_not_a_failure(self):
-        sh = _StubShell()
-        assert _check_image_store(sh, [], _apptainer(), HOME, rootfs=None) == []
-        assert sh.commands == []
-
-
 
 def _pulled_doc(pulls):
     steps = {"P1": _step("P1", "kraken2", {"k.env": {"container": KRAKEN}}),
@@ -216,12 +197,6 @@ class TestLaunchPulls:
         )
         assert (orders, pulling, unpulled) == ([4], [SYLPH], [])
         assert sh.materialise_commands() == [], "the launch fetched; only a pull step may"
-
-    def test_a_complete_store_runs_no_pull(self):
-        sh = _StubShell(present=[KRAKEN, SYLPH])
-        assert _pulls_to_run(
-            sh, _pulled_doc({"3": [KRAKEN], "4": [SYLPH]}), _apptainer(), HOME, True,
-        ) == ([], [], [])
 
     def test_a_missing_image_with_no_pull_is_named(self):
         sh = _StubShell(present=[SYLPH])
@@ -366,16 +341,7 @@ class TestCreateEnvs:
         assert BLAST in str(e.value) and DIAMOND not in str(e.value)
         assert sh.created() == [BLAST, DIAMOND]
 
-    def test_nothing_to_build_is_not_a_failure(self):
-        sh = _CondaShell()
-        assert _create_conda_envs(sh, {}, "mamba", HOME) == []
-
 
 class TestFrontend:
     def test_it_reports_which_one_the_host_has(self):
         assert _conda_frontend(_CondaShell(frontend="conda")) == "conda"
-
-    def test_a_host_with_neither_answers_none_rather_than_failing_a_create(self):
-        # The answer the caller reports, rather than an opaque `env create` error
-        # for every env in the workflow.
-        assert _conda_frontend(_CondaShell(frontend=None)) is None

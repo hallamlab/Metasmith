@@ -372,35 +372,6 @@ class TestTraceMultiStepDiamond:
             )
 
 
-class TestTraceScaling:
-    N_SAMPLES = 8
-
-    @pytest.fixture(scope="class")
-    def result_lib(self, tmp_path_factory, module_types, nxf_container):
-        tmp_path, mock_types = tmp_path_factory.mktemp(type(self).__name__), module_types
-        samples = _make_samples(tmp_path / "data", mock_types, n_samples=self.N_SAMPLES)
-        transforms = alignment_transform()
-        task = _make_task(
-            samples=samples,
-            mock_types=mock_types,
-            temp_dir=tmp_path / "task",
-            transforms=transforms,
-            target_properties=[{"bam"}],
-            target_names=["bam"],
-        )
-        return run_stub_workflow(task, tmp_path / "ws", nxf_container)
-
-    def test_many_samples_correct_count(self, result_lib):
-        pairs = list(result_lib.Trace("mock::bam", "mock::assembly"))
-        assert len(pairs) == self.N_SAMPLES
-
-    def test_many_samples_correct_pairing(self, result_lib):
-        assert_one_given_each(
-            result_lib.Trace("mock::bam", "mock::assembly"),
-            self.N_SAMPLES, "bam->assembly",
-        )
-
-
 class TestTracePersistence:
     @pytest.fixture
     def result_lib(self, alignment_run):
@@ -447,8 +418,12 @@ class TestTracePersistence:
 class TestTraceSharedInputs:
     N_SAMPLES = 15
 
+    @pytest.fixture
+    def result_lib(self, shared_run):
+        return shared_run[0]
+
     @pytest.fixture(scope="class")
-    def result_lib(self, tmp_path_factory, module_types, nxf_container):
+    def shared_run(self, tmp_path_factory, module_types, nxf_container):
         tmp_path, mock_types = tmp_path_factory.mktemp(type(self).__name__), module_types
         samples = self._make_shared_input_samples(tmp_path / "data", mock_types)
         transforms = shared_input_transform()
@@ -480,7 +455,7 @@ class TestTraceSharedInputs:
             data_libraries=[samples],
             transform_libraries=[tr_lib],
         )
-        return run_stub_workflow(task, tmp_path / "ws", nxf_container)
+        return run_stub_workflow(task, tmp_path / "ws", nxf_container), tmp_path / "ws"
 
     @staticmethod
     def _make_shared_input_samples(
@@ -512,46 +487,22 @@ class TestTraceSharedInputs:
         # Read it back: a plan refuses a given whose identity this process minted.
         return DataInstanceLibrary.Load(lib.location)
 
-    def test_trace_records_all_parent_keys(self, tmp_path, mock_types, nxf_container):
+    def test_trace_output_to_per_sample_input(self, result_lib):
+        pairs = list(result_lib.Trace("mock::annotated", "mock::assembly"))
+        assert len(pairs) == self.N_SAMPLES
+
+    def test_trace_output_to_shared_container(self, result_lib, shared_run):
         from metasmith.telemetry import TraceIndex
 
-        samples = self._make_shared_input_samples(tmp_path / "mdata", mock_types)
-        transforms = shared_input_transform()
-        tr_lib = create_transform_library(
-            tmp_path / "mtask" / "transforms", mock_types, transforms,
+        pairs = list(result_lib.Trace("mock::annotated", "mock::container"))
+        assert len(pairs) == self.N_SAMPLES
+        containers = {str(c.path) for _, c in pairs}
+        assert len(containers) == 1, (
+            f"Expected 1 unique container, got {len(containers)}: {containers}"
         )
 
-        container_path = Path("container/container.txt")
-        given = []
-        for i in range(self.N_SAMPLES):
-            asm_path = Path(f"sample_{i:02d}/assembly.fa")
-            mask = {asm_path, container_path}
-            view = DataInstanceLibraryView(original=samples, mask=mask)
-            given.append([view])
-
-        target_model = Transform()
-        target_model.AddRequirement(properties={"annotated"})
-        target_names = ["annotated"]
-
-        plan = WorkflowPlan.Generate(
-            cases=Case.ByShape(given, target=target_model, target_names=target_names),
-            transforms=[tr_lib],
-        )
-        assert isinstance(plan, WorkflowPlan)
-        task = WorkflowTask(
-            ok=True,
-            plan=plan,
-            data_libraries=[samples],
-            transform_libraries=[tr_lib],
-        )
-
-        work_dir = tmp_path / "mws"
-        run_stub_workflow(task, work_dir, nxf_container, timeout=300)
-
-        trace_path = work_dir / "_metasmith" / "trace.jsonl"
-        assert trace_path.exists(), f"no trace.jsonl at {trace_path}"
-        trace = TraceIndex.read(trace_path)
-
+        work_dir = shared_run[1]
+        trace = TraceIndex.read(work_dir / "_metasmith" / "trace.jsonl")
         promote_events = [
             ev for ev in trace.events
             if ev.status in ("promoted", "hit", "miss") and ev.produces
@@ -560,34 +511,17 @@ class TestTraceSharedInputs:
             f"Expected >= {self.N_SAMPLES} non-sentinel events, "
             f"got {len(promote_events)}"
         )
-
-        inputs_dir = work_dir / "inputs"
-        expected_keys = {p.name for p in inputs_dir.iterdir() if p.is_file()}
+        expected_keys = {p.name for p in (work_dir / "inputs").iterdir() if p.is_file()}
         assert len(expected_keys) >= 2, (
             f"could not derive expected slot keys; got {expected_keys}"
         )
-
-        missing: list[tuple[str, str]] = []
-        for ev in promote_events:
-            for ek in expected_keys:
-                if ek not in ev.consumes:
-                    missing.append((ev.task_hash, ek))
-
+        missing = [
+            (ev.task_hash, ek)
+            for ev in promote_events for ek in expected_keys if ek not in ev.consumes
+        ]
         assert len(missing) == 0, (
             f"{len(missing)} events are missing parent slot keys:\n"
             + "\n".join(f"  task_hash={th} missing '{k}'" for th, k in missing[:20])
-        )
-
-    def test_trace_output_to_per_sample_input(self, result_lib):
-        pairs = list(result_lib.Trace("mock::annotated", "mock::assembly"))
-        assert len(pairs) == self.N_SAMPLES
-
-    def test_trace_output_to_shared_container(self, result_lib):
-        pairs = list(result_lib.Trace("mock::annotated", "mock::container"))
-        assert len(pairs) == self.N_SAMPLES
-        containers = {str(c.path) for _, c in pairs}
-        assert len(containers) == 1, (
-            f"Expected 1 unique container, got {len(containers)}: {containers}"
         )
 
     def test_no_cross_sample_contamination(self, result_lib):

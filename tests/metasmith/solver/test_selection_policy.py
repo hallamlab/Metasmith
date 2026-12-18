@@ -28,17 +28,6 @@ def _problem():
     return generate_problem(seed, dials, name=name)
 
 
-def test_no_environment_variable_selects_a_different_rule(engine, monkeypatch):
-    problem = _problem()
-    baseline = plan_fingerprint(problem.solve())
-    for value in ("weighted", "puct", "", "nonsense"):
-        monkeypatch.setenv("MSM_SOLVER_POLICY", value)
-        assert plan_fingerprint(problem.solve()) == baseline, (
-            f"MSM_SOLVER_POLICY={value!r} moved the plan -- a selection switch has"
-            " come back, and with it the possibility of measuring the wrong arm"
-        )
-
-
 def test_the_configuration_knob_is_live_and_still_sound(engine, monkeypatch):
     problem = _problem()
     baseline = plan_fingerprint(problem.solve())

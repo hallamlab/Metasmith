@@ -318,45 +318,6 @@ TransformInstance(protocol=protocol, model=model, group_by=dep, batch_size=1)
     }
 
 
-def failing_at_slot_k(k: int = 1, slots: int = 2) -> dict[str, str]:
-    assert slots >= 1, "failing_at_slot_k needs at least one slot"
-    assert 0 <= k < slots, f"k={k} out of range for slots={slots}"
-    slots_src = "\n".join(
-        f'out_{i} = model.AddProduct(lib.GetType("mock::slot_{i}"))'
-        for i in range(slots)
-    )
-    return {
-        "failing_at_slot_k": f'''
-from pathlib import Path
-from metasmith.models.libraries import (
-    TransformInstanceLibrary,
-    TransformInstance,
-    ExecutionContext,
-    ExecutionResult,
-)
-from metasmith.models.solver import Transform
-
-lib = TransformInstanceLibrary.ResolveParentLibrary(__file__)
-model = Transform()
-dep = model.AddRequirement(lib.GetType("mock::assembly"))
-{slots_src}
-
-def protocol(context: ExecutionContext):
-    results = []
-    for i in range({slots}):
-        if i == {k}:
-            raise RuntimeError(f"intentional failure at slot {{i}}")
-        p = Path(f"slot_{{i}}.txt")
-        p.write_text(f"slot {{i}} content")
-        slot_dep = locals()[f"out_{{i}}"]
-        results.append(ExecutionResult(manifest=[{{slot_dep: p}}], success=True))
-    return results
-
-TransformInstance(protocol=protocol, model=model, group_by=dep)
-'''
-    }
-
-
 def pull_container_transform(
     container_type: str = "mock::container",
     pulled_type: str = "mock::pulled",

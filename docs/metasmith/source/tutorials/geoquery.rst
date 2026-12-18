@@ -302,6 +302,12 @@ Start with these files. ``README.md`` in the folder lists the rest.
 - ``_logs/versions.csv`` gives, per source, the query times asked and the data times returned.
 - ``feature_descriptions.csv`` quotes each source's definition of its features, with a URL.
 
+Run it again
+============================================================
+
+`Running a template from the terminal <python.html#running-a-template-from-the-terminal>`_ shows the same run as one
+command or one Python call, and how to keep the template in your own Git repository.
+
 Run it elsewhere
 ============================================================
 

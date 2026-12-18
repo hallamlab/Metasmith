@@ -139,14 +139,8 @@ class Environment:
             f'&& : > {stamp}; }} || {{ rm -rf {artifact} {stamp}; false; }}'
         )
 
-    def MakeBuildSandboxCommand(self, from_image: bool = False):
-        sandbox = self.GetSandboxPath()
-        if sandbox is None: return ""
-        if from_image:
-            return f"apptainer build --force --sandbox {sandbox} {self._get_image()}"
-        sif = self.GetLocalPath()
-        if sif is None: return ""
-        return f"apptainer build --force --sandbox {sandbox} {sif}"
+    def MakeBuildSandboxCommand(self):
+        return f"apptainer build --force --sandbox {self.GetSandboxPath()} {self._get_image()}"
 
     def MakeBuildSifCommand(self, no_fragments: bool = False):
         sif = self.GetLocalPath()
@@ -321,7 +315,7 @@ class Environment:
                     + f'{done_sandbox} '
                     f'|| {adopt_sandbox} '
                     f'|| {{ rm -rf {sandbox} {sandbox_stamp}; '
-                    f'{self.MakeBuildSandboxCommand(from_image=True)} && {verify_sandbox}; }}'
+                    f'{self.MakeBuildSandboxCommand()} && {verify_sandbox}; }}'
                 )
             case Rootfs.SIF:
                 return (
@@ -342,10 +336,10 @@ class Environment:
                     f'|| {{ rm -f {sif} {sif_stamp}; {self.MakePullCommand()} && {verify_sif}; }} '
                     f'|| {{ rm -f {sif}; {self.MakeBuildSifCommand(no_fragments=True)} && {verify_sif}; }} '
                     f'|| {{ rm -rf {sandbox} {sandbox_stamp}; '
-                    f'{self.MakeBuildSandboxCommand(from_image=True)} && {verify_sandbox}; }}'
+                    f'{self.MakeBuildSandboxCommand()} && {verify_sandbox}; }}'
                 )
 
-    def ProvisionSteps(self, *, agent_home: Path, assertive: bool=False) -> list[tuple[str, str|None]]:
+    def ProvisionSteps(self, *, assertive: bool=False) -> list[tuple[str, str|None]]:
         steps: list[tuple[str, str|None]] = []
         if self.runtime == Runtime.DOCKER and not self.native:
             steps.append((

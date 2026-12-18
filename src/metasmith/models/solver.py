@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Iterable, Sequence
+from typing import TYPE_CHECKING, Iterable, Sequence
 import json
 import re
 from pathlib import Path
@@ -8,6 +8,9 @@ from pathlib import Path
 from ..hashing import KeyGenerator
 from .solver_backend import SEARCH_BUDGET
 from .dag_renderer import DagRenderer, Label, LabelMode, NodeKind
+
+if TYPE_CHECKING:
+    from .solve_cache import SolveCache
 
 class Node:
     PROPERTY_FIELD = "properties"
@@ -346,6 +349,7 @@ def solve_by_mcts(
     fork_groups: Sequence[tuple[Transform, int]]=(),
     partial: Sequence[Transform]=(),
     guide: Sequence[Transform]=(),
+    cache: SolveCache|None=None,
 ) -> Solution:
     # Resolved here and nowhere else. Every layer above forwards `None`, so the
     # shipped budget cannot be pinned to a stale value by a signature default --
@@ -354,9 +358,15 @@ def solve_by_mcts(
     from .solver_backend import REFINER_BUDGET, solve_with_engine
     if max_refine is None: max_refine = REFINER_BUDGET
     _canonicalise_givens(given)
-    return solve_with_engine(
-        given, transforms, target,
-        seed=seed, max_iter=max_iter, max_refine=max_refine,
-        fork_groups=fork_groups, partial=partial, guide=guide,
-    )
+    transforms = list(transforms)
+    solution = cache.Find(given, transforms, target, fork_groups) if cache is not None else None
+    if solution is None:
+        solution = solve_with_engine(
+            given, transforms, target,
+            seed=seed, max_iter=max_iter, max_refine=max_refine,
+            fork_groups=fork_groups, partial=partial, guide=guide,
+        )
+        if cache is not None:
+            cache.Keep(solution, given, target, fork_groups)
+    return solution
 

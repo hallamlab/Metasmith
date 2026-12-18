@@ -47,7 +47,9 @@ def author(module, *, rebuild: bool = False, dag: bool = False) -> Template:
     template = module.build_template(rebuild=rebuild)
     name = template.name
 
-    task = template.Plan()
+    template.folder = Template.PathIn(MLIB, name).parent
+    template.folder.mkdir(parents=True, exist_ok=True)
+    task = template.Plan(fresh=True)
     if not task.ok:
         raise AssertionError(
             f"template [{name}] no longer plans: "

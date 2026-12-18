@@ -1,5 +1,3 @@
-import pytest
-
 from metasmith.models.dag_renderer import DagMode, DagRenderer, Label, NodeKind
 from metasmith.models.solver import Endpoint
 
@@ -100,41 +98,22 @@ def test_a_given_with_nothing_left_under_it_goes_too():
     assert "given" not in nodes
 
 
-def test_steps_mode_on_a_blacklisted_graph_bypasses_what_is_left():
-    nodes, edges = _graph(mode=DagMode.STEPS, blacklist=[ENV])
-    assert nodes == {"s0", "s1"}
-    assert edges == {("s0", "s1")}
-
-
 def test_steps_mode_leaves_the_steps_and_wires_them_through():
-    nodes, edges = _graph(mode=DagMode.STEPS)
-    assert nodes == {"s0", "s1"}
     # `given` reaches s0 only through data, so dropping the chain wholesale has
     # to bypass a run of dropped nodes rather than one at a time
-    assert edges == {("s0", "s1")}
-
-
-def test_steps_mode_draws_no_rule_over_a_step():
-    assert "<line" in _build().to_svg()
-    assert "<line" not in _build(mode=DagMode.STEPS).to_svg()
+    for blacklist in ([], [ENV]):
+        nodes, edges = _graph(mode=DagMode.STEPS, blacklist=blacklist)
+        assert nodes == {"s0", "s1"}
+        assert edges == {("s0", "s1")}
 
 
 def test_the_legend_draws_one_block_per_named_transform():
     r = _build(mode=DagMode.LEGEND)
     blocks, _ = r._legend_blocks()
     assert len(blocks) == 2
-    assert "given" not in r.to_svg()
-
-
-def test_legend_needs_no_flag_beyond_legend_columns():
-    r = _build(mode=DagMode.LEGEND, legend_columns=2)
-    assert r.to_svg().startswith("<?xml")
-
-
-def test_hide_data_is_no_longer_a_public_keyword():
-    # STEPS absorbed it; a caller now asks for the mode, not the flag.
-    with pytest.raises(TypeError):
-        DagRenderer(mode=DagMode.COLLAPSED, hide_data=True)
+    svg = r.to_svg()
+    assert svg.startswith("<?xml")
+    assert "given" not in svg
 
 
 def test_monochrome_suppresses_hues_without_losing_the_scheme_choice():

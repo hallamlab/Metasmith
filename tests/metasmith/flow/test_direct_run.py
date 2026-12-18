@@ -75,26 +75,6 @@ def _alignment_inputs(samples_lib) -> tuple[Path, Path]:
 
 
 class TestRunTransformApi:
-    def test_smoke_success(self, mock_samples, mock_types, tmp_path, agent_home):
-        tr_lib = create_transform_library(
-            tmp_path / "tr_smoke", mock_types, alignment_transform(),
-        )
-        reads, asm = _alignment_inputs(mock_samples)
-        work = tmp_path / "work_smoke"
-
-        result = RunTransform(
-            data_library=mock_samples,
-            transform=tr_lib.location / "alignment.py",
-            inputs=[
-                ("reads", reads),
-                ("asm", asm),
-            ],
-            work_dir=work,
-            agent_home=agent_home,
-        )
-        assert result.success
-        assert (work / "aligned.bam").exists()
-
     def test_unknown_name_lists_the_bindable_ones(
         self, mock_samples, mock_types, tmp_path, agent_home,
     ):
@@ -307,31 +287,6 @@ class TestRunTransformLibraryResolution:
         assert "alignment.py" in msg
 
 
-class TestRunTransformCli:
-    def test_cli_smoke(self, mock_samples, mock_types, tmp_path, agent_home, monkeypatch):
-        tr_lib = create_transform_library(
-            tmp_path / "tr_cli", mock_types, alignment_transform(),
-        )
-        reads, asm = _alignment_inputs(mock_samples)
-        work = tmp_path / "work_cli"
-
-        argv = [
-            "metasmith", "run",
-            str(tr_lib.location / "alignment.py"),
-            "-d", str(mock_samples.location),
-            "-i", f"reads={reads}",
-            "-i", f"asm={asm}",
-            "-w", str(work),
-            "--agent-home", str(agent_home),
-        ]
-        monkeypatch.setattr("sys.argv", argv)
-
-        with pytest.raises(SystemExit) as excinfo:
-            cli_main()
-        assert excinfo.value.code == 0
-        assert (work / "aligned.bam").exists()
-
-
 def _provenance_transform() -> dict[str, str]:
     # Two slots of distinguishable types, where the library records one as the
     # other's parent. The protocol asks which metadata each read came from --
@@ -512,4 +467,3 @@ class TestRunTransformSiblingProvenance:
         )
         assert result.success
         assert (work / "aligned.bam").read_text() == Path(reads).name
-

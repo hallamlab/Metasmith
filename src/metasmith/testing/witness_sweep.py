@@ -177,6 +177,7 @@ def templates_corpus(root: Path) -> Iterator[tuple[str, SolverProblem, str]]:
     from ..agents import Template
 
     for template in Template.Discover(root):
+        template.folder = None  # no saved solve to answer for the solver
         for problem, result in problems_of_plan(template.Plan().plan, name=template.name):
             yield problem.name, problem, plan_fingerprint(result)
 

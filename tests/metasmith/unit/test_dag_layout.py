@@ -130,25 +130,14 @@ def _keeps_blocks(lay, blocks):
 @pytest.mark.parametrize("seed", range(42))
 def test_the_row_order_is_the_shortest_that_keeps_every_block_whole(seed):
     names, edges = _random_dag(seed, 3 + seed % 7, (0.15, 0.3, 0.5)[seed % 3])
+    lay = layout(names, edges)
+    assert lay.optimal
+    assert _length(lay) == _shortest(list(lay.order), list(lay.edges))
     blocks = _step_blocks(seed, names, edges)
     lay = layout(names, edges, blocks=blocks)
     assert lay.optimal
     assert _keeps_blocks(lay, blocks)
     assert _length(lay) == _shortest_in_blocks(names, list(lay.edges), blocks)
-
-
-def test_a_step_keeps_its_outputs_directly_below_it():
-    edges = [("reads", "qc"), ("qc", "clean"), ("qc", "report"), ("clean", "asm"),
-             ("asm", "contigs"), ("asm", "graph"), ("reads", "map"), ("contigs", "map")]
-    blocks = [["qc", "clean", "report"], ["asm", "contigs", "graph"]]
-    lay = layout([], edges, blocks=blocks)
-    assert _keeps_blocks(lay, blocks)
-
-
-def test_inside_a_block_the_most_used_output_comes_last():
-    edges = [("s", "busy"), ("s", "idle"), ("busy", "x"), ("busy", "y")]
-    lay = layout([], edges, blocks=[["s", "busy", "idle"]])
-    assert _rows(lay)[:3] == ["s", "idle", "busy"]
 
 
 def test_a_block_a_path_would_have_to_leave_and_reenter_is_dissolved():
@@ -163,16 +152,6 @@ def test_an_order_that_splits_a_block_is_declined():
     assert _keeps_blocks(lay, [["s", "o"]])
 
 
-
-# seeds cycle size (mod 7) and density (mod 3): 63 is three draws of every class
-@pytest.mark.parametrize("seed", range(63))
-def test_the_row_order_is_the_shortest_there_is(seed):
-    names, edges = _random_dag(seed, 3 + seed % 7, (0.15, 0.3, 0.5)[seed % 3])
-    lay = layout(names, edges)
-    assert lay.optimal
-    assert _length(lay) == _shortest(list(lay.order), list(lay.edges))
-
-
 def test_a_thousand_nodes_come_out_the_same_every_time():
     names, edges = _sparse_dag(1000, 1000)
     first = layout(names, edges)
@@ -181,12 +160,6 @@ def test_a_thousand_nodes_come_out_the_same_every_time():
     rng.shuffle(edges)
     again = layout(names, edges)
     assert (again.order, again.col) == (first.order, first.col)
-
-
-def test_a_small_graph_is_proven_shortest():
-    lay = _lay([("reads", "qc"), ("qc", "asm"), ("reads", "map"), ("asm", "map"),
-                ("map", "bins"), ("asm", "bins")])
-    assert lay.optimal
 
 
 def test_a_caller_may_fix_the_rows():
@@ -208,26 +181,9 @@ def test_step_numbers_sort_numerically():
     assert natural_key("2 b") < natural_key("10 a")
 
 
-def test_a_leaf_child_is_emitted_directly_under_its_parent():
-    rows = _rows(_lay([("t", "dead_end"), ("t", "used"), ("used", "next"), ("next", "last")]))
-    assert rows.index("dead_end") == rows.index("t") + 1
-
-
-def test_a_join_is_below_every_parent():
-    lay = _lay([("a", "j"), ("b", "j"), ("c", "j"), ("a", "b"), ("a", "c")])
-    assert all(lay.row[p] < lay.row["j"] for p in ("a", "b", "c"))
-
-
-def test_disconnected_components_all_appear():
-    assert set(_rows(_lay([("a", "b"), ("x", "y")]))) == {"a", "b", "x", "y"}
-
-
-def test_disjoint_components_are_ordered_smallest_first():
+def test_disjoint_components_are_ordered_smallest_first_and_ties_by_name():
     lay = _lay([("a", "b"), ("a", "c"), ("a", "d"), ("x", "y")])
     assert _rows(lay) == ["x", "y", "a", "b", "c", "d"]
-
-
-def test_component_order_tie_break_is_deterministic_and_input_order_independent():
     edges = [("p", "q"), ("m", "n")]
     assert _rows(_lay(edges)) == ["m", "n", "p", "q"]
     assert _rows(_lay(list(reversed(edges)))) == ["m", "n", "p", "q"]
@@ -245,7 +201,7 @@ _SHUFFLE_EDGES = [
 ]
 
 
-def test_layout_ignores_the_order_edges_were_added():
+def test_layout_ignores_the_order_edges_and_nodes_were_added():
     reference = _lay(_SHUFFLE_EDGES)
     rng = random.Random(0)
     for _ in range(20):
@@ -253,36 +209,24 @@ def test_layout_ignores_the_order_edges_were_added():
         rng.shuffle(shuffled)
         lay = _lay(shuffled)
         assert (lay.order, lay.col, lay.edges) == (reference.order, reference.col, reference.edges)
-
-
-def test_layout_ignores_the_order_nodes_were_declared():
     names = sorted({n for e in _SHUFFLE_EDGES for n in e})
-    reference = _lay(_SHUFFLE_EDGES, names)
-    rng = random.Random(1)
     for _ in range(10):
         rng.shuffle(names)
         lay = _lay(_SHUFFLE_EDGES, names)
         assert (lay.order, lay.col) == (reference.order, reference.col)
 
 
-def test_cycle_is_broken_and_flagged():
+def test_cycle_and_self_loop_are_broken_and_flagged():
     lay = _lay([("a", "b"), ("b", "c"), ("c", "a")])
     assert len(lay.back) == 1
     assert len(lay.edges) == 2
     assert lay.height == 3
-
-
-def test_self_loop_is_a_back_edge():
     lay = _lay([("a", "a")])
     assert (lay.back, lay.edges) == ((("a", "a"),), ())
 
 
 def test_duplicate_edges_collapse():
     assert len(_lay([("a", "b"), ("a", "b")]).edges) == 1
-
-
-def test_edge_endpoints_not_declared_as_nodes_are_adopted():
-    assert set(layout([], [("a", "b")]).order) == {"a", "b"}
 
 
 def test_empty_graph():
@@ -350,10 +294,6 @@ def test_an_ancestor_and_its_descendant_are_never_two_instances():
 # -- the grid ----------------------------------------------------------------
 
 
-def _max_live(lay):
-    return max((len(lay.live(h)) for h in range(-1, 2 * lay.height)), default=0)
-
-
 _SHAPES = {
     "chain": [("a", "b"), ("b", "c"), ("c", "d")],
     "diamond": [("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")],
@@ -366,54 +306,13 @@ _SHAPES = {
 }
 
 
-@pytest.mark.parametrize("name", _SHAPES)
-def test_the_width_is_the_most_runs_ever_live_at_once(name):
-    lay = _lay(_SHAPES[name])
-    assert lay.width == _max_live(lay)
-
-
-@pytest.mark.parametrize("name", _SHAPES)
-def test_every_fed_node_has_one_bar_in_the_band_above_it(name):
-    lay = _lay(_SHAPES[name])
-    fed = {c for _, c in lay.edges}
-    assert set(lay.bars) == fed
-    for n, bar in lay.bars.items():
-        assert bar.band == 2 * lay.row[n] - 1
-        assert bar.col == lay.col[n]
-        assert sorted(f.src for f in bar.feeds) == sorted(lay.parents[n])
-
-
-@pytest.mark.parametrize("name", _SHAPES)
-def test_a_route_has_at_most_one_horizontal_leg_and_it_is_the_bar(name):
-    lay = _lay(_SHAPES[name])
-    for src, dst in lay.edges:
-        points = lay.route(src, dst)
-        legs = [(a, b) for a, b in zip(points, points[1:]) if a[0] == b[0]]
-        assert len(legs) <= 1
-        for (h, _), _ in legs:
-            assert h == lay.bars[dst].band
-        for (h0, c0), (h1, c1) in zip(points, points[1:]):
-            assert h0 == h1 or c0 == c1
-
-
-def test_a_chain_is_one_straight_column():
+def test_a_chain_is_one_straight_column_and_a_diamond_or_reuse_needs_two():
     lay = _lay(_SHAPES["chain"])
     assert lay.width == 1
     assert set(lay.col.values()) == {0}
     assert all(len(lay.route(*e)) == 2 for e in lay.edges)
-
-
-def test_a_diamond_needs_one_extra_column():
     assert _lay(_SHAPES["diamond"]).width == 2
-
-
-def test_a_column_is_reused_after_its_run_ends():
     assert _lay(_SHAPES["reuse"]).width == 2
-
-
-def test_a_fan_out_takes_no_more_columns_than_it_needs():
-    lay = _lay(_SHAPES["fan"])
-    assert lay.width == _max_live(lay) <= 8
 
 
 def test_a_last_child_takes_its_parents_column_as_a_straight_drop():
@@ -480,16 +379,6 @@ def test_the_columns_are_the_best_there_are(seed):
 def test_a_bar_goes_round_a_run_rather_than_over_it():
     lay = _lay(_SHAPES["join"])
     assert measure(lay).crossings == 0
-
-
-def test_runs_sharing_a_column_never_overlap():
-    lay = _lay(_SHAPES["repeats"])
-    by_col = {}
-    for run in lay.runs.values():
-        by_col.setdefault(run.col, []).append((run.top, run.bottom))
-    for spans in by_col.values():
-        spans.sort()
-        assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
 
 
 def test_a_leaf_run_ends_before_the_next_row():

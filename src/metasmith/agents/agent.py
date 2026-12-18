@@ -396,7 +396,7 @@ class Agent(_WorkflowOps, _RunControl, _PoolAccess):
                     idle_timeout=PROBE_TIMEOUT, what="setting the cache's journal mode",
                 )
             _phase("provisioning")
-            _steps = list(container.ProvisionSteps(agent_home=resolved_agent_home, assertive=assertive))
+            _steps = list(container.ProvisionSteps(assertive=assertive))
             for _i, (_cmd, _display_cmd) in enumerate(_steps):
                 _phase(f"provisioning:{_i}/{len(_steps)}")
                 res = do_step(cmd=_cmd, display_cmd=_display_cmd)

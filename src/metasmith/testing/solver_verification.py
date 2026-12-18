@@ -22,7 +22,6 @@ __all__ = [
     "check_plan",
     "generate_problem",
     "problems_of_plan",
-    "forward_closure_solvable",
     "exhaustive_solvable",
 ]
 
@@ -490,29 +489,6 @@ def solved_groups(
         return tr.produces
     chosen = next((g for t, g in fork_groups if t is tr), 0)
     return [tr.produces[chosen]]
-
-
-def forward_closure_solvable(
-    problem: SolverProblem, fork_groups: Sequence[tuple[Transform, int]] = (),
-) -> bool:
-    have: list[set[str]] = [set(e.properties) for group in problem.given for e in group]
-
-    def _met(dep: Dependency) -> bool:
-        return any(set(dep.properties).issubset(h) for h in have)
-
-    changed = True
-    while changed:
-        changed = False
-        for tr in problem.transforms:
-            if not all(_met(r) for r in tr.requires):
-                continue
-            for group in solved_groups(tr, fork_groups):
-                for p in group:
-                    ps = set(p.properties)
-                    if not any(ps == h for h in have):
-                        have.append(ps)
-                        changed = True
-    return all(_met(r) for r in problem.target.requires)
 
 
 @dataclass(frozen=True)

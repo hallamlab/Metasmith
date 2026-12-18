@@ -6,15 +6,6 @@ from metasmith.models.workflow.nextflow_codegen import AssertBindPathsAreShellSa
 
 
 class TestBindPathValidation:
-    def test_ordinary_paths_pass(self):
-        AssertBindPathsAreShellSafe(
-            [Path("/data/reads"), Path("/ref/gtdb-r220"), Path("/x/a.b_c-d")],
-            "some_step",
-        )
-
-    def test_empty_passes(self):
-        AssertBindPathsAreShellSafe([], "some_step")
-
     @pytest.mark.parametrize("bad", [
         "/data/two words",
         "/data/a  b",
@@ -28,6 +19,6 @@ class TestBindPathValidation:
         assert "my_step" in str(e.value)
         assert "whitespace" in str(e.value)
 
-    @pytest.mark.parametrize("ok", ["/data/*.fna", "/data/[ab]/x", "/data/a'b"])
-    def test_other_shell_metacharacters_are_left_alone(self, ok):
+    @pytest.mark.parametrize("ok", ["/data/reads", "/ref/gtdb-r220", "/x/a.b_c-d", "/data/*.fna", "/data/[ab]/x", "/data/a'b"])
+    def test_ordinary_paths_and_other_shell_metacharacters_are_left_alone(self, ok):
         AssertBindPathsAreShellSafe([Path(ok)], "my_step")

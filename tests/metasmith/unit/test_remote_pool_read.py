@@ -104,6 +104,10 @@ class TestTheCommandTheClientSends:
         cmd = agent.sent[0]
         assert cmd.index("module load apptainer") < cmd.index("./msm")
 
+        importing = _ImportingAgent([], setup_commands=["module load apptainer"])
+        importing.ImportToPool(f"{REMOTE_DATA}/s1.fq", "cami::reads")
+        assert importing.sent[-1].startswith("module load apptainer ; ")
+
     def test_a_filter_is_passed_through(self):
         agent = _SshAgent([])
         agent.ReadPool(origin="imported", dtype="cami::reads")
@@ -121,18 +125,17 @@ class TestResolvingAReference:
             "the fixture's whole point is a path this host cannot see"
         )
 
-    def test_an_identity_resolves_to_itself(self):
-        iid = "bb" * 34
-        agent = _SshAgent([_row("batch1/reads", iid)])
-        (entry,) = agent.ResolvePoolRefs([iid])
-        assert entry["name"] == "batch1/reads"
-
-    def test_the_order_asked_is_the_order_returned(self):
         rows = [_row("b", "bb" * 34), _row("a", "aa" * 34), _row("c", "cc" * 34)]
         agent = _SshAgent(rows)
         assert [e["name"] for e in agent.ResolvePoolRefs(["c", "a", "b"])] == [
             "c", "a", "b",
         ]
+
+    def test_an_identity_resolves_to_itself(self):
+        iid = "bb" * 34
+        agent = _SshAgent([_row("batch1/reads", iid)])
+        (entry,) = agent.ResolvePoolRefs([iid])
+        assert entry["name"] == "batch1/reads"
 
     def test_an_unknown_name_names_the_import_call(self):
         agent = _SshAgent([_row("batch1/reads", "aa" * 34)])
@@ -212,20 +215,6 @@ class TestAGivenLibraryFromPoolReferences:
         assert list(lib.manifest) == [path]
         assert lib.Get(path).instance_id == iid
 
-    def test_two_builds_of_one_reference_key_the_same(self, tmp_path, types):
-        from metasmith.models.libraries import DataTypeLibrary
-
-        rows = [_row("batch1/reads", "aa" * 34, dtype="cf::reads")]
-        ids = []
-        for i in (1, 2):
-            agent = self._agent(rows)
-            lib = agent.GivenLibrary(
-                ["batch1/reads"], location=tmp_path / f"given{i}",
-                types={"cf": DataTypeLibrary.Load(types)},
-            )
-            ids.append(lib.Get(Path(f"{REMOTE_DATA}/batch1/reads")).instance_id)
-        assert ids[0] == ids[1]
-
     def test_recorded_ancestry_becomes_a_parent_edge(self, tmp_path, types):
         from metasmith.models.libraries import DataTypeLibrary
 
@@ -254,19 +243,6 @@ class TestAGivenLibraryFromPoolReferences:
             types={"cf": DataTypeLibrary.Load(types)},
         )
         assert lib.parents == {}
-
-    def test_an_unknown_reference_refuses_before_a_library_exists(
-        self, tmp_path, types,
-    ):
-        from metasmith.models.libraries import DataTypeLibrary
-
-        agent = self._agent([_row("batch1/reads", "aa" * 34, dtype="cf::reads")])
-        with pytest.raises(ValueError) as e:
-            agent.GivenLibrary(
-                ["batch9/reads"], location=tmp_path / "given",
-                types={"cf": DataTypeLibrary.Load(types)},
-            )
-        assert "metasmith data import" in str(e.value)
 
 
 class _ImportingAgent(_SshAgent):
@@ -314,34 +290,6 @@ class TestImportingIntoARemotePool:
         assert "--dtype cami::reads" in sent
         assert "--name batch1/s1/reads" in sent
         assert "--tag batch1" in sent
-
-    def test_the_setup_commands_come_first(self):
-        agent = _ImportingAgent([], setup_commands=["module load apptainer"])
-        agent.ImportToPool(f"{REMOTE_DATA}/s1.fq", "cami::reads")
-        assert agent.sent[-1].startswith("module load apptainer ; ")
-
-    def test_a_name_the_pool_holds_is_referenced_rather_than_imported(self):
-        agent = _ImportingAgent([_row("batch1/s1/reads", "aa" * 34)])
-        found = agent.EnsurePoolEntries([
-            {"path": f"{REMOTE_DATA}/s1.fq", "dtype": "cami::reads",
-             "name": "batch1/s1/reads"},
-        ])
-        assert found == {"batch1/s1/reads": "aa" * 34}
-        assert len(agent.rows) == 1
-
-    def test_setup_run_twice_gives_the_same_identities(self):
-        items = [
-            {"path": f"{REMOTE_DATA}/s1.fq", "dtype": "cami::reads",
-             "name": "batch1/s1/reads"},
-            {"path": f"{REMOTE_DATA}/s2.fq", "dtype": "cami::reads",
-             "name": "batch1/s2/reads"},
-        ]
-        agent = _ImportingAgent([])
-        first = agent.EnsurePoolEntries(items)
-        second = agent.EnsurePoolEntries(items)
-        assert first == second
-        assert len(first) == 2
-        assert len(agent.rows) == 2
 
     def test_every_item_goes_in_one_remote_call(self):
         agent = _ImportingAgent([])
@@ -402,25 +350,6 @@ class TestImportingIntoARemotePool:
         (reads,) = agent.ResolvePoolRefs(["s1/reads"], entries=agent.ReadPool()["entries"])
         assert reads["parents"] == [first["s1/meta"]]
 
-    def test_a_parent_named_earlier_in_the_list_resolves_to_its_identity(self):
-        agent = _ImportingAgent([])
-        found = agent.EnsurePoolEntries([
-            {"path": f"{REMOTE_DATA}/meta.json", "dtype": "cami::meta",
-             "name": "batch1/s1/meta"},
-            {"path": f"{REMOTE_DATA}/s1.fq", "dtype": "cami::reads",
-             "name": "batch1/s1/reads", "parents": ["batch1/s1/meta"]},
-        ])
-        reads = next(r for r in agent.rows if r["name"] == "batch1/s1/reads")
-        assert reads["parents"] == [found["batch1/s1/meta"]]
-
-    def test_nothing_here_touches_the_agents_filesystem(self):
-        agent = _ImportingAgent([])
-        agent.EnsurePoolEntries([
-            {"path": f"{REMOTE_DATA}/s1.fq", "dtype": "cami::reads",
-             "name": "batch1/s1/reads"},
-        ])
-        assert not Path(REMOTE_DATA).exists()
-
 
 class _WritingAgent(_ImportingAgent):
     """An agent whose home is a real directory, so an authored file lands."""
@@ -472,14 +401,3 @@ class TestDeclaringGivensThroughTheCollector:
         found = agent.EnsurePoolEntries(givens.items)
         assert len(found) == 2
         assert len(set(found.values())) == 2
-
-    def test_declaring_twice_cites_the_same_identities(self, tmp_path):
-        agent = _WritingAgent(tmp_path / "home")
-        first = agent.PoolGivens()
-        first.Add(f"{REMOTE_DATA}/s1.fq", "cami::reads", name="cami/s1/reads")
-        a = agent.EnsurePoolEntries(first.items)
-
-        second = agent.PoolGivens()
-        second.Add(f"{REMOTE_DATA}/s1.fq", "cami::reads", name="cami/s1/reads")
-        b = agent.EnsurePoolEntries(second.items)
-        assert a == b

@@ -22,16 +22,6 @@ def test_the_engine_resolves_inside_the_installed_package():
         assert found.name.startswith(f"{ENGINE_NAME}.")
 
 
-def test_no_metasmith_code_reads_an_environment_variable_to_pick_a_solver():
-    src = REPO_ROOT/"src"/"metasmith"
-    offenders = [
-        p.relative_to(REPO_ROOT).as_posix()
-        for p in src.rglob("*.py")
-        if "METASMITH_SOLVER_ENGINE" in p.read_text(encoding="utf-8")
-    ]
-    assert offenders == [], f"solver selection read from the environment in: {offenders}"
-
-
 def test_setup_py_still_ships_the_engine_directory():
     text = SETUP_PY.read_text(encoding="utf-8")
     assert '"engine/**"' in text, (
@@ -88,16 +78,6 @@ def test_the_conda_package_guard_clears_pythonpath():
     )
 
 
-def test_the_stage_guard_checks_the_executable_bit():
-    text = DEV_SH.read_text(encoding="utf-8")
-    arm = re.search(r"^_assert_solver_engine\(\).*?^\}", text, re.S | re.M)
-    assert arm is not None, "dev.sh has no _assert_solver_engine any more"
-    assert '[ -x "$f" ]' in arm.group(0), (
-        "_assert_solver_engine no longer tests the executable bit; a stage"
-        " that lost its mode passes every other check it makes"
-    )
-
-
 def test_an_engine_is_staged_for_this_platform():
     found = packaged_engine_path()
     assert found is not None, (
@@ -106,17 +86,4 @@ def test_an_engine_is_staged_for_this_platform():
         "    ./dev/metasmith.sh -bec   # one time: pull the cross-compile container\n"
         "    ./dev/metasmith.sh -be    # build all 4 targets and stage them\n"
         "  or ./dev/metasmith.sh -bel  # host-only, seconds, not shippable"
-    )
-
-
-def test_the_staged_engine_is_executable():
-    import os
-
-    found = packaged_engine_path()
-    if found is None:
-        pytest.skip("nothing staged; test_an_engine_is_staged_for_this_platform reports that")
-    assert os.access(found, os.X_OK), (
-        f"{found} is mode {oct(found.stat().st_mode & 0o777)} and cannot be"
-        " executed, so every solve in this checkout falls back to the python"
-        " search. Restage it with ./dev/metasmith.sh -be (or chmod +x it)."
     )

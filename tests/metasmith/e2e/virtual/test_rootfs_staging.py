@@ -3,10 +3,8 @@ from __future__ import annotations
 from metasmith.models.workflow import Case
 from pathlib import Path
 
-import pytest
 
-from metasmith.env import Environment, ContainerDef, Rootfs, Runtime
-from metasmith.models.libraries.execution import _materialised_test
+from metasmith.env import Rootfs
 from metasmith.models.solver import Transform
 from metasmith.models.workflow import WorkflowPlan, WorkflowTask
 from metasmith.testing.mock_transforms import alignment_transform, binner_transforms
@@ -49,27 +47,3 @@ def test_override_reaches_every_step(virtual_runtime, tmp_path, mock_samples, mo
     assert metas
     for m in metas:
         assert "rootfs sandbox" in m.splitlines()
-
-
-@pytest.mark.parametrize("mode,expected", [
-    (Rootfs.SIF, ".sif"),
-    (Rootfs.SANDBOX, ".sandbox"),
-])
-def test_a_forced_mode_ignores_the_other_artifact_on_disk(mode, expected):
-    env = Environment(
-        image="docker://quay.io/example/tool:1.0", runtime=Runtime.APPTAINER,
-        rootfs=mode, container=ContainerDef(cache=Path("/cache")),
-    )
-    test = _materialised_test(env)
-    other = ".sandbox" if expected == ".sif" else ".sif"
-    assert expected in test and other not in test
-    assert "||" not in test
-
-
-def test_auto_accepts_whichever_artifact_materialising_produced():
-    env = Environment(
-        image="docker://quay.io/example/tool:1.0", runtime=Runtime.APPTAINER,
-        container=ContainerDef(cache=Path("/cache")),
-    )
-    test = _materialised_test(env)
-    assert ".sif" in test and ".sandbox" in test and "||" in test

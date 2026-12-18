@@ -48,25 +48,6 @@ def _distinct_fans(rng: random.Random, hi: int, hops: int, samples: list[str]) -
 # ------------------------------------------------- one task per group-key item
 
 
-# B1. Every step aggregates by its group-by. A consumer grouped by a
-# coassembly runs once per coassembly, and that task holds every read set the
-# coassembly was built from, because the coassembly's lineage names them all.
-def test_a_coassembly_consumer_runs_once_per_coassembly_with_every_read_set(ws):
-    ws.given("cfg", ["c"])
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm")
-    ws.spec("p02", label="bins")
-    ws.spec("p03", label="coasm", by="cfg")
-    ws.spec("p04", label="cobins", by="cfg")
-
-    result = ws.run("parent_join.nf")
-    assert_ok(result)
-
-    p04 = result.members("p04", {"c"})
-    assert_slot(p04["c"], 0, names={product("c", "coasm")})
-    assert_slot(p04["c"], 1, names={reads(s) for s in SAMPLES})
-
-
 # B2. A consumer grouped by a fan-out step's product treats each fanned-out
 # file as its own group-key item: it runs once per file, and each task
 # receives exactly that one file.
@@ -91,6 +72,13 @@ def test_a_consumer_grouped_by_a_fan_out_runs_once_per_fanned_out_file(ws):
         f"got {sorted(r.slots[0][0] for r in got)}\n{result.tail}"
     )
     assert len(result.tasks("p02", status="COMPLETED")) == len(expected)
+    p03 = result.members("p03", set(SAMPLES))
+    for s in SAMPLES:
+        assert_slot(p03[s], 0, names={reads(s)})
+        own = {r.tokens[0] for r in got if f".{s}-asm" in r.slots[0][0]}
+        assert {n.split(".", 1)[1].rsplit("-", 1)[0] for n in p03[s].slots[1]} == own, (
+            f"p03 ({s}) must receive exactly the bins of its own asm files, got {p03[s].slots[1]}"
+        )
 
 
 # ------------------------------------------------ start as soon as inputs are done
@@ -112,13 +100,19 @@ def test_a_sample_starts_when_its_own_input_is_done(ws):
     for s in FAST:
         assert_runs_ahead(result, result.completed("p02", s), slow)
         assert_runs_ahead(result, result.completed("p03", s), slow)
+    p02 = result.members("p02", set(SAMPLES))
     p03 = result.members("p03", set(SAMPLES))
     for s in SAMPLES:
+        assert_slot(p02[s], 0, names={reads(s)})
+        assert_slot(p02[s], 1, names={product(s, "asm")})
+        assert_slot(p03[s], 0, names={reads(s)})
         assert_slot(p03[s], 1, names={product(s, "bins")})
 
 
 # B4. Q5, for a step grouped by each sample's assembly that also takes the raw
-# reads the assembly was built from.
+# reads the assembly was built from. A consumer grouped by a coassembly runs
+# once per coassembly and holds every read set the coassembly was built from,
+# because the coassembly's lineage names them all.
 def test_a_step_joining_the_raw_reads_starts_per_sample(ws):
     ws.given("cfg", ["c"])
     ws.given("reads", SAMPLES)
@@ -138,6 +132,9 @@ def test_a_step_joining_the_raw_reads_starts_per_sample(ws):
     for s in SAMPLES:
         assert_slot(p02[s], 0, names={product(s, "asm")})
         assert_slot(p02[s], 1, names={reads(s)})
+    p04 = result.members("p04", {"c"})
+    assert_slot(p04["c"], 0, names={product("c", "coasm")})
+    assert_slot(p04["c"], 1, names={reads(s) for s in SAMPLES})
 
 
 # B5. Q9: early start holds when two steps produce the same type and their
@@ -158,27 +155,6 @@ def test_a_sample_starts_once_every_merged_producer_is_done(ws):
     p02 = result.members("p02", set(SAMPLES))
     for s in SAMPLES:
         assert_slot(p02[s], 1, names={product(s, "asm"), product(s, "asmb")})
-
-
-# B6. Q9: early start holds for an input two steps below the group key. p01
-# writes two assemblies per sample, p02 bins each one, and p03 -- grouped by
-# sample -- needs both of its sample's bins.
-def test_a_sample_starts_once_its_two_step_input_is_done(ws):
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", fan={s: 2 for s in SAMPLES})
-    ws.spec("p02", label="bins", by="asm", slow_in={rf".*-2-1\.{SLOW}-asm\.out": SLOW_S})
-    ws.spec("p03", label="qc")
-
-    result = ws.run("other_key_producer.nf")
-    assert_ok(result)
-
-    slow = max(result.tasks("p02", SLOW, "COMPLETED"), key=lambda t: t.complete - t.start)
-    assert slow.complete - slow.start >= (SLOW_S - 2) * 1000, "the slow bin was not slow"
-    for s in FAST:
-        assert_runs_ahead(result, result.completed("p03", s), slow)
-    p03 = result.members("p03", set(SAMPLES))
-    for s in SAMPLES:
-        assert_slot(p03[s], 1, count=2)
 
 
 # B7. Q9: the dastool shape. Three binners find a different number of bins per
@@ -311,28 +287,6 @@ def test_a_coassembly_consumer_holds_every_read_sets_input_grouped_by_reads(ws):
 # ------------------------------------------------------------------- batching
 
 
-# B8. Q8 and Q10: batches are formed from groups in the order they become
-# ready, and whatever is left at the end runs as a smaller batch.
-def test_batches_fill_in_readiness_order_and_the_remainder_runs_at_close(ws):
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", slow={SLOW: SLOW_S})
-    ws.spec("p02", label="bins")
-    ws.params["batch"] = 2
-
-    result = ws.run("batched_consumer.nf")
-    assert_ok(result)
-
-    batches = {frozenset(r.tokens): r for r in result.received("p02")}
-    assert set(batches) == {frozenset(FAST), frozenset([SLOW])}, (
-        f"expected one batch of the two fast samples and one of the slow one, got "
-        f"{[sorted(b) for b in batches]}\n{result.tail}"
-    )
-    tasks = {frozenset(t.tag.split(",")): t for t in result.tasks("p02", status="COMPLETED")}
-    slow = result.completed("p01", SLOW)
-    assert_slow_task_was_slow(result, "p01", SLOW, SLOW_S)
-    assert_runs_ahead(result, tasks[frozenset(FAST)], slow)
-
-
 # B16. Q8 and Q10, the checkM case: batching mixed with a group-by and a
 # fan-out. checkM is grouped by assembly over the assembly and all of its
 # bins, two assembly groups per task. Groups batch in the order they become
@@ -414,26 +368,9 @@ def test_an_unrelated_input_reaches_every_task_after_it_finishes(ws):
 # -------------------------------------------------------- failure and resume
 
 
-# B10. Q1: a failed task drops the groups that needed it, and only those. No
-# error: the run completes every other sample and exits 0.
-def test_a_failed_task_drops_only_its_own_groups(ws):
-    ws.given("reads", SAMPLES)
-    ws.spec("p01", label="asm", fail=["s1"])
-    ws.spec("p02", label="bins")
-    ws.spec("p03", label="qc")
-
-    result = ws.run("linear_chain.nf")
-    assert_ok(result)
-
-    survivors = {"s0", "s2"}
-    result.members("p02", survivors)
-    p03 = result.members("p03", survivors)
-    for s in survivors:
-        assert_slot(p03[s], 1, names={product(s, "bins")})
-
-
-# B11. Q1: "on fix and resume, if full group is present, the group is now not
-# dropped."
+# B10, B11. Q1: a failed task drops the groups that needed it, and only those.
+# No error: the run completes every other sample and exits 0. "On fix and
+# resume, if full group is present, the group is now not dropped."
 def test_rerunning_after_the_fix_forms_the_dropped_group(ws):
     ws.given("reads", SAMPLES)
     ws.spec("p01", label="asm", fail=["s1"])
@@ -441,7 +378,16 @@ def test_rerunning_after_the_fix_forms_the_dropped_group(ws):
     ws.spec("p03", label="qc")
     first = ws.run("linear_chain.nf")
     assert_ok(first)
-    first.members("p03", {"s0", "s2"})
+    failed = first.tasks("p01", "s1", "FAILED")
+    assert len(failed) == 2 and all(t.exit == "1" for t in failed), (
+        f"p01 (s1) must fail twice (retry, then ignore), got "
+        f"{[(t.status, t.attempt) for t in first.tasks('p01', 's1')]}"
+    )
+    p02 = first.members("p02", {"s0", "s2"})
+    p03 = first.members("p03", {"s0", "s2"})
+    for s in ("s0", "s2"):
+        assert_slot(p02[s], 1, names={product(s, "asm")})
+        assert_slot(p03[s], 1, names={product(s, "bins")})
 
     ws.spec("p01", label="asm")
     second = ws.run("linear_chain.nf")
@@ -515,13 +461,6 @@ def test_a_merged_step_starts_a_sample_once_its_own_lane_is_done(ws):
     assert_slot(p04["s0~B"], 1, names={product("s0~B", "bins")})
     for s in FAST:
         assert_slot(p04[f"{s}~A"], 1, names={product(f"{s}~A", "bins")})
-
-
-# B18. A step for one case reads through `o.cases` and starts as early as a
-# step for every case.
-def test_a_case_filtered_step_starts_a_sample_once_its_own_lane_is_done(ws):
-    result = _two_lanes(ws)
-    slow = result.completed("p02", SLOW)
     for s in FAST:
         assert_runs_ahead(result, result.completed("p05", s), slow)
     p05 = result.members("p05", {"s1~A", "s2~A"})
@@ -557,9 +496,13 @@ def test_a_given_post_into_a_mixed_stream_does_not_hold_other_cases_back(ws):
     slow = result.completed("p01", "s1")
     assert_slow_task_was_slow(result, "p01", "s1", SLOW_S)
     assert_runs_ahead(result, result.completed("p02", "s2"), slow)
+    p01 = result.members("p01", {"s1~R", "s2~R"})
     p02 = result.members("p02", {"s0~G", "s1~R", "s2~R"})
+    assert_slot(p02["s0~G"], 0, names={reads("s0")})
     assert_slot(p02["s0~G"], 1, names={"asm_a0.txt"})
     for s in ("s1", "s2"):
+        assert_slot(p01[f"{s}~R"], 0, names={reads(s)})
+        assert_slot(p02[f"{s}~R"], 0, names={reads(s)})
         assert_slot(p02[f"{s}~R"], 1, names={product(f"{s}~R", "asm")})
 
 

@@ -2,11 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
 from .conftest import (
     build_branching_plan,
-    build_branching_with_failure_plan,
     run_and_load,
 )
 
@@ -44,11 +42,6 @@ def test_b1_two_way_branch_shares_a_parent_and_the_merge_names_both(tmp_path, vi
         assert len(pairs) == 1, f"{branch}->assembly: got {pairs}"
 
 
-def test_b2_three_way_fanout_shared_ancestor(tmp_path, virtual_runtime):
-    bp = build_branching_plan(tmp_path, fanout=3)
-    assert bp is not None  # pragma: no cover
-
-
 def test_b6_each_sample_merges_only_its_own_branches(tmp_path, virtual_runtime):
     # Counting pairs cannot see a mis-attribution that hands every merged output
     # the same producer -- the count is right and the answer is wrong. Distinct
@@ -67,19 +60,3 @@ def test_b6_each_sample_merges_only_its_own_branches(tmp_path, virtual_runtime):
     assert len({next(iter(v)) for v in claimed.values()}) == n, (
         f"{n} merged outputs claim only {sorted(v for s in claimed.values() for v in s)}"
     )
-
-
-def test_b3_sibling_failure_isolated(tmp_path, virtual_runtime):
-    pytest.xfail(
-        reason="virtual runtime emits one promoted event per step regardless of "
-        "per-slot raises; per-slot ExecutionResult failure tracking is the gap. "
-        "Planner-side multi-slot wiring (the original G2 bug) is fixed."
-    )
-    bp = build_branching_with_failure_plan(tmp_path)
-    task, lib = run_and_load(virtual_runtime, bp)
-    failures = lib.find_failures()
-    assert len(failures) == 1, f"expected 1 failure, got {len(failures)}"
-    promoted = lib.find_invocations(status="promoted")
-    assert len(promoted) >= 1, "sibling branch did not run"
-
-

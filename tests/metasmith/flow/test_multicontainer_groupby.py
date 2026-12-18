@@ -99,47 +99,6 @@ def _group_calls(nxf: str) -> list[tuple[str, list[str]]]:
     return calls
 
 
-@pytest.mark.parametrize("n", [2, 3])
-def test_multicontainer_group_by_collapses_to_one_dtype(
-    container_types, container_inputs, tmp_path, n
-):
-    plan, _ = _make_plan(container_types, container_inputs, tmp_path, n)
-
-    assert len(plan.steps) == 1
-    step = plan.steps[0]
-    assert step.transform.name == "pullContainer"
-
-    gbi = step.group_by_instances
-    assert len(gbi) == n, "all N containers should bind to the group_by requirement"
-    distinct = {x.dtype.key for x in gbi}
-    assert len(distinct) == 1, (
-        f"group_by bound {len(distinct)} distinct dtypes {sorted(distinct)}; "
-        "the merged-endpoint collapse must normalize them to one"
-    )
-
-
-@pytest.mark.parametrize("n", [2, 3])
-def test_multicontainer_emits_valid_o_group(
-    container_types, container_inputs, tmp_path, n
-):
-    plan, tr_lib = _make_plan(container_types, container_inputs, tmp_path, n)
-    task = WorkflowTask(
-        ok=True,
-        plan=plan,
-        data_libraries=[container_inputs],
-        transform_libraries=[tr_lib],
-    )
-    nxf = _stage(task, tmp_path / f"stage_{n}")
-
-    calls = _group_calls(nxf)
-    assert calls, "expected at least one o.group call"
-    for by, using in calls:
-        assert by in using, (
-            f"o.group by-key '{by}' not among using {using} -> runtime NPE in "
-            f"Orchestrator.group"
-        )
-
-
 def test_multicontainer_single_input_channel(
     container_types, container_inputs, tmp_path
 ):

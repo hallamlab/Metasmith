@@ -55,16 +55,6 @@ def test_every_shipped_template_solves_to_a_plan_the_witness_accepts(swept):
     assert len(swept) >= 11, f"only {len(swept)} templates were reached"
     refused = [f"{r.name}: {r.verdict} {r.clauses or r.error}" for r in swept if r.verdict != "accepted"]
     assert not refused, "\n".join(refused)
-
-
-@needs_engine
-@needs_library
-def test_the_reference_and_the_engine_agree_on_every_shipped_template(swept):
-    """The python statement of the specification, on the same bytes.
-
-    Agreement on an accepted plan is weak evidence on its own; agreement on the
-    decoys below is what would make a divergence between the two visible.
-    """
     disagree = [r.name for r in swept if r.reference_agrees is False]
     assert not disagree, disagree
     assert not [d for r in swept for d in r.decoy_disagreements]

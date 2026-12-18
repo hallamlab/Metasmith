@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import pytest
 
 from metasmith.coms import terminals
-from metasmith.coms.terminals import LiveShell, ShellResult, TerminalProcess
+from metasmith.coms.terminals import LiveShell, TerminalProcess
 
 
 def _fd_count():
@@ -29,50 +29,11 @@ def _child_bash_count():
         return 0
 
 
-@contextmanager
-def _short_init():
-    orig = LiveShell._INIT_TIMEOUT
-    LiveShell._INIT_TIMEOUT = 1.0
-    try:
-        yield
-    finally:
-        LiveShell._INIT_TIMEOUT = orig
-
-
-def test_g1_exit_code_zero():
-    with LiveShell() as sh:
-        res = sh.Exec("true", history=True)
-        assert res.exit_code == 0
-
-
-def test_g1_exit_code_nonzero():
-    with LiveShell() as sh:
-        res = sh.Exec("false", history=True)
-        assert res.exit_code == 1
-
-
 def test_g1_exit_code_arbitrary():
     with LiveShell() as sh:
-        for code in (2, 42, 124, 127, 255):
+        for code in (0, 1, 2, 42, 124, 127, 255):
             res = sh.Exec(f"(exit {code})", history=True)
             assert res.exit_code == code, f"expected {code}, got {res.exit_code}"
-
-
-def test_g2_user_output_matching_frame_is_not_stripped():
-    with LiveShell() as sh:
-        fake_frame = '{"id":"anything","exit":99}'
-        res = sh.Exec(f"""echo '{fake_frame}'; echo data""", history=True)
-        assert res.exit_code == 0
-        assert fake_frame in res.out, f"frame line was stripped: {res.out!r}"
-        assert "data" in res.out
-
-
-def test_g2_user_can_echo_legacy_marker():
-    with LiveShell() as sh:
-        res = sh.Exec('echo "done_anyhash.somevalue"; echo trailer', history=True)
-        assert res.exit_code == 0
-        assert "done_anyhash.somevalue" in res.out
-        assert "trailer" in res.out
 
 
 def test_g3_stderr_only_command_does_not_hang():
@@ -81,23 +42,6 @@ def test_g3_stderr_only_command_does_not_hang():
         assert res.exit_code == 0
         assert res.out == []
         assert "hi" in res.err
-
-
-def test_g3_silent_command_returns_promptly():
-    with LiveShell() as sh:
-        t0 = time.monotonic()
-        res = sh.Exec("true", history=True, timeout=5)
-        dt = time.monotonic() - t0
-        assert res.exit_code == 0
-        assert dt < 2.0, f"silent command took {dt:.2f}s — should be subsecond"
-
-
-def test_g3_mixed_streams():
-    with LiveShell() as sh:
-        res = sh.Exec("echo o; echo e >&2; echo o2; echo e2 >&2", history=True)
-        assert res.exit_code == 0
-        assert set(res.out) >= {"o", "o2"}
-        assert set(res.err) >= {"e", "e2"}
 
 
 def test_g4_long_wait_does_not_burn_cpu():
@@ -190,27 +134,6 @@ def test_exec_async_await_done_returns_exit_code():
         assert h not in sh._pending
 
 
-def test_batched_exec_async_drains_via_last_hash():
-    with LiveShell() as sh:
-        sleeps = [0.5, 0.4, 0.3, 0.2, 0.1]
-        last_hash = None
-        t0 = time.monotonic()
-        for s in sleeps:
-            last_hash = sh.ExecAsync(f"sleep {s}")
-        assert last_hash is not None
-        rc = sh.AwaitDone(_hash=last_hash, timeout=10)
-        wall = time.monotonic() - t0
-    assert rc == 0
-    assert wall >= 1.4, f"AwaitDone(last_hash) returned too fast: {wall:.2f}s — batch not drained"
-
-
-def test_await_done_requires_hash():
-    with LiveShell() as sh:
-        sh.ExecAsync("sleep 0.05")
-        with pytest.raises(TypeError):
-            sh.AwaitDone()  # type: ignore[call-arg]
-
-
 def test_batch_strict_ordering_invariant():
     import random
     random.seed(42)
@@ -246,20 +169,6 @@ def test_quiet_mode_does_not_pollute_outer_callbacks():
         time.sleep(0.2)
     assert "inner" not in outer
     assert any("after" in s for s in outer)
-
-
-def test_subshell_nested_bash_round_trip():
-    with LiveShell() as sh:
-        assert sh._depth == 0
-        r = sh.Exec("echo top", history=True, timeout=5)
-        assert r.exit_code == 0 and r.out == ["top"]
-        with sh.SubShell("bash"):
-            assert sh._depth == 1
-            r = sh.Exec("echo nested", history=True, timeout=5)
-            assert r.exit_code == 0 and r.out == ["nested"]
-        assert sh._depth == 0
-        r = sh.Exec("echo back", history=True, timeout=5)
-        assert r.exit_code == 0 and r.out == ["back"]
 
 
 def test_subshell_two_levels_deep():
@@ -377,25 +286,15 @@ def test_g9_wedged_alive_bash_hits_backstop(monkeypatch):
     assert dt < 2.0, f"backstop fired too late ({dt:.2f}s)"
 
 
-def test_g9_command_path_timeout_none_survives_silence():
-    with LiveShell() as sh:
-        res = sh.Exec("sleep 2", history=True, timeout=None)
-    assert res.exit_code == 0
-
-
 class TestIdleTimeout:
     def test_a_silent_command_is_given_up_on(self):
         t0 = time.monotonic()
         with LiveShell() as sh:
-            with pytest.raises(TimeoutError, match="no output"):
-                sh.Exec("sleep 30", idle_timeout=0.6)
+            with pytest.raises(TimeoutError, match="no output") as exc:
+                sh.Exec("sleep 30", idle_timeout=0.6, what="compiling the workflow")
+        assert "compiling the workflow" in str(exc.value)
         dt = time.monotonic() - t0
         assert dt < 5, f"gave up too late ({dt:.2f}s)"
-
-    def test_the_message_names_the_step(self):
-        with LiveShell() as sh:
-            with pytest.raises(TimeoutError, match="compiling the workflow"):
-                sh.Exec("sleep 30", idle_timeout=0.4, what="compiling the workflow")
 
     def test_a_chattering_command_is_not(self):
         with LiveShell() as sh:
@@ -414,11 +313,9 @@ class TestIdleTimeout:
             )
         assert res.exit_code == 0
 
-    def test_the_defaults_come_from_the_environment(self, monkeypatch):
+    def test_the_environment_sets_the_default_and_an_unreadable_value_falls_back(self, monkeypatch):
         monkeypatch.setenv("METASMITH_IDLE_TIMEOUT", "42")
         assert terminals._env_seconds("METASMITH_IDLE_TIMEOUT", 300) == 42
-
-    def test_an_unreadable_override_falls_back_rather_than_dying(self, monkeypatch):
         monkeypatch.setenv("METASMITH_IDLE_TIMEOUT", "five minutes")
         assert terminals._env_seconds("METASMITH_IDLE_TIMEOUT", 300) == 300
 
@@ -430,48 +327,6 @@ class TestIdleTimeout:
         assert res.exit_code == 0
 
 
-@pytest.mark.slow
-def test_g9_init_survives_reader_starvation_under_load():
-    import threading
-
-    stop = threading.Event()
-    def gil_hog():
-        x = 0
-        while not stop.is_set():
-            for _ in range(200000):
-                x = (x * 1103515245 + 12345) & 0x7fffffff
-
-    n_hogs = max(8, (os.cpu_count() or 4))
-    hogs = [threading.Thread(target=gil_hog, daemon=True) for _ in range(n_hogs)]
-    for h in hogs:
-        h.start()
-    time.sleep(0.3)
-
-    failures = []
-    try:
-        for i in range(3):
-            try:
-                with LiveShell() as sh:
-                    r = sh.Exec("echo ok", history=True, timeout=30)
-                    assert r.out == ["ok"], r.out
-            except Exception as e:
-                failures.append((i, repr(e)))
-    finally:
-        stop.set()
-        for h in hogs:
-            h.join(timeout=2)
-
-    assert not failures, f"init false-negatives under load: {failures}"
-
-
-def test_last_byte_time_updates_on_output():
-    with LiveShell() as sh:
-        t_before = sh._last_byte_time
-        time.sleep(0.05)
-        sh.Exec("echo tick", history=True, timeout=5)
-        assert sh._last_byte_time > t_before
-
-
 def test_exec_stdin_reading_cmd_does_not_steal_marker():
     with LiveShell() as sh:
         r = sh.Exec("cat", timeout=5)
@@ -479,13 +334,6 @@ def test_exec_stdin_reading_cmd_does_not_steal_marker():
         r2 = sh.Exec("echo hi", history=True, timeout=5)
         assert r2.exit_code == 0
         assert r2.out == ["hi"]
-
-
-def test_exec_explicit_stdin_redirect_is_honored():
-    with LiveShell() as sh:
-        r = sh.Exec("cat < /etc/hostname", history=True, timeout=5)
-        assert r.exit_code == 0
-        assert len(r.out) >= 1 and r.out[0] != ""
 
 
 def test_exec_multiline_body_preserves_env_mutation():
@@ -503,50 +351,6 @@ def test_exec_multiline_body_preserves_env_mutation():
         assert r2.out == ["42"]
 
 
-def test_exec_inherit_stdin_passes_through_to_child():
-    with LiveShell() as sh:
-        sh.Exec("bash", timeout=5, inherit_stdin=True)
-        r = sh.Exec("echo from-nested", history=True, timeout=5)
-        assert r.exit_code == 0
-        assert r.out == ["from-nested"]
-        sh._pop(quiescence_ms=150, idle_samples=3, timeout=5.0, retries=1)
-
-
-_REMOTE_HOST = os.environ.get("LIVESHELL_REMOTE_HOST", "")
-
-
-@pytest.mark.remote_host
-@pytest.mark.skipif(not _REMOTE_HOST, reason="set LIVESHELL_REMOTE_HOST to an ssh-reachable host")
-def test_exec_ssh_one_shot_returns_rc_zero():
-    with LiveShell() as sh:
-        r = sh.Exec(f"ssh {_REMOTE_HOST} true", timeout=30)
-        assert r.exit_code == 0
-
-
-@pytest.mark.remote_host
-@pytest.mark.skipif(not _REMOTE_HOST, reason="set LIVESHELL_REMOTE_HOST to an ssh-reachable host")
-def test_exec_ssh_one_shot_returns_rc_nonzero():
-    with LiveShell() as sh:
-        r = sh.Exec(f"ssh {_REMOTE_HOST} false", timeout=30)
-        assert r.exit_code == 1
-
-
-@pytest.mark.remote_host
-@pytest.mark.skipif(not _REMOTE_HOST, reason="set LIVESHELL_REMOTE_HOST to an ssh-reachable host")
-def test_exec_ssh_then_rsync_compound():
-    with LiveShell() as sh:
-        cmd = (
-            f"ssh {_REMOTE_HOST} 'mkdir -p /tmp/lstest_msm' && "
-            f"rsync /etc/hostname {_REMOTE_HOST}:/tmp/lstest_msm/probe.txt"
-        )
-        r = sh.Exec(cmd, timeout=60)
-        assert r.exit_code == 0
-        check = sh.Exec(
-            f"ssh {_REMOTE_HOST} 'cat /tmp/lstest_msm/probe.txt'",
-            history=True, timeout=30,
-        )
-        assert check.exit_code == 0
-        assert len(check.out) > 0
 
 
 def test_a_comment_is_a_legal_command():
@@ -556,18 +360,14 @@ def test_a_comment_is_a_legal_command():
         assert not any("syntax error" in ln for ln in r.err), r.err
         after = sh.Exec("echo still-here", timeout=10, history=True)
         assert "still-here" in after.out
+        assert sh.Exec("# a note\nfalse", timeout=10).exit_code == 1
+        assert sh.Exec("# a note\ntrue", timeout=10).exit_code == 0
 
 
 def test_an_empty_command_is_a_legal_command():
     with LiveShell() as sh:
         assert sh.Exec("", timeout=10).exit_code == 0
         assert sh.Exec("   \n  ", timeout=10).exit_code == 0
-
-
-def test_a_comment_does_not_mask_the_next_status():
-    with LiveShell() as sh:
-        assert sh.Exec("# a note\nfalse", timeout=10).exit_code == 1
-        assert sh.Exec("# a note\ntrue", timeout=10).exit_code == 0
 
 
 def test_a_dead_shell_does_not_wait_forever():

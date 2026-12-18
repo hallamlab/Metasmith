@@ -51,23 +51,12 @@ def test_guard_passes_when_dist_matches(tmp_path):
 
 @pytest.mark.skipif(not DEV_SH.exists(), reason="dev.sh missing")
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash required")
-def test_guard_blocks_on_stale_dist(tmp_path):
-    proc = _run_guard(
-        tmp_path,
-        stub_hash="abc1234",
-        dist_files=["metasmith-9.9.9+0000000.tar.gz"],
-    )
+@pytest.mark.parametrize("dist_files", [["metasmith-9.9.9+0000000.tar.gz"], []])
+def test_guard_blocks_on_stale_dist(tmp_path, dist_files):
+    proc = _run_guard(tmp_path, stub_hash="abc1234", dist_files=dist_files)
     assert proc.returncode != 0
     assert "does not match the current source tree" in proc.stdout
     assert "metasmith-9.9.9+abc1234.tar.gz" in proc.stdout
-
-
-@pytest.mark.skipif(not DEV_SH.exists(), reason="dev.sh missing")
-@pytest.mark.skipif(shutil.which("bash") is None, reason="bash required")
-def test_guard_blocks_on_empty_dist(tmp_path):
-    proc = _run_guard(tmp_path, stub_hash="abc1234", dist_files=[])
-    assert proc.returncode != 0
-    assert "does not match the current source tree" in proc.stdout
 
 
 @pytest.mark.skipif(not DEV_SH.exists(), reason="dev.sh missing")

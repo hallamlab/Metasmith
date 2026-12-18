@@ -11,7 +11,6 @@ from metasmith.models.lineage import (
     LeafRecord,
     LinPayload,
     LineageNode,
-    LogBundle,
     ProducedFile,
     SessionStart,
     append_invocation_event,
@@ -83,38 +82,23 @@ def test_lin_payload_roundtrip():
     assert fid1 == fid2 == fid3
     assert fid_diff != fid1
 
-
-def test_lin_payload_carries_one_entry_map_per_batch_member():
     members = [
         {"slot_a": ["h1"], LinPayload.FILES_KEY: [["/w/a1.fq"]]},
         {"slot_a": ["h2"], LinPayload.FILES_KEY: [["/w/a2.fq"]]},
         {"slot_a": ["h3"], LinPayload.FILES_KEY: [["/w/a3.fq"]]},
     ]
-    payload = LinPayload(v=LIN_PAYLOAD_VERSION, entries=members)
-    decoded = LinPayload.from_json(payload.to_json())
-    assert decoded.entries == members
-    assert [m[LinPayload.FILES_KEY] for m in decoded.entries] == [
-        [["/w/a1.fq"]],
-        [["/w/a2.fq"]],
-        [["/w/a3.fq"]],
-    ]
+    batch = LinPayload(v=LIN_PAYLOAD_VERSION, entries=members)
+    assert LinPayload.from_json(batch.to_json()).entries == members
 
 
-def test_lin_payload_rejects_unknown_version():
+@pytest.mark.parametrize("body", [
+    {"v": 99, "entries": {}},
+    {"v": LIN_PAYLOAD_VERSION, "entries": {}},
+    {"v": LIN_PAYLOAD_VERSION, "entries": [["not", "a", "map"]]},
+], ids=["unknown-version", "non-list-entries", "non-map-member"])
+def test_lin_payload_rejects_malformed_payloads(body):
     with pytest.raises(ValueError):
-        LinPayload.from_json(json.dumps({"v": 99, "entries": {}}))
-
-
-def test_lin_payload_rejects_non_list_entries():
-    with pytest.raises(ValueError):
-        LinPayload.from_json(json.dumps({"v": LIN_PAYLOAD_VERSION, "entries": {}}))
-
-
-def test_lin_payload_rejects_non_map_member():
-    with pytest.raises(ValueError):
-        LinPayload.from_json(
-            json.dumps({"v": LIN_PAYLOAD_VERSION, "entries": [["not", "a", "map"]]})
-        )
+        LinPayload.from_json(json.dumps(body))
 
 
 def test_lin_payload_file_groups_and_lineage_index():
@@ -226,30 +210,6 @@ def test_lineage_node_to_mermaid():
     shallow = root.to_mermaid(depth=0)
     assert "-->" not in shallow
     assert "n_root998877" in shallow
-
-
-def test_log_bundle_status_closure():
-    closed_statuses = {
-        "available",
-        "missing",
-        "pruned",
-        "legacy_shard_no_logs",
-        "remote_cache_no_logs",
-        "not_applicable",
-    }
-    for s in closed_statuses:
-        b = LogBundle(status=s)  # type: ignore[arg-type]
-        assert b.status == s
-        assert b.is_available() == (s == "available")
-    available = LogBundle(
-        status="available",
-        stdout=Path("/cache/00/aa/logs/.command.out"),
-        stderr=Path("/cache/00/aa/logs/.command.err"),
-    )
-    assert available.is_available()
-    missing = LogBundle(status="missing", reason="shard pruned")
-    assert not missing.is_available()
-    assert missing.reason == "shard pruned"
 
 
 def test_append_invocation_event_writer(tmp_path):

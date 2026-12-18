@@ -3,8 +3,6 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
-from metasmith.constants import AgentPaths
-
 
 def _sbatch_source() -> str:
     import metasmith
@@ -27,36 +25,3 @@ def test_sbatch_has_home_root_cwd_branch() -> None:
         "the foreign-cwd fallthrough — otherwise /msm_home/... cwds leak "
         "through to the relay (msg #7, fir/siT7Ffuc)"
     )
-
-
-def _map_cwd(cwd: Path, *, extern_work: Path, real_path: Path) -> Path:
-    if cwd.is_relative_to(AgentPaths.WORK_ROOT):
-        return extern_work / cwd.relative_to(AgentPaths.WORK_ROOT)
-    if cwd.is_relative_to(AgentPaths.HOME_ROOT):
-        return real_path / cwd.relative_to(AgentPaths.HOME_ROOT)
-    return cwd
-
-
-def test_cwd_under_work_root_maps_to_extern_work() -> None:
-    extern_work = Path("/scratch/user/metasmith/runs/siT7Ffuc")
-    real_path = Path("/scratch/user/metasmith")
-    cwd = AgentPaths.WORK_ROOT / "nxf_work/6b/8e9389"
-    assert _map_cwd(cwd, extern_work=extern_work, real_path=real_path) == (
-        extern_work / "nxf_work/6b/8e9389"
-    )
-
-
-def test_cwd_under_home_root_maps_via_real_path() -> None:
-    extern_work = Path("/scratch/user/metasmith/runs/siT7Ffuc")
-    real_path = Path("/scratch/user/metasmith")
-    cwd = AgentPaths.HOME_ROOT / "runs/siT7Ffuc/nxf_work/6b/8e9389"
-    assert _map_cwd(cwd, extern_work=extern_work, real_path=real_path) == (
-        real_path / "runs/siT7Ffuc/nxf_work/6b/8e9389"
-    )
-
-
-def test_cwd_already_host_path_passes_through() -> None:
-    extern_work = Path("/scratch/user/metasmith/runs/siT7Ffuc")
-    real_path = Path("/scratch/user/metasmith")
-    cwd = Path("/scratch/user/metasmith/runs/siT7Ffuc/nxf_work/aa/bb")
-    assert _map_cwd(cwd, extern_work=extern_work, real_path=real_path) == cwd

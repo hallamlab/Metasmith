@@ -111,6 +111,15 @@ def test_an_outcome_with_no_route_fails_the_plan_and_names_its_group(tmp_path):
     assert hint.candidate_transforms == ["fetch"]
     assert "mock::long_reads" in hint.message and "mock::short_reads" not in hint.message
 
+    st = _accessions(tmp_path / "hybrid")
+    plan = st.plan({**FETCH_HYBRID, **HYBRID_ACC, **VIRAL_ID, **VOTU}, [
+        case("S", [st.sample("studyX.json", a) for a in ("s1.acc", "s2.acc")], ("votu_table", [])),
+    ])
+    assert plan.steps == []
+    (hint,) = [h for h in plan.hints if h.kind == "fork_branch"]
+    assert hint.candidate_transforms == ["fetch"]
+    assert "mock::short_reads" in hint.message and "mock::long_reads" not in hint.message
+
 
 def test_a_sibling_keeps_the_steps_up_to_the_fork_and_is_guided_by_none_below_it(tmp_path, monkeypatch):
     seen: list[dict] = []
@@ -202,17 +211,6 @@ def test_samples_with_a_given_assembly_skip_assembly_while_accessions_fork(tmp_p
     (viral_id,) = steps_of(plan, "viral_id")
     assert "<given>" in producers(plan, viral_id, "assembly")
     assert served(plan, "votu") == [{"F", "G"}]
-
-
-def test_a_study_whose_short_read_outcome_has_no_assembler_fails_and_names_it(tmp_path):
-    st = _accessions(tmp_path)
-    plan = st.plan({**FETCH_HYBRID, **HYBRID_ACC, **VIRAL_ID, **VOTU}, [
-        case("S", [st.sample("studyX.json", a) for a in ("s1.acc", "s2.acc")], ("votu_table", [])),
-    ])
-    assert plan.steps == []
-    (hint,) = [h for h in plan.hints if h.kind == "fork_branch"]
-    assert hint.candidate_transforms == ["fetch"]
-    assert "mock::short_reads" in hint.message and "mock::long_reads" not in hint.message
 
 
 def test_only_a_product_that_may_be_empty_is_an_optional_output(tmp_path):

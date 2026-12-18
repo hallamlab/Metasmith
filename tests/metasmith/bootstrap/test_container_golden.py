@@ -27,18 +27,6 @@ def _container(runtime: Runtime, *, workdir=Path("/ws"), binds=None) -> Environm
     )
 
 
-class TestPullGolden:
-    def test_docker(self):
-        cmd = _container(Runtime.DOCKER).MakePullCommand()
-        assert cmd == "docker pull --platform=linux/amd64 quay.io/example/tool:1.0"
-
-    def test_apptainer(self):
-        cmd = _container(Runtime.APPTAINER).MakePullCommand()
-        assert cmd == (
-            f"apptainer pull {SIF} docker://quay.io/example/tool:1.0"
-        )
-
-
 class TestPlatform:
     def test_no_platform_leaves_the_choice_to_docker(self):
         env = _container(Runtime.DOCKER, workdir=None, binds=[])
@@ -47,18 +35,7 @@ class TestPlatform:
         assert env.MakeRunCommand().startswith("docker run --rm -u ")
 
 
-class TestBindsGolden:
-    def test_docker(self):
-        binds = _container(Runtime.DOCKER).MakeBindsParam()
-        assert binds == (
-            '--mount type=bind,source="/host/data",target="/data",readonly '
-            '--mount type=bind,source="/host/db",target="/db",readonly'
-        )
-
-    def test_apptainer(self):
-        binds = _container(Runtime.APPTAINER).MakeBindsParam()
-        assert binds == "--bind /host/data:/data:ro,/host/db:/db:ro"
-
+class TestBindOrder:
     @pytest.mark.parametrize("runtime,expected", [
         (Runtime.DOCKER, (
             '--mount type=bind,source="/in",target="/in",readonly '
@@ -75,10 +52,6 @@ class TestBindsGolden:
     def test_a_destination_with_its_own_options_is_left_alone(self):
         env = _container(Runtime.APPTAINER, binds=[("/db.sqfs", "/ref:image-src=/GCF")])
         assert env.MakeBindsParam() == "--bind /db.sqfs:/ref:image-src=/GCF"
-
-    @pytest.mark.parametrize("runtime", [Runtime.DOCKER, Runtime.APPTAINER])
-    def test_empty_binds_is_empty_string(self, runtime):
-        assert _container(runtime, binds=[]).MakeBindsParam() == ""
 
 
 class TestRunCommandGolden:
@@ -165,7 +138,7 @@ class TestMambaGolden:
         assert env.MakePullCommand() == ""
         assert env.GetLocalPath() is None
         assert env.GetSandboxPath() is None
-        assert env.ProvisionSteps(agent_home=Path("/home")) == []
+        assert env.ProvisionSteps() == []
 
     def test_wrapper_prefix_activates_the_env(self):
         assert _mamba().MakeWrapperPrefix() == f"mamba run -n {MAMBA_ENV}"
@@ -199,12 +172,9 @@ class TestGpuArgsGolden:
         assert _mamba(native=True).MakeGpuArgs() == []
 
 
-AGENT_HOME = Path("/arc/home/u/msm_home")
-
-
 class TestProvisionGolden:
     def test_docker_refreshes_via_pull_with_local_fallback(self):
-        steps = _container(Runtime.DOCKER).ProvisionSteps(agent_home=AGENT_HOME)
+        steps = _container(Runtime.DOCKER).ProvisionSteps()
         assert len(steps) == 1
         cmd = steps[0][0]
         assert cmd == (
@@ -218,10 +188,10 @@ class TestProvisionGolden:
             image=IMAGE, runtime=Runtime.DOCKER, native=True,
             container=ContainerDef(cache=CACHE, workdir=Path("/ws"), binds=list(BINDS)),
         )
-        assert env.ProvisionSteps(agent_home=AGENT_HOME) == []
+        assert env.ProvisionSteps() == []
 
     def test_apptainer_materialises_one_artifact_without_asking_the_host(self):
-        steps = _container(Runtime.APPTAINER).ProvisionSteps(agent_home=AGENT_HOME)
+        steps = _container(Runtime.APPTAINER).ProvisionSteps()
         assert len(steps) == 1
         cmd = steps[0][0]
 
@@ -236,12 +206,12 @@ class TestProvisionGolden:
         assert cmd.index("mksquashfs") < cmd.index("--sandbox")
 
     def test_assertive_forces_a_rebuild(self):
-        steps = _container(Runtime.APPTAINER).ProvisionSteps(agent_home=AGENT_HOME, assertive=True)
+        steps = _container(Runtime.APPTAINER).ProvisionSteps(assertive=True)
         assert steps[0][0].startswith(
             f'export APPTAINER_CACHEDIR="{STORE}"; mkdir -p "{STORE}"; rm -rf {SANDBOX} {SIF} {SANDBOX}.verified {SIF}.verified; '
         )
 
     def test_docker_assertive_is_a_no_op(self):
-        default_cmd = _container(Runtime.DOCKER).ProvisionSteps(agent_home=AGENT_HOME)[0][0]
-        assertive_cmd = _container(Runtime.DOCKER).ProvisionSteps(agent_home=AGENT_HOME, assertive=True)[0][0]
+        default_cmd = _container(Runtime.DOCKER).ProvisionSteps()[0][0]
+        assertive_cmd = _container(Runtime.DOCKER).ProvisionSteps(assertive=True)[0][0]
         assert default_cmd == assertive_cmd

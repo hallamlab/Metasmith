@@ -126,18 +126,6 @@ def test_a_value_rows_path_is_minted_and_never_moves(lib_path):
     assert ids(lib_path).keys() == before.keys()
 
 
-def test_a_value_row_whose_contents_change_moves_its_identity(lib_path):
-    # Same file, new bytes: a cache built on "one" must not serve "two".
-    rows = [row("v", mode="value", value="one")]
-    out = op_inputs.sync(str(lib_path), rows)
-    path = out["rows"]["v"]
-    before = ids(lib_path)
-    rows[0]["value"] = "two"
-    op_inputs.sync(str(lib_path), rows)
-    assert (lib_path / path).read_text() == "two"
-    assert ids(lib_path)[path] != before[path]
-
-
 def test_a_value_edited_and_undone_gets_its_first_identity_back(lib_path):
     # A value's id is its text and path, so undoing an edit serves the old cache.
     rows = [row("v", mode="value", value="one")]
@@ -145,6 +133,8 @@ def test_a_value_edited_and_undone_gets_its_first_identity_back(lib_path):
     first = ids(lib_path)[path]
     rows[0]["value"] = "two"
     op_inputs.sync(str(lib_path), rows)
+    # Same file, new bytes: a cache built on "one" must not serve "two".
+    assert (lib_path / path).read_text() == "two"
     assert ids(lib_path)[path] != first
     rows[0]["value"] = "one"
     op_inputs.sync(str(lib_path), rows)
@@ -292,17 +282,6 @@ def test_a_lineage_loop_is_refused(lib_path, tmp_path):
     assert lib.parents.get(parent, []) == []
 
 
-def test_a_grandparent_link_still_works(lib_path, tmp_path):
-    a, b, c = (_file(tmp_path / f"{n}.fa") for n in ("a", "b", "c"))
-    rows = [
-        row("a", a),
-        row("b", b, parents=["#a"]),
-        row("c", c, parents=["#b", "#a"]),
-    ]
-    op_inputs.sync(str(lib_path), rows)
-    assert {str(m.path) for m in loaded(lib_path).parents[c]} == {str(a), str(b)}
-
-
 def test_a_deep_ancestor_keeps_its_own_lineage(lib_path, tmp_path):
     # Nearest-first is the order a saved library lists ancestors in, and the one
     # in which the walk meets `b` a second time, below `d`. The deepest row is
@@ -322,6 +301,7 @@ def test_a_parent_link_can_be_taken_back(lib_path, tmp_path):
     a, b, c = (_file(tmp_path / f"{n}.fa") for n in ("a", "b", "c"))
     rows = [row("a", a), row("b", b, parents=["#a"]), row("c", c, parents=["#b", "#a"])]
     op_inputs.sync(str(lib_path), rows)
+    assert {str(m.path) for m in loaded(lib_path).parents[c]} == {str(a), str(b)}
     rows[2]["parents"] = ["#b"]
     op_inputs.sync(str(lib_path), rows)
     assert op_inputs.immediate_parents(loaded(lib_path), c) == [b]
@@ -354,14 +334,16 @@ def test_a_row_with_no_path_is_a_deferred_input(lib_path):
 
 
 def test_an_unchanged_recipe_leaves_the_library_untouched(lib_path, tmp_path):
-    rows = [row("a", _file(tmp_path / "a.fa")), row("b", _file(tmp_path / "b.fa"))]
-    op_inputs.sync(str(lib_path), rows)
+    rows = [row("a", _file(tmp_path / "a.fa")), row("b", _file(tmp_path / "b.fa")), row("d")]
+    minted = op_inputs.sync(str(lib_path), rows)["rows"]["d"]
     before = ids(lib_path)
+    assert before[minted]
     index = lib_path / "_metadata" / "index.yml"
     stamp = index.stat().st_mtime_ns
 
     out = op_inputs.sync(str(lib_path), rows)
     assert out["changed"] is False
+    assert out["rows"]["d"] == minted
     assert ids(lib_path) == before
     assert index.stat().st_mtime_ns == stamp, "an unchanged library must not be rewritten"
 
@@ -393,13 +375,6 @@ def test_filling_in_a_deferred_path_moves_only_that_row(lib_path, tmp_path):
     rows.append(row("c", _file(tmp_path / "c.fa"), dtype="mock::reads"))
     op_inputs.sync(str(lib_path), rows)
     assert ids(lib_path)[str(real)] == settled
-
-
-def test_a_deferred_path_survives_a_rewrite_of_the_request(lib_path):
-    rows = [row("a")]
-    minted = op_inputs.sync(str(lib_path), rows)["rows"]["a"]
-    assert op_inputs.sync(str(lib_path), [row("a")])["rows"]["a"] == minted
-    assert ids(lib_path)[minted]
 
 
 def test_the_sheets_items_are_stable_across_a_re_expansion(lib_path, tmp_path):
@@ -555,6 +530,10 @@ def test_keyed_fields_are_written_as_one_object(lib_path):
     text = (lib_path / out["rows"]["v"]).read_text()
     assert text == '{"insert": 300, "paired": true}'
 
+    one = [row("w", mode="value", values=kv(("depth", "10")))]
+    out = op_inputs.sync(str(lib_path), one)
+    assert (lib_path / out["rows"]["w"]).read_text() == '{"depth": 10}'
+
 
 @pytest.mark.parametrize(
     "typed,written",
@@ -574,12 +553,6 @@ def test_a_field_is_given_the_type_it_looks_like(typed, written):
 
     rendered = op_inputs.render_value(kv(("k", typed)))
     assert json.loads(rendered) == {"k": written}
-
-
-def test_one_field_with_a_key_is_still_an_object(lib_path):
-    rows = [row("v", mode="value", values=kv(("depth", "10")))]
-    out = op_inputs.sync(str(lib_path), rows)
-    assert (lib_path / out["rows"]["v"]).read_text() == '{"depth": 10}'
 
 
 def _sheet():

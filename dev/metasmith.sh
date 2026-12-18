@@ -502,6 +502,7 @@ echo ""
 # dev.sh -tm cache flow # merge check: smoke plus the named groups (tests/metasmith/_groups.py list)
 # dev.sh -tm # the whole cheap tier
 # dev.sh -tr # release set, docker lane included
+# dev.sh -tu # the declared download addresses still answer
 
 case $1 in
     ###################################################
@@ -802,7 +803,8 @@ case $1 in
     -tr) # release set: image, then perf and lifecycle alone, then the docker lane beside the rest
         shift
         _test_env || exit 1
-        manual="not remote_host and not requires_apptainer and not requires_ssh_localhost and not requires_docker_dev_image"
+        export MSM_TEST_STRICT=1 # a skip for a missing tool fails; the allowed reasons are in conftest.py
+        manual="not network and not requires_apptainer and not requires_ssh_localhost and not requires_docker_dev_image"
         t0=$SECONDS
         python -c "from metasmith.testing.docker_builder import build_docker_image; print(build_docker_image())" || exit 1
         echo "image ready in $((SECONDS - t0))s"
@@ -823,6 +825,12 @@ case $1 in
         exit $rc
     ;;
 
+    -tu) # every download address the standard library declares still answers; needs the internet
+        shift
+        _test_env || exit 1
+        pytest -q -m network tests/metasmith/deploy/test_download_urls.py "$@"
+    ;;
+
     -tl) # the process-lifecycle suite -- what actually dies when a run is stopped
         shift
         cd $HERE
@@ -841,6 +849,7 @@ case $1 in
             (cd $HERE/src/bash_relay && MSM_ENGINE_VERSION=$VER CARGO_TARGET_DIR=$HOME/.cache/metasmith/relay-test-target $CARGO test --release -q) || exit $?
         else
             echo "WARNING: cargo not found, so src/bash_relay/tests did not run"
+            [ -z "$MSM_TEST_STRICT" ] || exit 1
         fi
     ;;
 

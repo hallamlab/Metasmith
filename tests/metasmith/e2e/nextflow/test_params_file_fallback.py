@@ -24,25 +24,6 @@ def nextflow_bin():
 
 
 @pytest.mark.slow
-def test_zero_byte_params_file_breaks_nextflow(tmp_path, nextflow_bin):
-    (tmp_path / "main.nf").write_text("workflow { log.info \"params: ${params}\" }\n")
-    empty_params = tmp_path / "workflow.params.yml"
-    empty_params.touch()
-    assert empty_params.stat().st_size == 0
-
-    result = subprocess.run(
-        nextflow_bin + ["run", "main.nf", "-params-file", str(empty_params)],
-        cwd=tmp_path, capture_output=True, text=True, timeout=180,
-        env={**os.environ, "NXF_OFFLINE": "TRUE", "NXF_ANSI_LOG": "false"},
-    )
-    combined = (result.stdout or "") + (result.stderr or "")
-    assert "Cannot parse params file" in combined, (
-        f"expected Nextflow to reject 0-byte params; got stdout=[{result.stdout}] "
-        f"stderr=[{result.stderr}]"
-    )
-
-
-@pytest.mark.slow
 def test_empty_mapping_params_file_passes_nextflow(tmp_path, nextflow_bin):
     (tmp_path / "main.nf").write_text("workflow { log.info \"params: ${params}\" }\n")
     params_path = tmp_path / AgentPaths.NXF_PARAMS

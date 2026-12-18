@@ -9,74 +9,23 @@ from metasmith.models.paths import ContextPath, PathMap
 
 
 class TestContextPathInvariants:
-    def test_accepts_absolute_clean_paths(self) -> None:
-        cp = ContextPath(
-            local=Path("/msm_home/runs/K/out.fa"),
-            external=Path("/scratch/agent/runs/K/out.fa"),
-            container=Path("/msm_home/runs/K/out.fa"),
-        )
-        assert cp.local == Path("/msm_home/runs/K/out.fa")
+    @pytest.mark.parametrize("field", ["local", "external", "container"])
+    def test_rejects_relative(self, field: str) -> None:
+        paths = {"local": Path("/msm_home/out.fa"), "external": Path("/scratch/agent/out.fa"), "container": Path("/ws/out.fa")}
+        paths[field] = Path("relative/out.fa")
+        with pytest.raises(ValueError, match=f"{field} must be absolute"):
+            ContextPath(**paths)
 
-    def test_rejects_relative_local(self) -> None:
-        with pytest.raises(ValueError, match="local must be absolute"):
-            ContextPath(
-                local=Path("relative/out.fa"),
-                external=Path("/scratch/agent/out.fa"),
-                container=Path("/ws/out.fa"),
-            )
-
-    def test_rejects_relative_external(self) -> None:
-        with pytest.raises(ValueError, match="external must be absolute"):
-            ContextPath(
-                local=Path("/msm_home/out.fa"),
-                external=Path("relative/out.fa"),
-                container=Path("/ws/out.fa"),
-            )
-
-    def test_rejects_relative_container(self) -> None:
-        with pytest.raises(ValueError, match="container must be absolute"):
-            ContextPath(
-                local=Path("/msm_home/out.fa"),
-                external=Path("/scratch/agent/out.fa"),
-                container=Path("relative/out.fa"),
-            )
-
-    def test_rejects_dotdot_in_local(self) -> None:
-        with pytest.raises(ValueError, match=r"local must not contain '\.\.'"):
-            ContextPath(
-                local=Path("/msm_home/../ws/out.fa"),
-                external=Path("/scratch/agent/out.fa"),
-                container=Path("/ws/out.fa"),
-            )
-
-    def test_rejects_dotdot_in_external(self) -> None:
-        with pytest.raises(ValueError, match=r"external must not contain '\.\.'"):
-            ContextPath(
-                local=Path("/msm_home/out.fa"),
-                external=Path("/scratch/agent/../ws/out.fa"),
-                container=Path("/ws/out.fa"),
-            )
-
-    def test_rejects_dotdot_in_container(self) -> None:
-        with pytest.raises(ValueError, match=r"container must not contain '\.\.'"):
-            ContextPath(
-                local=Path("/msm_home/out.fa"),
-                external=Path("/scratch/agent/out.fa"),
-                container=Path("/ws/../foo/out.fa"),
-            )
+    @pytest.mark.parametrize("field", ["local", "external", "container"])
+    def test_rejects_dotdot(self, field: str) -> None:
+        paths = {"local": Path("/msm_home/out.fa"), "external": Path("/scratch/agent/out.fa"), "container": Path("/ws/out.fa")}
+        paths[field] = Path("/ws/../foo/out.fa")
+        with pytest.raises(ValueError, match=rf"{field} must not contain '\.\.'"):
+            ContextPath(**paths)
 
     def test_rejects_non_path_types(self) -> None:
         with pytest.raises(TypeError, match="must be a Path"):
             ContextPath(local="/msm_home/out.fa", external=Path("/scratch/out.fa"), container=Path("/ws/out.fa"))  # type: ignore
-
-    def test_is_pinned(self) -> None:
-        cp = ContextPath(
-            local=Path("/msm_home/out.fa"),
-            external=Path("/scratch/agent/out.fa"),
-            container=Path("/ws/out.fa"),
-        )
-        with pytest.raises(Exception):
-            cp.local = Path("/elsewhere")  # type: ignore
 
 
 class TestPathMapConstruction:
@@ -93,7 +42,11 @@ class TestPathMapConstruction:
         assert pm.task_key == "TESTKEY"
         assert pm.extern_work == Path("/scratch/agent/runs/TESTKEY")
 
-    def test_from_external_cwd_picks_correct_run_key(self) -> None:
+    @pytest.mark.parametrize("cwd", [
+        "/scratch/agent/runs/REALKEY/ws/nxf_work/aa/bb",
+        "/scratch/agent/runs/REALKEY/sample_a/nxf_work/aa/bb",
+    ])
+    def test_from_external_cwd_picks_correct_run_key(self, cwd: str) -> None:
         class _StubSource:
             def GetPath(self) -> Path:
                 return Path("/scratch/agent")
@@ -102,25 +55,11 @@ class TestPathMapConstruction:
             home = _StubSource()
 
         pm = PathMap.FromExternalCwd(
-            cwd=Path("/scratch/agent/runs/REALKEY/ws/nxf_work/aa/bb"),
+            cwd=Path(cwd),
             agent=_StubAgent(),
         )
         assert pm.task_key == "REALKEY"
         assert pm.extern_work == Path("/scratch/agent/runs/REALKEY")
-
-    def test_from_external_cwd_extra_subdir(self) -> None:
-        class _StubSource:
-            def GetPath(self) -> Path:
-                return Path("/scratch/agent")
-
-        class _StubAgent:
-            home = _StubSource()
-
-        pm = PathMap.FromExternalCwd(
-            cwd=Path("/scratch/agent/runs/REALKEY/sample_a/nxf_work/aa/bb"),
-            agent=_StubAgent(),
-        )
-        assert pm.task_key == "REALKEY"
 
     def test_from_external_cwd_rejects_outside_staged(self) -> None:
         class _StubSource:
@@ -188,24 +127,15 @@ class TestPathMapParse:
     def pm(self) -> PathMap:
         return PathMap(extern_home=Path("/scratch/agent"), task_key="K")
 
-    def test_parses_absolute_ws_prefix(self, pm: PathMap) -> None:
-        cp = pm.Parse(Path("/ws/work/aa/bb/file"))
-        assert cp.local == AgentPaths.HOME_ROOT / "runs/K/work/aa/bb/file"
-        assert cp.external == pm.extern_work / "work/aa/bb/file"
-        assert cp.container == cp.local
-
-    def test_parses_relative_ws_prefix(self, pm: PathMap) -> None:
-        cp = pm.Parse(Path("../ws/work/aa/bb/file"))
+    @pytest.mark.parametrize("spelling", ["../ws/work/aa/bb/file", "/ws/work/aa/bb/file"])
+    def test_parses_relative_ws_prefix(self, pm: PathMap, spelling: str) -> None:
+        cp = pm.Parse(Path(spelling))
         assert cp.local == AgentPaths.HOME_ROOT / "runs/K/work/aa/bb/file"
         assert cp.external == pm.extern_work / "work/aa/bb/file"
         assert cp.container == cp.local
         assert ".." not in cp.local.parts
         assert ".." not in cp.external.parts
         assert ".." not in cp.container.parts
-
-    def test_parses_foreign_absolute(self, pm: PathMap) -> None:
-        cp = pm.Parse(Path("/data/external/foo.bam"))
-        assert cp.local == Path("/data/external/foo.bam")
 
     def test_parses_symlink_into_home(self, tmp_path: Path, pm: PathMap) -> None:
         link = tmp_path / "input.fa"
@@ -242,6 +172,8 @@ class TestPathMapParse:
         assert cp.local == host_path
         assert cp.external == host_path
         assert cp.container == host_path
+        foreign = Path("/data/external/foo.bam")
+        assert pm.Parse(foreign).local == foreign
 
     def test_direct_run_input_under_cwd_is_untouched(self, tmp_path: Path) -> None:
         real_input = tmp_path / "my_reads.fq"
@@ -275,10 +207,10 @@ class TestPathMapRender:
             ("groovy", "${params.home}"),
         ],
     )
-    def test_render_prefix_substitution(self, pm: PathMap, dialect: str, expected_prefix: str) -> None:
-        p = pm.extern_home / "runs/K/inputs/x.fa"
-        rendered = pm.Render(p, dialect=dialect)  # type: ignore[arg-type]
-        assert rendered == f"{expected_prefix}/runs/K/inputs/x.fa"
+    @pytest.mark.parametrize("tail", ["runs/K/inputs/x.fa", ""])
+    def test_render_prefix_substitution(self, pm: PathMap, dialect: str, expected_prefix: str, tail: str) -> None:
+        rendered = pm.Render(pm.extern_home / tail, dialect=dialect)  # type: ignore[arg-type]
+        assert rendered == f"{expected_prefix}/{tail}".rstrip("/")
 
     def test_render_only_replaces_prefix(self, pm: PathMap) -> None:
         p = pm.extern_home / "data/scratch_agent_backup/lib.xgdb"
@@ -289,9 +221,6 @@ class TestPathMapRender:
     def test_render_foreign_path_unchanged(self, pm: PathMap) -> None:
         p = Path("/project/refdb/tax.tsv")
         assert pm.Render(p, dialect="groovy") == "/project/refdb/tax.tsv"
-
-    def test_render_root_only(self, pm: PathMap) -> None:
-        assert pm.Render(pm.extern_home, dialect="brace") == "{agent_home}"
 
 
 class TestContextPathClassmethods:
@@ -325,20 +254,11 @@ class TestContextPathClassmethods:
         with pytest.raises(ValueError, match="bare filename"):
             ContextPath.ForOutput("subdir/file.fa", pm)
 
-    def test_for_output_collapses_all_three_views_host_local(self) -> None:
-        pm = PathMap(
-            extern_home=Path("/scratch/agent"),
-            task_key="K",
-            extern_cwd=Path("/scratch/agent/runs/K/nxf_work/aa/bb"),
-            host_local=True,
-        )
+    @pytest.mark.parametrize("cwd", [Path("/scratch/agent/runs/K/nxf_work/aa/bb"), None])
+    def test_for_output_collapses_all_three_views_host_local(self, cwd: Path | None) -> None:
+        pm = PathMap(extern_home=Path("/scratch/agent"), task_key="K", extern_cwd=cwd, host_local=True)
         cp = ContextPath.ForOutput("out.fa", pm)
-        expected = Path("/scratch/agent/runs/K/nxf_work/aa/bb/out.fa")
+        expected = (cwd or pm.extern_work) / "out.fa"
         assert cp.external == expected
         assert cp.local == expected
         assert cp.container == expected
-
-    def test_for_output_host_local_falls_back_to_extern_work(self) -> None:
-        pm = PathMap(extern_home=Path("/scratch/agent"), task_key="K", host_local=True)
-        cp = ContextPath.ForOutput("out.fa", pm)
-        assert cp.local == cp.container == cp.external == pm.extern_work / "out.fa"

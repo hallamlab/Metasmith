@@ -29,7 +29,10 @@ def test_the_tree_and_its_tarball_hold_the_same_files(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
     agent = Agent(home=Source.FromLocal(home), runtime=Runtime.APPTAINER, container="docker://x/y:1")
-    report = agent.DeployDevOverlay(_package(tmp_path / "src1", "1"))
+    pkg = _package(tmp_path / "src1", "1")
+    (pkg / "frontend" / "node_modules" / "x").mkdir(parents=True)
+    (pkg / "frontend" / "node_modules" / "x" / "index.js").write_text("")
+    report = agent.DeployDevOverlay(pkg)
 
     tree = home / "dev" / "metasmith"
     with tarfile.open(home / "dev" / "metasmith.tar") as tar:
@@ -58,14 +61,3 @@ def test_a_hardlinked_source_file_counts_once_per_name(tmp_path):
     report = agent.DeployDevOverlay(pkg)
     assert report["files"] == 4
     assert "models/b.py" in _tree(home / "dev" / "metasmith")
-
-
-def test_node_modules_stays_out_of_the_overlay(tmp_path):
-    home = tmp_path / "home"
-    home.mkdir()
-    pkg = _package(tmp_path / "src1", "1")
-    (pkg / "frontend" / "node_modules" / "x").mkdir(parents=True)
-    (pkg / "frontend" / "node_modules" / "x" / "index.js").write_text("")
-    agent = Agent(home=Source.FromLocal(home), runtime=Runtime.APPTAINER, container="docker://x/y:1")
-    agent.DeployDevOverlay(pkg)
-    assert not (home / "dev" / "metasmith" / "frontend" / "node_modules").exists()

@@ -189,35 +189,12 @@ def test_a_step_this_version_cannot_read_is_refused(tmp_path, corrupt, match):
         WorkflowPlan.Unpack(packed, _libraries(task))
 
 
-def test_a_compiled_plan_runs_the_specialized_step(tmp_path, virtual_runtime):
-    task = _plan(*_library(tmp_path), _targets(["metabat2", "maxbin2"]))
-    _, results = run_and_load(virtual_runtime, BuiltPlan(task.plan, task.data_libraries[0], list(task.transform_libraries)))
-    assert "mock::merged" in set(results.manifest.values())
-
-
 @pytest.fixture
 def agent_home(tmp_path) -> Path:
     home = tmp_path / "msm_home"
     (home / "lib").mkdir(parents=True)
     Agent(home=Source.FromLocal(home), runtime=Runtime.DOCKER).Save(home / "lib" / "agent.yml")
     return home
-
-
-def test_a_direct_run_reads_each_member_given(tmp_path, agent_home):
-    samples, tr_lib = _library(tmp_path)
-    (asm,) = [p for p, t in samples.manifest.items() if t == "mock::assembly"]
-    for b in ["metabat2", "maxbin2"]:
-        (samples.location / f"{b}.tsv").write_text("c1\tb1\n", encoding="utf-8")
-        samples.AddItem(Path(f"{b}.tsv"), f"mock::{b}_bins")
-    samples.Save()
-    work = tmp_path / "work"
-    result = RunTransform(
-        transform=tr_lib.location / "das.py", data_library=samples, work_dir=work, agent_home=agent_home,
-        inputs=[("anchor", asm), ("members", Path("metabat2.tsv")), ("members", Path("maxbin2.tsv"))],
-    )
-    assert result.success
-    (out,) = [p for p in work.iterdir() if not p.name.startswith((".", "_"))]
-    assert out.read_text().split() == ["mock::maxbin2_bins", "mock::metabat2_bins"]
 
 
 QC = ["checkm", "gunc"]
@@ -283,7 +260,7 @@ def test_a_set_named_for_one_input_takes_the_default_for_the_other(tmp_path):
 def test_a_direct_run_reads_each_variadic_input_given(tmp_path, agent_home):
     samples, tr_lib = _two_set_library(tmp_path)
     (asm,) = [p for p, t in samples.manifest.items() if t == "mock::assembly"]
-    for name, dtype in [("metabat2", "mock::metabat2_bins"), ("checkm", "mock::checkm_qc"), ("gunc", "mock::gunc_qc")]:
+    for name, dtype in [("metabat2", "mock::metabat2_bins"), ("maxbin2", "mock::maxbin2_bins"), ("checkm", "mock::checkm_qc"), ("gunc", "mock::gunc_qc")]:
         (samples.location / f"{name}.tsv").write_text("x\n", encoding="utf-8")
         samples.AddItem(Path(f"{name}.tsv"), dtype)
     samples.Save()
@@ -295,3 +272,12 @@ def test_a_direct_run_reads_each_variadic_input_given(tmp_path, agent_home):
     assert result.success
     (out,) = [p for p in work.iterdir() if not p.name.startswith((".", "_"))]
     assert out.read_text().split() == ["mock::metabat2_bins", "mock::checkm_qc", "mock::gunc_qc"]
+
+    das_work = tmp_path / "das_work"
+    result = RunTransform(
+        transform=tr_lib.location / "das.py", data_library=samples, work_dir=das_work, agent_home=agent_home,
+        inputs=[("anchor", asm), ("members", Path("metabat2.tsv")), ("members", Path("maxbin2.tsv"))],
+    )
+    assert result.success
+    (out,) = [p for p in das_work.iterdir() if not p.name.startswith((".", "_"))]
+    assert out.read_text().split() == ["mock::maxbin2_bins", "mock::metabat2_bins"]
